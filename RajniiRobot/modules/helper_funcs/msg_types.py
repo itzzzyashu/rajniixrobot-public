@@ -1,7 +1,8 @@
 from enum import IntEnum, unique
 
-from RajniiRobot.modules.helper_funcs.string_handling import button_markdown_parser
 from telegram import Message
+
+from RajniiRobot.modules.helper_funcs.string_handling import button_markdown_parser
 
 
 @unique
@@ -14,20 +15,43 @@ class Types(IntEnum):
     AUDIO = 5
     VOICE = 6
     VIDEO = 7
+    VIDEO_NOTE = 8
 
 
-def get_note_type(msg: Message):  # sourcery no-metrics
+def _parse_reply_media(reply_msg: Message, msgtext: str, entities):
+    if reply_msg.sticker:
+        return reply_msg.sticker.file_id, Types.STICKER, ""
+    if reply_msg.document:
+        text, _ = button_markdown_parser(msgtext, entities=entities)
+        return reply_msg.document.file_id, Types.DOCUMENT, text
+    if reply_msg.photo:
+        text, _ = button_markdown_parser(msgtext, entities=entities)
+        return reply_msg.photo[-1].file_id, Types.PHOTO, text
+    if reply_msg.audio:
+        text, _ = button_markdown_parser(msgtext, entities=entities)
+        return reply_msg.audio.file_id, Types.AUDIO, text
+    if reply_msg.voice:
+        text, _ = button_markdown_parser(msgtext, entities=entities)
+        return reply_msg.voice.file_id, Types.VOICE, text
+    if reply_msg.video:
+        text, _ = button_markdown_parser(msgtext, entities=entities)
+        return reply_msg.video.file_id, Types.VIDEO, text
+    if reply_msg.video_note:
+        return reply_msg.video_note.file_id, Types.VIDEO_NOTE, ""
+    return None, None, ""
+
+
+def get_note_type(msg: Message):
     data_type = None
     content = None
     text = ""
-    raw_text = msg.text or msg.caption
-    args = raw_text.split(None, 2)  # use python's maxsplit to separate cmd and args
-    note_name = args[1]
-
+    raw_text = msg.text or msg.caption or ""
+    args = raw_text.split(None, 2)
+    note_name = args[1] if len(args) >= 2 else None
     buttons = []
-    # determine what the contents of the filter are - text, image, sticker, etc
+
     if len(args) >= 3:
-        offset = len(args[2]) - len(raw_text)  # set correct offset relative to command + notename
+        offset = len(args[2]) - len(raw_text)
         text, buttons = button_markdown_parser(
             args[2],
             entities=msg.parse_entities() or msg.parse_caption_entities(),
@@ -35,116 +59,37 @@ def get_note_type(msg: Message):  # sourcery no-metrics
         )
         data_type = Types.BUTTON_TEXT if buttons else Types.TEXT
     elif msg.reply_to_message:
-        entities = msg.reply_to_message.parse_entities()
-        msgtext = msg.reply_to_message.text or msg.reply_to_message.caption
-        if len(args) >= 2 and msg.reply_to_message.text:  # not caption, text
+        reply_msg = msg.reply_to_message
+        entities = reply_msg.parse_entities() or reply_msg.parse_caption_entities()
+        msgtext = reply_msg.text or reply_msg.caption or ""
+        if len(args) >= 2 and reply_msg.text:
             text, buttons = button_markdown_parser(msgtext, entities=entities)
             data_type = Types.BUTTON_TEXT if buttons else Types.TEXT
-        elif msg.reply_to_message.sticker:
-            content = msg.reply_to_message.sticker.file_id
-            data_type = Types.STICKER
+        else:
+            content, data_type, media_text = _parse_reply_media(
+                reply_msg, msgtext, entities
+            )
+            if media_text:
+                text = media_text
+            if reply_msg.caption:
+                _, buttons = button_markdown_parser(msgtext, entities=entities)
 
-        elif msg.reply_to_message.document:
-            content = msg.reply_to_message.document.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.DOCUMENT
-
-        elif msg.reply_to_message.photo:
-            content = msg.reply_to_message.photo[-1].file_id  # last elem = best quality
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.PHOTO
-
-        elif msg.reply_to_message.audio:
-            content = msg.reply_to_message.audio.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.AUDIO
-
-        elif msg.reply_to_message.voice:
-            content = msg.reply_to_message.voice.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.VOICE
-
-        elif msg.reply_to_message.video:
-            content = msg.reply_to_message.video.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.VIDEO
-
-        if buttons and not text:
+        if buttons and not text and note_name:
             text = note_name
 
     return note_name, text, data_type, content, buttons
 
 
-"""
-def get_note_type(msg: Message):
+def get_welcome_type(msg: Message):
     data_type = None
     content = None
     text = ""
-    raw_text = msg.text or msg.caption
-    args = raw_text.split(None, 2)  # use python's maxsplit to separate cmd and args
-    note_name = args[1]
-
+    raw_text = msg.text or msg.caption or ""
+    args = raw_text.split(None, 1)
     buttons = []
-    # determine what the contents of the filter are - text, image, sticker, etc
-    if len(args) >= 3:
-        offset = len(args[2]) - len(
-            raw_text,
-        )  # set correct offset relative to command + notename
-        text, buttons = button_markdown_parser(
-            args[2],
-            entities=msg.parse_entities() or msg.parse_caption_entities(),
-            offset=offset,
-        )
-        data_type = Types.BUTTON_TEXT if buttons else Types.TEXT
-    elif msg.reply_to_message:
-        entities = msg.reply_to_message.parse_entities()
-        msgtext = msg.reply_to_message.text or msg.reply_to_message.caption
-        if len(args) >= 2 and msg.reply_to_message.text:  # not caption, text
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.BUTTON_TEXT if buttons else Types.TEXT
-        elif msg.reply_to_message.sticker:
-            content = msg.reply_to_message.sticker.file_id
-            data_type = Types.STICKER
 
-        elif msg.reply_to_message.document:
-            content = msg.reply_to_message.document.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.DOCUMENT
-
-        elif msg.reply_to_message.photo:
-            content = msg.reply_to_message.photo[-1].file_id  # last elem = best quality
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.PHOTO
-
-        elif msg.reply_to_message.audio:
-            content = msg.reply_to_message.audio.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.AUDIO
-
-        elif msg.reply_to_message.voice:
-            content = msg.reply_to_message.voice.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.VOICE
-
-        elif msg.reply_to_message.video:
-            content = msg.reply_to_message.video.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.VIDEO
-
-    return note_name, text, data_type, content, buttons
-"""
-
-def get_welcome_type(msg: Message):  # sourcery no-metrics
-    data_type = None
-    content = None
-    text = ""
-    raw_text = msg.text or msg.caption
-    args = raw_text.split(None, 1)  # use python's maxsplit to separate cmd and args
-
-    buttons = []
-    # determine what the contents of the filter are - text, image, sticker, etc
     if len(args) >= 2:
-        offset = len(args[1]) - len(raw_text)  # set correct offset relative to command + notename
+        offset = len(args[1]) - len(raw_text)
         text, buttons = button_markdown_parser(
             args[1],
             entities=msg.parse_entities() or msg.parse_caption_entities(),
@@ -152,184 +97,68 @@ def get_welcome_type(msg: Message):  # sourcery no-metrics
         )
         data_type = Types.BUTTON_TEXT if buttons else Types.TEXT
     elif msg.reply_to_message:
-        entities = msg.reply_to_message.parse_entities()
-        msgtext = msg.reply_to_message.text or msg.reply_to_message.caption
-        if len(args) >= 1 and msg.reply_to_message.text:  # not caption, text
+        reply_msg = msg.reply_to_message
+        entities = reply_msg.parse_entities() or reply_msg.parse_caption_entities()
+        msgtext = reply_msg.text or reply_msg.caption or ""
+        if len(args) >= 1 and reply_msg.text:
             text, buttons = button_markdown_parser(msgtext, entities=entities)
             data_type = Types.BUTTON_TEXT if buttons else Types.TEXT
-        elif msg.reply_to_message.sticker:
-            content = msg.reply_to_message.sticker.file_id
-            data_type = Types.STICKER
-
-        elif msg.reply_to_message.document:
-            content = msg.reply_to_message.document.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.DOCUMENT
-
-        elif msg.reply_to_message.photo:
-            # last elem = best quality
-            content = msg.reply_to_message.photo[-1].file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.PHOTO
-
-        elif msg.reply_to_message.audio:
-            content = msg.reply_to_message.audio.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.AUDIO
-
-        elif msg.reply_to_message.voice:
-            content = msg.reply_to_message.voice.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.VOICE
-
-        elif msg.reply_to_message.video:
-            content = msg.reply_to_message.video.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.VIDEO
-
-        elif msg.reply_to_message.video_note:
-            content = msg.reply_to_message.video_note.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.VIDEO_NOTE
-
-    return text, data_type, content, buttons
-
-
-"""
-# note: add own args?
-def get_welcome_type(msg: Message):
-    data_type = None
-    content = None
-    text = ""
-
-    try:
-        if msg.reply_to_message:
-            if msg.reply_to_message.text:
-                args = msg.reply_to_message.text
-            else:
-                args = msg.reply_to_message.caption
         else:
-            args = msg.text.split(
-                None, 1,
-            )  # use python's maxsplit to separate cmd and args
-    except AttributeError:
-        args = False
-
-    if msg.reply_to_message and msg.reply_to_message.sticker:
-        content = msg.reply_to_message.sticker.file_id
-        text = None
-        data_type = Types.STICKER
-
-    elif msg.reply_to_message and msg.reply_to_message.document:
-        content = msg.reply_to_message.document.file_id
-        text = msg.reply_to_message.caption
-        data_type = Types.DOCUMENT
-
-    elif msg.reply_to_message and msg.reply_to_message.photo:
-        content = msg.reply_to_message.photo[-1].file_id  # last elem = best quality
-        text = msg.reply_to_message.caption
-        data_type = Types.PHOTO
-
-    elif msg.reply_to_message and msg.reply_to_message.audio:
-        content = msg.reply_to_message.audio.file_id
-        text = msg.reply_to_message.caption
-        data_type = Types.AUDIO
-
-    elif msg.reply_to_message and msg.reply_to_message.voice:
-        content = msg.reply_to_message.voice.file_id
-        text = msg.reply_to_message.caption
-        data_type = Types.VOICE
-
-    elif msg.reply_to_message and msg.reply_to_message.video:
-        content = msg.reply_to_message.video.file_id
-        text = msg.reply_to_message.caption
-        data_type = Types.VIDEO
-
-    elif msg.reply_to_message and msg.reply_to_message.video_note:
-        content = msg.reply_to_message.video_note.file_id
-        text = None
-        data_type = Types.VIDEO_NOTE
-
-    buttons = []
-    # determine what the contents of the filter are - text, image, sticker, etc
-    if args:
-        if msg.reply_to_message:
-            argumen = (
-                msg.reply_to_message.caption if msg.reply_to_message.caption else ""
+            content, data_type, media_text = _parse_reply_media(
+                reply_msg, msgtext, entities
             )
-            offset = 0  # offset is no need since target was in reply
-            entities = msg.reply_to_message.parse_entities()
-        else:
-            argumen = args[1]
-            offset = len(argumen) - len(
-                msg.text,
-            )  # set correct offset relative to command + notename
-            entities = msg.parse_entities()
-        text, buttons = button_markdown_parser(
-            argumen, entities=entities, offset=offset,
-        )
-
-    if not data_type:
-        if text and buttons:
-            data_type = Types.BUTTON_TEXT
-        elif text:
-            data_type = Types.TEXT
+            if media_text:
+                text = media_text
+            if reply_msg.caption:
+                _, buttons = button_markdown_parser(msgtext, entities=entities)
 
     return text, data_type, content, buttons
-"""
 
 
 def get_filter_type(msg: Message):
-
-    if not msg.reply_to_message and msg.text and len(msg.text.split()) >= 3:
+    msg_words = msg.text.split() if msg.text else []
+    if not msg.reply_to_message and msg.text and len(msg_words) >= 3:
         content = None
         text = msg.text.split(None, 2)[2]
         data_type = Types.TEXT
-
-    elif (
-        msg.reply_to_message
-        and msg.reply_to_message.text
-        and len(msg.text.split()) >= 2
-    ):
+    elif msg.reply_to_message and msg.reply_to_message.text and len(msg_words) >= 2:
         content = None
         text = msg.reply_to_message.text
         data_type = Types.TEXT
-
-    elif msg.reply_to_message and msg.reply_to_message.sticker:
-        content = msg.reply_to_message.sticker.file_id
-        text = None
-        data_type = Types.STICKER
-
-    elif msg.reply_to_message and msg.reply_to_message.document:
-        content = msg.reply_to_message.document.file_id
-        text = msg.reply_to_message.caption
-        data_type = Types.DOCUMENT
-
-    elif msg.reply_to_message and msg.reply_to_message.photo:
-        content = msg.reply_to_message.photo[-1].file_id  # last elem = best quality
-        text = msg.reply_to_message.caption
-        data_type = Types.PHOTO
-
-    elif msg.reply_to_message and msg.reply_to_message.audio:
-        content = msg.reply_to_message.audio.file_id
-        text = msg.reply_to_message.caption
-        data_type = Types.AUDIO
-
-    elif msg.reply_to_message and msg.reply_to_message.voice:
-        content = msg.reply_to_message.voice.file_id
-        text = msg.reply_to_message.caption
-        data_type = Types.VOICE
-
-    elif msg.reply_to_message and msg.reply_to_message.video:
-        content = msg.reply_to_message.video.file_id
-        text = msg.reply_to_message.caption
-        data_type = Types.VIDEO
-
-    elif msg.reply_to_message and msg.reply_to_message.video_note:
-        content = msg.reply_to_message.video_note.file_id
-        text = None
-        data_type = Types.VIDEO_NOTE
-
+    elif msg.reply_to_message:
+        reply_msg = msg.reply_to_message
+        if reply_msg.sticker:
+            content = reply_msg.sticker.file_id
+            text = None
+            data_type = Types.STICKER
+        elif reply_msg.document:
+            content = reply_msg.document.file_id
+            text = reply_msg.caption
+            data_type = Types.DOCUMENT
+        elif reply_msg.photo:
+            content = reply_msg.photo[-1].file_id
+            text = reply_msg.caption
+            data_type = Types.PHOTO
+        elif reply_msg.audio:
+            content = reply_msg.audio.file_id
+            text = reply_msg.caption
+            data_type = Types.AUDIO
+        elif reply_msg.voice:
+            content = reply_msg.voice.file_id
+            text = reply_msg.caption
+            data_type = Types.VOICE
+        elif reply_msg.video:
+            content = reply_msg.video.file_id
+            text = reply_msg.caption
+            data_type = Types.VIDEO
+        elif reply_msg.video_note:
+            content = reply_msg.video_note.file_id
+            text = None
+            data_type = Types.VIDEO_NOTE
+        else:
+            text = None
+            data_type = None
+            content = None
     else:
         text = None
         data_type = None
@@ -337,61 +166,37 @@ def get_filter_type(msg: Message):
 
     return text, data_type, content
 
+
 def get_message_type(msg: Message):
     data_type = None
     content = None
     text = ""
-    raw_text = msg.text or msg.caption
-    args = raw_text.split(None, 1)  # use python's maxsplit to separate cmd and args
+    raw_text = msg.text or msg.caption or ""
+    args = raw_text.split(None, 1)
     buttons = []
-    # determine what the contents of the filter are - text, image, sticker, etc
+
     if len(args) >= 2:
-        offset = len(args[1]) - len(raw_text)  # set correct offset relative to command + notename
+        offset = len(args[1]) - len(raw_text)
         text, buttons = button_markdown_parser(
             args[1],
-            entities=msg.parse_entities() or
-            msg.parse_caption_entities(),
-            offset=offset
+            entities=msg.parse_entities() or msg.parse_caption_entities(),
+            offset=offset,
         )
         data_type = Types.BUTTON_TEXT if buttons else Types.TEXT
     elif msg.reply_to_message:
-        entities = msg.reply_to_message.parse_entities()
-        msgtext = msg.reply_to_message.text or msg.reply_to_message.caption
-        if len(args) >= 1 and msg.reply_to_message.text:  # not caption, text
-            text, buttons = button_markdown_parser(msgtext,entities=entities)
+        reply_msg = msg.reply_to_message
+        entities = reply_msg.parse_entities() or reply_msg.parse_caption_entities()
+        msgtext = reply_msg.text or reply_msg.caption or ""
+        if len(args) >= 1 and reply_msg.text:
+            text, buttons = button_markdown_parser(msgtext, entities=entities)
             data_type = Types.BUTTON_TEXT if buttons else Types.TEXT
-        elif msg.reply_to_message.sticker:
-            content = msg.reply_to_message.sticker.file_id
-            data_type = Types.STICKER
-
-        elif msg.reply_to_message.document:
-            content = msg.reply_to_message.document.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.DOCUMENT
-
-        elif msg.reply_to_message.photo:
-            content = msg.reply_to_message.photo[-1].file_id  # last elem = best quality
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.PHOTO
-
-        elif msg.reply_to_message.audio:
-            content = msg.reply_to_message.audio.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.AUDIO
-
-        elif msg.reply_to_message.voice:
-            content = msg.reply_to_message.voice.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.VOICE
-
-        elif msg.reply_to_message.video:
-            content = msg.reply_to_message.video.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.VIDEO
-
-        elif msg.reply_to_message.video_note:
-            content = msg.reply_to_message.video_note.file_id
-            text, buttons = button_markdown_parser(msgtext, entities=entities)
-            data_type = Types.VIDEO_NOTE
+        else:
+            content, data_type, media_text = _parse_reply_media(
+                reply_msg, msgtext, entities
+            )
+            if media_text:
+                text = media_text
+            if reply_msg.caption:
+                _, buttons = button_markdown_parser(msgtext, entities=entities)
 
     return text, data_type, content, buttons

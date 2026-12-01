@@ -1,20 +1,14 @@
 import re
 import time
 import typing
-import bleach
-import markdown2
-import emoji
-
 from typing import Dict, List
+
+import bleach
+import emoji
+import markdown2
 from telegram import MessageEntity
 from telegram.helpers import escape_markdown
 
-# NOTE: the url \ escape may cause double escapes
-# match * (bold) (don't escape if in url)
-# match _ (italics) (don't escape if in url)
-# match ` (code)
-# match []() (markdown link)
-# else, escape *, _, `, and [
 MATCH_MD = re.compile(
     r"\*(.*?)\*|"
     r"_(.*?)_|"
@@ -23,19 +17,14 @@ MATCH_MD = re.compile(
     r"(?P<esc>[*_`\[])",
 )
 
-# regex to find []() links -> hyperlinks/buttons
 LINK_REGEX = re.compile(r"(?<!\\)\[.+?\]\((.*?)\)")
 LINK_REGEX_v2 = re.compile(r"(?<!\\)\[(.+?)\]\((.*?)\)")
 BTN_URL_REGEX = re.compile(r"(\[([^\[]+?)\]\(buttonurl:(?:/{0,2})(.+?)(:same)?\))")
 
 
 def _selective_escape(to_parse: str) -> str:
-    """
-    Escape all invalid markdown
-    :param to_parse: text to escape
-    :return: valid markdown string
-    """
-    offset = 0  # offset to be used as adding a \ character causes the string to shift
+    """Escape unformatted markdown characters outside valid spans."""
+    offset = 0
     for match in MATCH_MD.finditer(to_parse):
         if match.group("esc"):
             ent_start = match.start()
@@ -46,74 +35,68 @@ def _selective_escape(to_parse: str) -> str:
     return to_parse
 
 
-# This is a fun one.
-def _calc_emoji_offset(to_calc) -> int:
-    # Get all emoji in text.
+def _calc_emoji_offset(to_calc: str) -> int:
+    """Calculate UTF-16 code-unit offset shift caused by multi-codepoint emojis."""
+    if not to_calc:
+        return 0
+    if hasattr(emoji, "emoji_list"):
+        total = 0
+        for item in emoji.emoji_list(to_calc):
+            em = item.get("emoji", "")
+            if em:
+                total += len(em.encode("utf-16-le")) // 2 - 1
+        return total
     emoticons = emoji.get_emoji_regexp().finditer(to_calc)
-    # Check the utf16 length of the emoji to determine the offset it caused.
-    # Normal, 1 character emoji don't affect; hence sub 1.
-    # special, eg with two emoji characters (eg face, and skin col) will have length 2, so by subbing one we
-    # know we'll get one extra offset,
     return sum(len(e.group(0).encode("utf-16-le")) // 2 - 1 for e in emoticons)
 
 
-async def extract_time_seconds(message, time_val):
+async def extract_time_seconds(message, time_val: str):
+    if not time_val:
+        await message.reply_text("Invalid time amount specified.")
+        return ""
     if any(time_val.endswith(unit) for unit in ("m", "h", "d", "w", "s")):
         unit = time_val[-1]
-        time_num = time_val[:-1]  # type: str
+        time_num = time_val[:-1]
         if not time_num.isdigit():
             await message.reply_text("Invalid time amount specified.")
             return ""
+        val = int(time_num)
         if unit == "s":
-            bantime = int(time_num)
-        elif unit == "m":
-            bantime = int(int(time_num) * 60)
-        elif unit == "h":
-            bantime = int(int(time_num) * 60 * 60)
-        elif unit == "d":
-            bantime = int(int(time_num) * 24 * 60 * 60)
-        elif unit == "w":
-            bantime = int(int(time_num) * 24 * 60 * 60 * 7)
-        else:
-            return ""
-        return bantime
-    await message.reply_text(f"That isn't a valid time - {time_val[-1]} is not a valid number")
+            return val
+        if unit == "m":
+            return val * 60
+        if unit == "h":
+            return val * 60 * 60
+        if unit == "d":
+            return val * 24 * 60 * 60
+        if unit == "w":
+            return val * 24 * 60 * 60 * 7
+        return ""
+    await message.reply_text(
+        f"That isn't a valid time - {time_val[-1]} is not a valid number"
+    )
     return ""
 
 
 def markdown_parser(
     txt: str,
     entities: Dict[MessageEntity, str] = None,
-    offset: int = 0
+    offset: int = 0,
 ) -> str:
-    """
-    Parse a string, escaping all invalid markdown entities.
-
-    Escapes URL's so as to avoid URL mangling.
-    Re-adds any telegram code entities obtained from the entities object.
-
-    :param txt: text to parse
-    :param entities: dict of message entities in text
-    :param offset: message offset - command and notename length
-    :return: valid markdown string
-    """
+    """Parse a string, escaping invalid markdown characters while preserving entities."""
     if not entities:
         entities = {}
     if not txt:
         return ""
     prev = 0
     res = ""
-    # Loop over all message entities, and:
-    # reinsert code
-    # escape free-standing urls
     for ent, ent_text in entities.items():
         if ent.offset < -offset:
             continue
-        start = ent.offset + offset  # start of entity
-        end = ent.offset + offset + ent.length - 1  # end of entity
+        start = ent.offset + offset
+        end = ent.offset + offset + ent.length - 1
         if ent.type not in ("code", "url", "text_link"):
             continue
-        # count emoji to switch counter
         count = _calc_emoji_offset(txt[:start])
         start -= count
         end -= count
@@ -123,7 +106,6 @@ def markdown_parser(
                 for match in LINK_REGEX_v2.finditer(txt)
             ):
                 continue
-            # TODO: investigate possible offset bug when lots of emoji are present
             res += _selective_escape(txt[prev:start] or "") + escape_markdown(ent_text)
         elif ent.type == "code":
             res += f"{_selective_escape(txt[prev:start])}`{ent_text}`"
@@ -131,36 +113,32 @@ def markdown_parser(
             res += f"{_selective_escape(txt[prev:start])}[{ent_text}]({ent.url})"
         end += 1
         prev = end
-    res += _selective_escape(txt[prev:])  # add the rest of the text
+    res += _selective_escape(txt[prev:])
     return res
 
 
 def button_markdown_parser(
     txt: str,
     entities: Dict[MessageEntity, str] = None,
-    offset: int = 0
+    offset: int = 0,
 ) -> typing.Tuple[str, List]:
     markdown_note = markdown_parser(txt, entities, offset)
     prev = 0
     note_data = ""
     buttons = []
     for match in BTN_URL_REGEX.finditer(markdown_note):
-        # Check if btnurl is escaped
         n_escapes = 0
         to_check = match.start(1) - 1
-        while to_check > 0 and markdown_note[to_check] == "\\":
+        while to_check >= 0 and markdown_note[to_check] == "\\":
             n_escapes += 1
             to_check -= 1
-        # if even, not escaped -> create button
         if n_escapes % 2 == 0:
-            # create a thruple with button label, url, and newline status
             buttons.append((match.group(2), match.group(3), bool(match.group(4))))
             note_data += markdown_note[prev : match.start(1)]
             prev = match.end(1)
-        # if odd, escaped -> move along
         else:
-            note_data += markdown_note[prev:to_check]
-            prev = match.start(1) - 1
+            note_data += markdown_note[prev : to_check + 1]
+            prev = match.start(1)
     note_data += markdown_note[prev:]
     return note_data, buttons
 
@@ -174,14 +152,14 @@ def escape_invalid_curly_brackets(text: str, valids: List[str]) -> str:
                 idx += 2
                 new_text += "{{{{"
                 continue
-            success = False
+            matched_valid = None
             for v in valids:
                 if text[idx:].startswith("{" + v + "}"):
-                    success = True
+                    matched_valid = v
                     break
-            if success:
-                new_text += text[idx : idx + len(v) + 2]
-                idx += len(v) + 2
+            if matched_valid is not None:
+                new_text += text[idx : idx + len(matched_valid) + 2]
+                idx += len(matched_valid) + 2
                 continue
             new_text += "{{"
         elif text[idx] == "}":
@@ -196,30 +174,27 @@ def escape_invalid_curly_brackets(text: str, valids: List[str]) -> str:
     return new_text
 
 
-
 SMART_OPEN = "“"
 SMART_CLOSE = "”"
 START_CHAR = ("'", '"', SMART_OPEN)
 
 
 def split_quotes(text: str) -> List:
-    if not any(text.startswith(char) for char in START_CHAR):
+    if not text or not any(text.startswith(char) for char in START_CHAR):
         return text.split(None, 1)
-    counter = 1  # ignore first char -> is some kind of quote
+    counter = 1
     while counter < len(text):
         if text[counter] == "\\":
-            counter += 1
-        elif text[counter] == text[0] or (
-            text[0] == SMART_OPEN and
-            text[counter] == SMART_CLOSE
+            counter += 2
+            continue
+        if text[counter] == text[0] or (
+            text[0] == SMART_OPEN and text[counter] == SMART_CLOSE
         ):
             break
         counter += 1
     else:
         return text.split(None, 1)
-    # 1 to avoid starting quote, and counter is exclusive so avoids ending
     key = remove_escapes(text[1:counter].strip())
-    # index will be in range, or `else` would have been executed and returned
     rest = text[counter + 1 :].strip()
     if not key:
         key = text[0] + text[0]
@@ -227,64 +202,60 @@ def split_quotes(text: str) -> List:
 
 
 def remove_escapes(text: str) -> str:
-    res = ""
-    is_escaped = False
-    for counter in range(len(text)):
-        if is_escaped:
-            res += text[counter]
-            is_escaped = False
-        elif text[counter] == "\\":
-            is_escaped = True
+    res = []
+    idx = 0
+    while idx < len(text):
+        if text[idx] == "\\" and idx + 1 < len(text):
+            res.append(text[idx + 1])
+            idx += 2
         else:
-            res += text[counter]
-        counter += 1
-    return res
+            res.append(text[idx])
+            idx += 1
+    return "".join(res)
 
 
 def escape_chars(text: str, to_escape: List[str]) -> str:
-    to_escape.append("\\")
-    new_text = ""
-    for x in text:
-        if x in to_escape:
-            new_text += "\\"
-        new_text += x
-    return new_text
+    escape_set = set(to_escape) | {"\\"}
+    new_text = []
+    for ch in text:
+        if ch in escape_set:
+            new_text.append("\\")
+        new_text.append(ch)
+    return "".join(new_text)
 
 
-async def extract_time(message, time_val):
+async def extract_time(message, time_val: str):
+    if not time_val:
+        await message.reply_text("Invalid time amount specified.")
+        return ""
     if any(time_val.endswith(unit) for unit in ("m", "h", "d")):
         unit = time_val[-1]
-        time_num = time_val[:-1]  # type: str
+        time_num = time_val[:-1]
         if not time_num.isdigit():
             await message.reply_text("Invalid time amount specified.")
             return ""
+        val = int(time_num)
         if unit == "m":
-            bantime = int(time.time() + int(time_num) * 60)
-        elif unit == "h":
-            bantime = int(time.time() + int(time_num) * 60 * 60)
-        elif unit == "d":
-            bantime = int(time.time() + int(time_num) * 24 * 60 * 60)
-        else:
-            return ""
-        return bantime
-    await message.reply_text(f"Invalid time type specified. Expected m,h, or d, got: {time_val[-1]}")
+            return int(time.time() + val * 60)
+        if unit == "h":
+            return int(time.time() + val * 60 * 60)
+        if unit == "d":
+            return int(time.time() + val * 24 * 60 * 60)
+        return ""
+    await message.reply_text(
+        f"Invalid time type specified. Expected m,h, or d, got: {time_val[-1]}"
+    )
     return ""
 
 
-def markdown_to_html(text):
+def markdown_to_html(text: str) -> str:
     text = text.replace("*", "**")
     text = text.replace("`", "```")
     text = text.replace("~", "~~")
-    _html = markdown2.markdown(text, extras=["strike", "underline"])
-    return bleach.clean(
-        _html,
+    rendered = markdown2.markdown(text, extras=["strike", "underline"])
+    cleaned = bleach.clean(
+        rendered,
         strip=True,
-        tags=[
-            "strong",
-            "em", "a",
-            "code",
-            "pre",
-            "strike",
-            "u"
-        ],
-    )[:-1]
+        tags=["strong", "em", "a", "code", "pre", "strike", "u"],
+    )
+    return cleaned.rstrip("\n")

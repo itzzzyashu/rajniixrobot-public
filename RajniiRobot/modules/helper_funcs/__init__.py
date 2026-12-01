@@ -1,16 +1,17 @@
-from typing import Optional, Tuple
+from typing import Optional
 
 # Setting Message
 
+
 def get_text(event) -> Optional[str]:
-    """Extract Text From Commands"""
+    """Extract argument text after a command from an event."""
     text_to_return = getattr(event, "raw_text", None)
-    if text_to_return is None:
-        return None
-    if " " not in text_to_return:
+    if not isinstance(text_to_return, str) or not text_to_return.strip():
         return None
 
-    try:
-        return text_to_return.split(None, 1)[1]
-    except IndexError:
+    parts = text_to_return.lstrip().split(None, 1)
+    if len(parts) < 2:
         return None
+
+    args = parts[1].strip()
+    return args if args else None

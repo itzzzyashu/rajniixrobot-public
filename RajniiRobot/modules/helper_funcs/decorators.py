@@ -1,15 +1,30 @@
-from typing import Optional, List
+from typing import List, Optional
 
-from RajniiRobot import LOGGER, BOT_NAME, RAJNI_PTB as app
-from RajniiRobot.modules.disable import DisableAbleCommandHandler, DisableAbleMessageHandler
-
-from telegram.ext import Application, CallbackQueryHandler, CommandHandler, InlineQueryHandler, MessageHandler, filters
+from telegram.ext import (
+    Application,
+    CallbackQueryHandler,
+    CommandHandler,
+    InlineQueryHandler,
+    MessageHandler,
+)
 from telegram.ext.filters import BaseFilter
+
+from RajniiRobot import BOT_NAME, LOGGER, RAJNI_PTB as app
+from RajniiRobot.modules.disable import (
+    DisableAbleCommandHandler,
+    DisableAbleMessageHandler,
+)
 
 
 class Rajnii_TG_Handler:
-    def __init__(self, app):
+    def __init__(self, app: Application):
         self.app: Application = app
+
+    def _add_to_group(self, handler, group: Optional[int]):
+        if group is not None:
+            self.app.add_handler(handler, group=group)
+        else:
+            self.app.add_handler(handler)
 
     def command(
         self,
@@ -22,20 +37,19 @@ class Rajnii_TG_Handler:
         group: Optional[int] = 40,
     ):
         def _command(func):
-            try:
-                if can_disable:
-                    self.app.add_handler(DisableAbleCommandHandler(command, func, filters=filters, admin_ok=admin_ok), group)
-                else:
-                    self.app.add_handler(CommandHandler(command, func, filters=filters), group)
-                LOGGER.debug(f"[{BOT_NAME} CMD] Loaded handler {command} for function {func.__name__} in group {group}")
-            except TypeError:
-                if can_disable:
-                    self.app.add_handler(
-                        DisableAbleCommandHandler(command, func, filters=filters, admin_ok=admin_ok, pass_chat_data=pass_chat_data))
-                else:
-                    self.app.add_handler(CommandHandler(command, func, filters=filters, pass_chat_data=pass_chat_data))
-                LOGGER.debug(f"[{BOT_NAME} CMD] Loaded handler {command} for function {func.__name__}")
+            if can_disable:
+                handler = DisableAbleCommandHandler(
+                    command, func, filters=filters, admin_ok=admin_ok
+                )
+            else:
+                handler = CommandHandler(command, func, filters=filters)
+            self._add_to_group(handler, group)
+            LOGGER.debug(
+                f"[{BOT_NAME} CMD] Loaded handler {command} for function "
+                f"{func.__name__} in group {group}"
+            )
             return func
+
         return _command
 
     def message(
@@ -47,51 +61,56 @@ class Rajnii_TG_Handler:
         friendly=None,
     ):
         def _message(func):
-            try:
-                if can_disable:
-                    self.app.add_handler(DisableAbleMessageHandler(pattern, func, friendly=friendly), group)
-                else:
-                    self.app.add_handler(MessageHandler(pattern, func), group)
-                LOGGER.debug(f"[{BOT_NAME} MSG] Loaded filter pattern {pattern} for function {func.__name__} in group {group}")
-            except TypeError:
-                if can_disable:
-                    self.app.add_handler(DisableAbleMessageHandler(pattern, func, friendly=friendly))
-                else:
-                    self.app.add_handler(MessageHandler(pattern, func))
-                LOGGER.debug(f"[{BOT_NAME} MSG] Loaded filter pattern {pattern} for function {func.__name__}")
+            if can_disable:
+                handler = DisableAbleMessageHandler(
+                    pattern, func, friendly=friendly
+                )
+            else:
+                handler = MessageHandler(pattern, func, block=block)
+            self._add_to_group(handler, group)
+            LOGGER.debug(
+                f"[{BOT_NAME} MSG] Loaded filter pattern {pattern} for function "
+                f"{func.__name__} in group {group}"
+            )
             return func
+
         return _message
 
-    def callbackquery(self, pattern: str = None):
+    def callbackquery(self, pattern: Optional[str] = None, group: Optional[int] = None):
         def _callbackquery(func):
-            self.app.add_handler(CallbackQueryHandler(pattern=pattern, callback=func))
-            LOGGER.debug(f"[{BOT_NAME} CALLBACK] Loaded callbackquery handler with pattern {pattern} for function {func.__name__}")
+            handler = CallbackQueryHandler(callback=func, pattern=pattern)
+            self._add_to_group(handler, group)
+            LOGGER.debug(
+                f"[{BOT_NAME} CALLBACK] Loaded callbackquery handler with pattern "
+                f"{pattern} for function {func.__name__}"
+            )
             return func
+
         return _callbackquery
 
     def inlinequery(
         self,
         pattern: Optional[str] = None,
-#        run_async: bool = True,
         pass_user_data: bool = True,
         pass_chat_data: bool = True,
-        chat_types: List[str] = None,
+        chat_types: Optional[List[str]] = None,
+        group: Optional[int] = None,
     ):
         def _inlinequery(func):
-            self.app.add_handler(
-                InlineQueryHandler(
-                    pattern=pattern,
-                    callback=func,
-                    # pass_user_data=pass_user_data,
-                    # pass_chat_data=pass_chat_data,
-                    chat_types=chat_types,
-                )
+            handler = InlineQueryHandler(
+                callback=func,
+                pattern=pattern,
+                chat_types=chat_types,
             )
+            self._add_to_group(handler, group)
             LOGGER.debug(
-                f"[{BOT_NAME} INLINE] Loaded inlinequery handler with pattern {pattern} for function {func.__name__} | PASSES "
-                f"USER DATA: {pass_user_data} | PASSES CHAT DATA: {pass_chat_data} | CHAT TYPES: {chat_types}"
+                f"[{BOT_NAME} INLINE] Loaded inlinequery handler with pattern "
+                f"{pattern} for function {func.__name__} | PASSES USER DATA: "
+                f"{pass_user_data} | PASSES CHAT DATA: {pass_chat_data} | "
+                f"CHAT TYPES: {chat_types}"
             )
             return func
+
         return _inlinequery
 
 
