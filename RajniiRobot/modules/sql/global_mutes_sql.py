@@ -1,8 +1,8 @@
 import threading
 
-from sqlalchemy import Column, UnicodeText, Integer, String, Boolean, BIGINT
+from sqlalchemy import BIGINT, Boolean, Column, String, UnicodeText
 
-from RajniiRobot.modules.sql import BASE, SESSION
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 
 
 class GloballyMutedUsers(BASE):
@@ -12,18 +12,18 @@ class GloballyMutedUsers(BASE):
     reason = Column(UnicodeText)
 
     def __init__(self, user_id, name, reason=None):
-        self.user_id = user_id
+        self.user_id = int(user_id)
         self.name = name
         self.reason = reason
 
     def __repr__(self):
-        return "<GMuted User {} ({})>".format(self.name, self.user_id)
+        return f"<GMuted User {self.name} ({self.user_id})>"
 
     def to_dict(self):
         return {
             "user_id": self.user_id,
             "name": self.name,
-            "reason": self.reason
+            "reason": self.reason,
         }
 
 
@@ -34,14 +34,14 @@ class GmuteSettings(BASE):
 
     def __init__(self, chat_id, enabled):
         self.chat_id = str(chat_id)
-        self.setting = enabled
+        self.setting = bool(enabled)
 
     def __repr__(self):
-        return "<Gmute setting {} ({})>".format(self.chat_id, self.setting)
+        return f"<Gmute setting {self.chat_id} ({self.setting})>"
 
 
-GloballyMutedUsers.__table__.create(checkfirst=True)
-GmuteSettings.__table__.create(checkfirst=True)
+GloballyMutedUsers.__table__.create(bind=engine, checkfirst=True)
+GmuteSettings.__table__.create(bind=engine, checkfirst=True)
 
 GMUTED_USERS_LOCK = threading.RLock()
 GMUTE_SETTING_LOCK = threading.RLock()
@@ -51,48 +51,60 @@ GMUTESTAT_LIST = set()
 
 def gmute_user(user_id, name, reason=None):
     with GMUTED_USERS_LOCK:
-        user = SESSION.query(GloballyMutedUsers).get(user_id)
-        if not user:
-            user = GloballyMutedUsers(user_id, name, reason)
-        else:
-            user.name = name
-            user.reason = reason
+        try:
+            uid = int(user_id)
+            user = SESSION.query(GloballyMutedUsers).get(uid)
+            if not user:
+                user = GloballyMutedUsers(uid, name, reason)
+            else:
+                user.name = name
+                user.reason = reason
 
-        SESSION.merge(user)
-        SESSION.commit()
-        __load_gmuted_userid_list()
+            SESSION.merge(user)
+            SESSION.commit()
+            __load_gmuted_userid_list()
+        finally:
+            SESSION.close()
 
 
 def update_gmute_reason(user_id, name, reason=None):
     with GMUTED_USERS_LOCK:
-        user = SESSION.query(GloballyMutedUsers).get(user_id)
-        if not user:
-            return False
-        user.name = name
-        user.reason = reason
+        try:
+            uid = int(user_id)
+            user = SESSION.query(GloballyMutedUsers).get(uid)
+            if not user:
+                return False
+            user.name = name
+            user.reason = reason
 
-        SESSION.merge(user)
-        SESSION.commit()
-        return True
+            SESSION.merge(user)
+            SESSION.commit()
+            return True
+        finally:
+            SESSION.close()
 
 
 def ungmute_user(user_id):
     with GMUTED_USERS_LOCK:
-        user = SESSION.query(GloballyMutedUsers).get(user_id)
-        if user:
-            SESSION.delete(user)
+        try:
+            uid = int(user_id)
+            user = SESSION.query(GloballyMutedUsers).get(uid)
+            if user:
+                SESSION.delete(user)
 
-        SESSION.commit()
-        __load_gmuted_userid_list()
+            SESSION.commit()
+            __load_gmuted_userid_list()
+        finally:
+            SESSION.close()
 
 
 def is_user_gmuted(user_id):
-    return user_id in GMUTED_LIST
+    return int(user_id) in GMUTED_LIST
 
 
 def get_gmuted_user(user_id):
     try:
-        return SESSION.query(GloballyMutedUsers).get(user_id)
+        return SESSION.query(GloballyMutedUsers).get(int(user_id))
     finally:
         SESSION.close()
 
@@ -106,27 +118,36 @@ def get_gmute_list():
 
 def enable_gmutes(chat_id):
     with GMUTE_SETTING_LOCK:
-        chat = SESSION.query(GmuteSettings).get(str(chat_id))
-        if not chat:
-            chat = GmuteSettings(chat_id, True)
+        try:
+            chat_key = str(chat_id)
+            chat = SESSION.query(GmuteSettings).get(chat_key)
+            if not chat:
+                chat = GmuteSettings(chat_key, True)
+            else:
+                chat.setting = True
 
-        chat.setting = True
-        SESSION.add(chat)
-        SESSION.commit()
-        if str(chat_id) in GMUTESTAT_LIST:
-            GMUTESTAT_LIST.remove(str(chat_id))
+            SESSION.add(chat)
+            SESSION.commit()
+            GMUTESTAT_LIST.discard(chat_key)
+        finally:
+            SESSION.close()
 
 
 def disable_gmutes(chat_id):
     with GMUTE_SETTING_LOCK:
-        chat = SESSION.query(GmuteSettings).get(str(chat_id))
-        if not chat:
-            chat = GmuteSettings(chat_id, False)
+        try:
+            chat_key = str(chat_id)
+            chat = SESSION.query(GmuteSettings).get(chat_key)
+            if not chat:
+                chat = GmuteSettings(chat_key, False)
+            else:
+                chat.setting = False
 
-        chat.setting = False
-        SESSION.add(chat)
-        SESSION.commit()
-        GMUTESTAT_LIST.add(str(chat_id))
+            SESSION.add(chat)
+            SESSION.commit()
+            GMUTESTAT_LIST.add(chat_key)
+        finally:
+            SESSION.close()
 
 
 def does_chat_gmute(chat_id):
@@ -141,8 +162,7 @@ def __load_gmuted_userid_list():
     global GMUTED_LIST
     try:
         GMUTED_LIST = {
-            x.user_id
-            for x in SESSION.query(GloballyMutedUsers).all()
+            int(x.user_id) for x in SESSION.query(GloballyMutedUsers).all()
         }
     finally:
         SESSION.close()
@@ -152,8 +172,9 @@ def __load_gmute_stat_list():
     global GMUTESTAT_LIST
     try:
         GMUTESTAT_LIST = {
-            x.chat_id
-            for x in SESSION.query(GmuteSettings).all() if not x.setting
+            str(x.chat_id)
+            for x in SESSION.query(GmuteSettings).all()
+            if not x.setting
         }
     finally:
         SESSION.close()
@@ -161,12 +182,20 @@ def __load_gmute_stat_list():
 
 def migrate_chat(old_chat_id, new_chat_id):
     with GMUTE_SETTING_LOCK:
-        chat = SESSION.query(GmuteSettings).get(str(old_chat_id))
-        if chat:
-            chat.chat_id = new_chat_id
-            SESSION.add(chat)
+        try:
+            old_key = str(old_chat_id)
+            new_key = str(new_chat_id)
+            chat = SESSION.query(GmuteSettings).get(old_key)
+            if chat:
+                chat.chat_id = new_key
+                SESSION.add(chat)
+                SESSION.commit()
 
-        SESSION.commit()
+            if old_key in GMUTESTAT_LIST:
+                GMUTESTAT_LIST.discard(old_key)
+                GMUTESTAT_LIST.add(new_key)
+        finally:
+            SESSION.close()
 
 
 # Create in memory userid to avoid disk access

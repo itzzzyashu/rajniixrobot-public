@@ -53,7 +53,7 @@ async def setRaid(update: Update,
     msg = update.effective_message
     user = update.effective_user
     if chat.type == "private":
-        await context.bot.sendMessage(chat.id,
+        await context.bot.send_message(chat.id,
                                       "This command is not available in PMs.")
         return
     stat, time, acttime = sql.getRaidStatus(chat.id)
@@ -153,10 +153,10 @@ async def enable_raid_cb(update: Update, ctx: CallbackContext) -> Optional[str]:
         oldRaid = RUNNING_RAIDS.pop(int(chat_id))
 #        j.scheduler.remove_job(oldRaid)  # check if there was an old job
 
-    def disable_raid(_):
+    async def disable_raid(_):
         sql.setRaidStatus(chat_id, False, t, acttime)
         LOGGER.info(f"disbled raid mode in {chat_id}")
-        ctx.bot.send_message(chat_id,
+        await ctx.bot.send_message(chat_id,
                              "Raid mode has been automatically disabled!")
 
 #    raid = j.run_once(disable_raid, time)

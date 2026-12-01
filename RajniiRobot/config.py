@@ -1,8 +1,10 @@
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 
 # Load variables from the .env file if present
-load_dotenv(".env.local")
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env.local")
 
 def get_user_list(config_key, default=""):
     """Helper to parse comma-separated environment variables into a list of integers."""

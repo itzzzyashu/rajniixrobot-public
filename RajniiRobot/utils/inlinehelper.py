@@ -36,7 +36,7 @@ async def _netcat(host, port, content):
         if not data:
             break
         return data
-    s.close()
+    await s.close()
 
 
 async def paste(content):

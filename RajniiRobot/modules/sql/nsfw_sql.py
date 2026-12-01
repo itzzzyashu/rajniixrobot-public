@@ -1,7 +1,7 @@
 import threading
 
 from sqlalchemy import Column, String
-from RajniiRobot.modules.sql import BASE, SESSION
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 
 
 #   |----------------------------------|
@@ -16,16 +16,16 @@ class NSFWChats(BASE):
         self.chat_id = chat_id
 
 
-NSFWChats.__table__.create(checkfirst=True)
+NSFWChats.__table__.create(bind=engine, checkfirst=True)
 INSERTION_LOCK = threading.RLock()
 
 
-def is_nsfw(chat_id):
+async def is_nsfw(chat_id):
     try:
         chat = SESSION.query(NSFWChats).get(str(chat_id))
         return bool(chat)
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
 def set_nsfw(chat_id):
@@ -45,8 +45,8 @@ def rem_nsfw(chat_id):
         SESSION.commit()
 
 
-def get_all_nsfw_chats():
+async def get_all_nsfw_chats():
     try:
         return SESSION.query(NSFWChats.chat_id).all()
     finally:
-        SESSION.close()
+        await SESSION.close()

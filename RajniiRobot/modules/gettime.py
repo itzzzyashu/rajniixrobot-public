@@ -80,18 +80,18 @@ async def gettime(update: Update, context: CallbackContext) -> None:
         result = generate_time(query_timezone, ["zoneName", "countryName"])
 
     if not result:
-        send_message.edit_text(
+        await send_message.edit_text(
             f"Timezone info not available for <b>{query}</b>\n"
             "<b>All Timezones:</b> <a href='https://en.wikipedia.org/wiki/List_of_tz_database_time_zones'>List here</a>",
             parse_mode=ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
         )
         return
 
-    send_message.edit_text(
+    await send_message.edit_text(
         result,
         parse_mode=ParseMode.HTML,
-        disable_web_page_preview=True,
+        link_preview_options=LinkPreviewOptions(is_disabled=True),
     )
 
 

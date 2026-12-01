@@ -3,7 +3,7 @@ import threading
 
 from sqlalchemy import Column, String, Boolean
 from sqlalchemy import BIGINT
-from RajniiRobot.modules.sql import SESSION, BASE
+from RajniiRobot.modules.sql import SESSION, BASE, engine
 
 
 class Permissions(BASE):
@@ -75,9 +75,9 @@ class Restrictions(BASE):
 # For those who faced database error, Just uncomment the
 # line below and run bot for 1 time & remove that line!
 
-Permissions.__table__.create(checkfirst=True)
+Permissions.__table__.create(bind=engine, checkfirst=True)
 # Permissions.__table__.drop()
-Restrictions.__table__.create(checkfirst=True)
+Restrictions.__table__.create(bind=engine, checkfirst=True)
 
 PERM_LOCK = threading.RLock()
 RESTR_LOCK = threading.RLock()
@@ -173,9 +173,9 @@ def update_restriction(chat_id, restr_type, locked):
         SESSION.commit()
 
 
-def is_locked(chat_id, lock_type):
+async def is_locked(chat_id, lock_type):
     curr_perm = SESSION.query(Permissions).get(str(chat_id))
-    SESSION.close()
+    await SESSION.close()
 
     if not curr_perm:
         return False
@@ -216,9 +216,9 @@ def is_locked(chat_id, lock_type):
         return curr_perm.inline
 
 
-def is_restr_locked(chat_id, lock_type):
+async def is_restr_locked(chat_id, lock_type):
     curr_restr = SESSION.query(Restrictions).get(str(chat_id))
-    SESSION.close()
+    await SESSION.close()
 
     if not curr_restr:
         return False
@@ -236,18 +236,18 @@ def is_restr_locked(chat_id, lock_type):
                 and curr_restr.preview)
 
 
-def get_locks(chat_id):
+async def get_locks(chat_id):
     try:
         return SESSION.query(Permissions).get(str(chat_id))
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
-def get_restr(chat_id):
+async def get_restr(chat_id):
     try:
         return SESSION.query(Restrictions).get(str(chat_id))
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
 def migrate_chat(old_chat_id, new_chat_id):

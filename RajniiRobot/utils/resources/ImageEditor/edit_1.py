@@ -3,6 +3,7 @@ import shutil
 
 import cv2
 from PIL import Image, ImageEnhance, ImageFilter
+from telegram import ReplyParameters
 
 
 async def bright(client, message):
@@ -14,7 +15,7 @@ async def bright(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "brightness.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -23,7 +24,7 @@ async def bright(client, message):
             brightness.enhance(1.5).save(edit_img_loc)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -37,7 +38,7 @@ async def bright(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -51,7 +52,7 @@ async def mix(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "mix.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -61,7 +62,7 @@ async def mix(client, message):
             new_image.save(edit_img_loc)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -75,7 +76,7 @@ async def mix(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -89,7 +90,7 @@ async def black_white(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "black_white.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -98,7 +99,7 @@ async def black_white(client, message):
             cv2.imwrite(edit_img_loc, grayImage)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -112,7 +113,7 @@ async def black_white(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -126,7 +127,7 @@ async def normal_blur(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "BlurImage.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -135,7 +136,7 @@ async def normal_blur(client, message):
             blurImage.save(edit_img_loc)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -149,7 +150,7 @@ async def normal_blur(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -163,7 +164,7 @@ async def g_blur(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "gaussian_blur.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -172,7 +173,7 @@ async def g_blur(client, message):
             im2.save(edit_img_loc)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -186,7 +187,7 @@ async def g_blur(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -200,7 +201,7 @@ async def box_blur(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "box_blur.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -209,7 +210,7 @@ async def box_blur(client, message):
             im2.save(edit_img_loc)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -223,6 +224,6 @@ async def box_blur(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return

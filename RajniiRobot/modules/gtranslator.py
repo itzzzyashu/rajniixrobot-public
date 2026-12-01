@@ -58,7 +58,7 @@ async def languages(update: Update) -> None:
                     ),
                 ],
             ],
-            disable_web_page_preview=True,
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
         ),
     )
 
@@ -79,7 +79,7 @@ async def gtts(update: Update, context: CallbackContext) -> None:
         tts = gTTS(reply)
         tts.save("Cutiepii.mp3")
         with open("Cutiepii.mp3", "rb") as speech:
-            msg.reply_audio(speech)
+            await msg.reply_audio(speech)
     finally:
         if os.path.isfile("Cutiepii.mp3"):
             os.remove("Cutiepii.mp3")

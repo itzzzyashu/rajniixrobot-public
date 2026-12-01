@@ -2,7 +2,7 @@ import threading
 from typing import Union
 
 from sqlalchemy import BIGINT
-from RajniiRobot.modules.sql import BASE, SESSION
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 from sqlalchemy import Boolean, Column, String
 
 
@@ -30,31 +30,31 @@ class ReportingChatSettings(BASE):
         return "<Chat report settings ({})>".format(self.chat_id)
 
 
-ReportingUserSettings.__table__.create(checkfirst=True)
-ReportingChatSettings.__table__.create(checkfirst=True)
+ReportingUserSettings.__table__.create(bind=engine, checkfirst=True)
+ReportingChatSettings.__table__.create(bind=engine, checkfirst=True)
 
 CHAT_LOCK = threading.RLock()
 USER_LOCK = threading.RLock()
 
 
-def chat_should_report(chat_id: Union[str, int]) -> bool:
+async def chat_should_report(chat_id: Union[str, int]) -> bool:
     try:
         chat_setting = SESSION.query(ReportingChatSettings).get(str(chat_id))
         if chat_setting:
             return chat_setting.should_report
         return False
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
-def user_should_report(user_id: int) -> bool:
+async def user_should_report(user_id: int) -> bool:
     try:
         user_setting = SESSION.query(ReportingUserSettings).get(user_id)
         if user_setting:
             return user_setting.should_report
         return True
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
 def set_chat_setting(chat_id: Union[int, str], setting: bool):

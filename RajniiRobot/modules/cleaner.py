@@ -52,7 +52,7 @@ async def clean_blue_text_must_click(
     chat = update.effective_chat
     message = update.effective_message
     #    if (chat.get_member(1241223850)).can_delete_messages and sql.is_enabled(chat.id):
-    if (chat.get_member(1241223850)).can_delete_messages and sql.is_enabled(
+    if (await chat.get_member(1241223850)).can_delete_messages and sql.is_enabled(
             chat.id):
         fst_word = await message.text.strip().split(None, 1)[0]
 

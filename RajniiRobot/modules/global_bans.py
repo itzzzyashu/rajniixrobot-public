@@ -174,7 +174,7 @@ async def gban(update: Update, context: CallbackContext) -> None:
         f"<b>Event Stamp:</b> <code>{current_time}</code>")
 
     if reason:
-        if chat.type == chat.SUPERGROUP and chat.username:
+        if chat.type == ChatType.SUPERGROUP and chat.username:
             log_message += f'\n<b>Reason:</b> <a href="https://telegram.me/{chat.username}/{message.message_id}">{reason}</a>'
         else:
             log_message += f"\n<b>Reason:</b> <code>{reason}</code>"
@@ -238,7 +238,7 @@ async def gban(update: Update, context: CallbackContext) -> None:
             pass
 
     if GLOBAL_LOGS:
-        log.edit_text(
+        await log.edit_text(
             f"{log_message}\n<b>Chats affected:</b> <code>{gbanned_chats}</code>",
             parse_mode=ParseMode.HTML,
         )
@@ -370,7 +370,7 @@ async def ungban(
     sql.ungban_user(user_id)
 
     if GLOBAL_LOGS:
-        log.edit_text(
+        await log.edit_text(
             f"{log_message}\n<b>Chats affected:</b> {ungbanned_chats}",
             parse_mode=ParseMode.HTML,
         )
@@ -408,7 +408,7 @@ async def gbanlist(update: Update, context: CallbackContext) -> None:
 
     with BytesIO(str.encode(banfile)) as output:
         output.name = "gbanlist.txt"
-        update.effective_message.reply_document(
+        await update.effective_message.reply_document(
             document=output,
             filename="gbanlist.txt",
             caption="Here is the list of currently gbanned users.",

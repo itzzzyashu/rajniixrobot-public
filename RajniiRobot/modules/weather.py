@@ -73,7 +73,7 @@ async def weather(update: Update, context: CallbackContext) -> None:
             request = get(url)
             result = json.loads(request.text)
         except ConnectionError:
-            return message.reply_text(
+            return await message.reply_text(
                 "Connection timed out! please try again later.")
 
         if request.status_code != 200:
@@ -184,7 +184,7 @@ async def weather(update: Update, context: CallbackContext) -> None:
     delmsg = await message.reply_text(
         text=msg,
         parse_mode=ParseMode.MARKDOWN,
-        disable_web_page_preview=True,
+        link_preview_options=LinkPreviewOptions(is_disabled=True),
     )
 
     cleartime = get_clearcmd(chat.id, "weather")

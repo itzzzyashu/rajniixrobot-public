@@ -50,7 +50,7 @@ from telegram.helpers import mention_html, mention_markdown
 from telegram.constants import ParseMode, ChatType
 
 
-def blackliststicker(update: Update,
+async def blackliststicker(update: Update,
                      context: CallbackContext) -> None:
     global text
     msg = update.effective_message  # type: Optional[Message]
@@ -74,14 +74,14 @@ def blackliststicker(update: Update,
         if (sticker_list ==
                 f"<b>List blacklisted stickers currently in {chat.title}:</b>\n"
                 .format(html.escape(chat.title))):
-            send_message(
+            await send_message(
                 update.effective_message,
                 f"There are no blacklist stickers in <b>{html.escape(chat.title)}</b>!",
                 parse_mode=ParseMode.HTML,
             )
 
             return
-    send_message(update.effective_message, text, parse_mode=ParseMode.HTML)
+    await send_message(update.effective_message, text, parse_mode=ParseMode.HTML)
 
 
 @user_admin
@@ -95,7 +95,7 @@ async def add_blackliststicker(update: Update,
     bot = context.bot
     if conn := await connected(bot, chat, chat, user.id):
         chat_id = conn
-        chat_name = RAJNI_PTB.bot.getChat(conn).title
+        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
     else:
         chat_id = update.effective_chat.id
         if chat.type == "private":
@@ -117,7 +117,7 @@ async def add_blackliststicker(update: Update,
                 sql.add_to_stickers(chat_id, trigger.lower())
                 added += 1
             except BadRequest:
-                send_message(
+                await send_message(
                     msg,
                     f"Sticker `{trigger}` can not be found!",
                     parse_mode=ParseMode.MARKDOWN,
@@ -127,14 +127,14 @@ async def add_blackliststicker(update: Update,
             return
 
         if len(to_blacklist) == 1:
-            send_message(
+            await send_message(
                 msg,
                 f"Sticker <code>{html.escape(to_blacklist[0])}</code> added to blacklist stickers in <b>{html.escape(chat_name)}</b>!",
                 parse_mode=ParseMode.HTML,
             )
 
         else:
-            send_message(
+            await send_message(
                 msg,
                 f"<code>{added}</code> stickers added to blacklist sticker in <b>{html.escape(chat_name)}</b>!",
                 parse_mode=ParseMode.HTML,
@@ -144,14 +144,14 @@ async def add_blackliststicker(update: Update,
         added = 0
         trigger = msg.reply_to_message.sticker.set_name
         if trigger is None:
-            send_message(msg, "Sticker is invalid!")
+            await send_message(msg, "Sticker is invalid!")
             return
         try:
             get = await bot.getStickerSet(trigger)
             sql.add_to_stickers(chat_id, trigger.lower())
             added += 1
         except BadRequest:
-            send_message(
+            await send_message(
                 msg,
                 f"Sticker `{trigger}` can not be found!",
                 parse_mode=ParseMode.MARKDOWN,
@@ -160,14 +160,14 @@ async def add_blackliststicker(update: Update,
         if added == 0:
             return
 
-        send_message(
+        await send_message(
             msg,
             f"Sticker <code>{trigger}</code> added to blacklist stickers in <b>{html.escape(chat_name)}</b>!",
             parse_mode=ParseMode.HTML,
         )
 
     else:
-        send_message(
+        await send_message(
             msg,
             "Tell me what stickers you want to add to the blacklist.",
         )
@@ -184,7 +184,7 @@ async def unblackliststicker(update: Update,
     bot = context.bot
     if conn := await connected(bot, chat, chat, user.id):
         chat_id = conn
-        chat_name = RAJNI_PTB.bot.getChat(conn).title
+        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
     else:
         chat_id = update.effective_chat.id
         if chat.type == "private":
@@ -207,34 +207,34 @@ async def unblackliststicker(update: Update,
 
         if len(to_unblacklist) == 1:
             if successful:
-                send_message(
+                await send_message(
                     msg,
                     f"Sticker <code>{html.escape(to_unblacklist[0])}</code> deleted from blacklist in <b>{html.escape(chat_name)}</b>!",
                     parse_mode=ParseMode.HTML,
                 )
 
             else:
-                send_message(
+                await send_message(
                     msg,
                     "This sticker is not on the blacklist...!",
                 )
 
         elif successful == len(to_unblacklist):
-            send_message(
+            await send_message(
                 msg,
                 f"Sticker <code>{successful}</code> deleted from blacklist in <b>{html.escape(chat_name)}</b>!",
                 parse_mode=ParseMode.HTML,
             )
 
         elif not successful:
-            send_message(
+            await send_message(
                 msg,
                 "None of these stickers exist, so they cannot be removed.",
                 parse_mode=ParseMode.HTML,
             )
 
         else:
-            send_message(
+            await send_message(
                 msg,
                 f"Sticker <code>{successful}</code> deleted from blacklist. {len(to_unblacklist) - successful} did not exist, so it's not deleted.",
                 parse_mode=ParseMode.HTML,
@@ -243,20 +243,20 @@ async def unblackliststicker(update: Update,
     elif msg.reply_to_message:
         trigger = msg.reply_to_message.sticker.set_name
         if trigger is None:
-            send_message(msg, "Sticker is invalid!")
+            await send_message(msg, "Sticker is invalid!")
             return
         if success := sql.rm_from_stickers(chat_id, trigger.lower()):
-            send_message(
+            await send_message(
                 msg,
                 f"Sticker <code>{trigger}</code> deleted from blacklist in <b>{chat_name}</b>!",
                 parse_mode=ParseMode.HTML,
             )
 
         else:
-            send_message(msg,
+            await send_message(msg,
                          f"{trigger} not found on blacklisted stickers...!")
     else:
-        send_message(
+        await send_message(
             msg,
             "Tell me what stickers you want to remove from the blacklist.",
         )
@@ -272,12 +272,12 @@ async def blacklist_mode(update: Update,
     bot, args = context.bot, context.args
     conn = await connected(bot, chat, chat, user.id, need_admin=True)
     if conn:
-        chat = RAJNI_PTB.bot.getChat(conn)
+        chat = await RAJNI_PTB.bot.get_chat(conn)
         chat_id = conn
-        chat_name = RAJNI_PTB.bot.getChat(conn).title
+        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
     else:
         if update.effective_message.chat.type == ChatType.PRIVATE:
-            send_message(
+            await send_message(
                 msg,
                 "You can do this command in groups, not PM",
             )
@@ -309,7 +309,7 @@ async def blacklist_mode(update: Update,
             if len(args) == 1:
                 teks = """It looks like you are trying to set a temporary value to blacklist, but has not determined the time; use `/blstickermode tban <timevalue>`.
                                               Examples of time values: 4m = 4 minute, 3h = 3 hours, 6d = 6 days, 5w = 5 weeks."""
-                send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
+                await send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
                 return
             settypeblacklist = f"temporary banned for {args[1]}"
             sql.set_blacklist_strength(chat_id, 6, str(args[1]))
@@ -317,12 +317,12 @@ async def blacklist_mode(update: Update,
             if len(args) == 1:
                 teks = """It looks like you are trying to set a temporary value to blacklist, but has not determined the time; use `/blstickermode tmute <timevalue>`.
                                               Examples of time values: 4m = 4 minute, 3h = 3 hours, 6d = 6 days, 5w = 5 weeks."""
-                send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
+                await send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
                 return
             settypeblacklist = f"temporary muted for {args[1]}"
             sql.set_blacklist_strength(chat_id, 7, str(args[1]))
         else:
-            send_message(
+            await send_message(
                 msg,
                 "I only understand off/del/warn/ban/kick/mute/tban/tmute!",
             )
@@ -332,7 +332,7 @@ async def blacklist_mode(update: Update,
 
         else:
             text = f"Blacklist sticker mode changed, users will be `{settypeblacklist}`!"
-        send_message(msg, text, parse_mode=ParseMode.MARKDOWN)
+        await send_message(msg, text, parse_mode=ParseMode.MARKDOWN)
         return f"<b>{html.escape(chat.title)}:</b>\n<b>Admin:</b> {mention_html(user.id, html.escape(user.first_name))}\nChanged sticker blacklist mode. users will be {settypeblacklist}."
 
     getmode, getvalue = sql.get_blacklist_setting(chat.id)
@@ -357,7 +357,7 @@ async def blacklist_mode(update: Update,
 
     else:
         text = f"Blacklist sticker mode is currently set to *{settypeblacklist}*."
-    send_message(msg, text, parse_mode=ParseMode.MARKDOWN)
+    await send_message(msg, text, parse_mode=ParseMode.MARKDOWN)
     return ""
 
 
@@ -404,7 +404,7 @@ async def del_blackliststicker(update: Update,
                         update.effective_user.id,
                         permissions=ChatPermissions(can_send_messages=False),
                     )
-                    await bot.sendMessage(
+                    await bot.send_message(
                         chat.id,
                         f"{mention_markdown(user.id, user.first_name)} muted because using '{trigger}' which in blacklist stickers",
                         parse_mode=ParseMode.MARKDOWN,
@@ -413,8 +413,8 @@ async def del_blackliststicker(update: Update,
                     return
                 elif getmode == 4:
                     await message.delete()
-                    if res := chat.unban_member(update.effective_user.id):
-                        await bot.sendMessage(
+                    if res := await chat.unban_member(update.effective_user.id):
+                        await bot.send_message(
                             chat.id,
                             f"{mention_markdown(user.id, user.first_name)} kicked because using '{trigger}' which in blacklist stickers",
                             parse_mode=ParseMode.MARKDOWN,
@@ -423,8 +423,8 @@ async def del_blackliststicker(update: Update,
                     return
                 elif getmode == 5:
                     await message.delete()
-                    chat.ban_member(user.id)
-                    await bot.sendMessage(
+                    await chat.ban_member(user.id)
+                    await bot.send_message(
                         chat.id,
                         f"{mention_markdown(user.id, user.first_name)} banned because using '{trigger}' which in blacklist stickers",
                         parse_mode=ParseMode.MARKDOWN,
@@ -434,8 +434,8 @@ async def del_blackliststicker(update: Update,
                 elif getmode == 6:
                     await message.delete()
                     bantime = await extract_time(message, value)
-                    chat.ban_member(user.id, until_date=bantime)
-                    await bot.sendMessage(
+                    await chat.ban_member(user.id, until_date=bantime)
+                    await bot.send_message(
                         chat.id,
                         f"{mention_markdown(user.id, user.first_name)} banned for {value} because using '{trigger}' which in blacklist stickers",
                         parse_mode=ParseMode.MARKDOWN,
@@ -451,7 +451,7 @@ async def del_blackliststicker(update: Update,
                         permissions=ChatPermissions(can_send_messages=False),
                         until_date=mutetime,
                     )
-                    await bot.sendMessage(
+                    await bot.send_message(
                         chat.id,
                         f"{mention_markdown(user.id, user.first_name)} muted for {value} because using '{trigger}' which in blacklist stickers",
                         parse_mode=ParseMode.MARKDOWN,

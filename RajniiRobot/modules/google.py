@@ -29,7 +29,7 @@ def get_string(key: str) -> Any:
     except (KeyError, IndexError):
         try:
             en_ = languages["en"][key]
-            tr = trans.translate(en_, lang_tgt=lang).replace("\ N", "\n")
+            tr = trans.translate(en_, lang_tgt=lang).replace("\\ N", "\n")
             if en_.count("{}") != tr.count("{}"):
                 tr = en_
             if languages.get(lang):
@@ -131,7 +131,7 @@ async def _(event):
 
     webevent = await event.reply("searching........")
     match = event.pattern_match.group(1)
-    page = re.findall(r"page=\d+", match)
+    page = re.findall(r"page=\\d+", match)
     try:
         page = page[0]
         page = page.replace("page=", "")
@@ -169,7 +169,7 @@ async def img_sampler(event):
         output_dir="store",
         adult_filter_off=False,
         force_replace=False,
-        timeout=60,
+        read_timeout=60,
     )
     os.chdir(f"./store/'{query}'")
     types = ("*.png", "*.jpeg", "*.jpg")  # the tuple of file types

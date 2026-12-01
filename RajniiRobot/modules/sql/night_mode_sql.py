@@ -1,5 +1,5 @@
 from sqlalchemy import Boolean, Column, Integer, String, UnicodeText, BIGINT
-from RajniiRobot.modules.sql import BASE, SESSION
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 
 
 class Nightmode(BASE):
@@ -10,7 +10,7 @@ class Nightmode(BASE):
         self.chat_id = chat_id
 
 
-Nightmode.__table__.create(checkfirst=True)
+Nightmode.__table__.create(bind=engine, checkfirst=True)
 
 
 def add_nightmode(chat_id: str):
@@ -26,16 +26,16 @@ def rmnightmode(chat_id: str):
         SESSION.commit()
 
 
-def get_all_chat_id():
+async def get_all_chat_id():
     stark = SESSION.query(Nightmode).all()
-    SESSION.close()
+    await SESSION.close()
     return stark
 
 
-def is_nightmode_indb(chat_id: str):
+async def is_nightmode_indb(chat_id: str):
     try:
         s__ = SESSION.query(Nightmode).get(str(chat_id))
         if s__:
             return str(s__.chat_id)
     finally:
-        SESSION.close()
+        await SESSION.close()

@@ -1,6 +1,6 @@
 import threading
 from sqlalchemy import Column, String
-from RajniiRobot.modules.sql import BASE, SESSION
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 
 
 class AIChatBotChats(BASE):
@@ -11,16 +11,16 @@ class AIChatBotChats(BASE):
         self.chat_id = chat_id
 
 
-AIChatBotChats.__table__.create(checkfirst=True)
+AIChatBotChats.__table__.create(bind=engine, checkfirst=True)
 INSERTION_LOCK = threading.RLock()
 
 
-def is_aichatbot_enabled(chat_id):
+async def is_aichatbot_enabled(chat_id):
     try:
         chat = SESSION.query(AIChatBotChats).get(str(chat_id))
         return bool(chat)
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
 def add_aichatbot(chat_id):
@@ -40,8 +40,8 @@ def rem_aichatbot(chat_id):
         SESSION.commit()
 
 
-def get_all_aichatbot_chats():
+async def get_all_aichatbot_chats():
     try:
         return SESSION.query(AIChatBotChats.chat_id).all()
     finally:
-        SESSION.close()
+        await SESSION.close()

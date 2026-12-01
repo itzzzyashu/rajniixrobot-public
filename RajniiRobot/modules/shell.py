@@ -35,7 +35,7 @@ async def shell(update: Update, context: CallbackContext) -> None:
         with open("shell_output.txt", "w") as file:
             file.write(reply)
         with open("shell_output.txt", "rb") as doc:
-            context.bot.send_document(
+            await context.bot.send_document(
                 document=doc,
                 filename=doc.name,
                 reply_to_message_id=message.message_id,

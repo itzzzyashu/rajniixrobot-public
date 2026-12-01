@@ -157,10 +157,10 @@ async def gitpull(update: Update):
     sent_msg_text = sent_msg.text + "\n\nChanges pulled...I guess.. Restarting in "
 
     for i in reversed(range(5)):
-        sent_msg.edit_text(sent_msg_text + str(i + 1))
+        await sent_msg.edit_text(sent_msg_text + str(i + 1))
         await sleep(1)
 
-    sent_msg.edit_text("Restarted.")
+    await sent_msg.edit_text("Restarted.")
 
     os.system("restart.bat")
     os.execv("start.bat", sys.argv)

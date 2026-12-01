@@ -43,7 +43,7 @@ async def get_user_common_chats(update: Update,
         with open("common_chats.txt", "w") as f:
             f.write(text)
         with open("common_chats.txt", "rb") as f:
-            msg.reply_document(f)
+            await msg.reply_document(f)
         os.remove("common_chats.txt")
 
 

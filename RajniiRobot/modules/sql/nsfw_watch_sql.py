@@ -1,5 +1,5 @@
 from sqlalchemy import Column, String
-from RajniiRobot.modules.sql import BASE, SESSION
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 
 
 class Nsfwatch(BASE):
@@ -10,7 +10,7 @@ class Nsfwatch(BASE):
         self.chat_id = chat_id
 
 
-Nsfwatch.__table__.create(checkfirst=True)
+Nsfwatch.__table__.create(bind=engine, checkfirst=True)
 
 
 def add_nsfwatch(chat_id: str):
@@ -26,16 +26,16 @@ def rmnsfwatch(chat_id: str):
         SESSION.commit()
 
 
-def get_all_nsfw_enabled_chat():
+async def get_all_nsfw_enabled_chat():
     stark = SESSION.query(Nsfwatch).all()
-    SESSION.close()
+    await SESSION.close()
     return stark
 
 
-def is_nsfwatch_indb(chat_id: str):
+async def is_nsfwatch_indb(chat_id: str):
     try:
         s__ = SESSION.query(Nsfwatch).get(str(chat_id))
         if s__:
             return str(s__.chat_id)
     finally:
-        SESSION.close()
+        await SESSION.close()

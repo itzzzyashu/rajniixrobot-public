@@ -91,8 +91,8 @@ class MongoDB:
         return result.modified_count, new_document
 
     @staticmethod
-    def close():
-        return mongodb_client.close()
+    async def close():
+        return await mongodb_client.close()
 
 
 def __connect_first():

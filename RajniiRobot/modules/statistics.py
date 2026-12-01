@@ -86,7 +86,7 @@ async def stats(update: Update):
             + "╘═━「 by [Awesome-RJ](https://github.com/Awesome-RJ) 」\n",
             parse_mode=ParseMode.MARKDOWN,
             reply_markup=InlineKeyboardMarkup(kb),
-            disable_web_page_preview=True,
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
             allow_sending_without_reply=True)
     except BaseException:
         await message.reply_text(
@@ -96,7 +96,7 @@ async def stats(update: Update):
               ) + "╘═━「 by [Awesome-RJ](https://github.com/Awesome-RJ) 」\n"),
             parse_mode=ParseMode.MARKDOWN,
             reply_markup=InlineKeyboardMarkup(kb),
-            disable_web_page_preview=True,
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
             allow_sending_without_reply=True,
         )
 

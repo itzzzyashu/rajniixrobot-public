@@ -68,7 +68,7 @@ async def crypto(event):
     try:
         response = requests.get(
             "https://x.wazirx.com/wazirx-falcon/api/v2.0/crypto_rates",
-            timeout=5,
+            read_timeout=5,
         )
         r = response.json()
     except Exception:

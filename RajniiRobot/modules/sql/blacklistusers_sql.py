@@ -1,8 +1,8 @@
 import threading
 
-from RajniiRobot.modules.sql import BASE, SESSION
 from sqlalchemy import Column, String, UnicodeText
-from sqlalchemy import BIGINT
+
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 
 
 class BlacklistUsers(BASE):
@@ -11,11 +11,11 @@ class BlacklistUsers(BASE):
     reason = Column(UnicodeText)
 
     def __init__(self, user_id, reason=None):
-        self.user_id = user_id
+        self.user_id = str(user_id)
         self.reason = reason
 
 
-BlacklistUsers.__table__.create(checkfirst=True)
+BlacklistUsers.__table__.create(bind=engine, checkfirst=True)
 
 BLACKLIST_LOCK = threading.RLock()
 BLACKLIST_USERS = set()
@@ -45,13 +45,11 @@ def unblacklist_user(user_id):
 
 
 def get_reason(user_id):
-    user = SESSION.query(BlacklistUsers).get(str(user_id))
-    rep = ""
-    if user:
-        rep = user.reason
-
-    SESSION.close()
-    return rep
+    try:
+        user = SESSION.query(BlacklistUsers).get(str(user_id))
+        return user.reason if user and user.reason else ""
+    finally:
+        SESSION.close()
 
 
 def is_user_blacklisted(user_id):

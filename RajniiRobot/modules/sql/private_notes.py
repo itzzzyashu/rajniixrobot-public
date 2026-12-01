@@ -1,7 +1,7 @@
 import threading
 
 from sqlalchemy import Column, String, Boolean
-from RajniiRobot.modules.sql import SESSION, BASE
+from RajniiRobot.modules.sql import SESSION, BASE, engine
 
 
 class PrivateNotes(BASE):
@@ -14,17 +14,17 @@ class PrivateNotes(BASE):
         self.setting = str(setting)
 
 
-PrivateNotes.__table__.create(checkfirst=True)
+PrivateNotes.__table__.create(bind=engine, checkfirst=True)
 
 PRIVATE_NOTES_INSERTION_LOCK = threading.RLock()
 
-def get_private_notes(chat_id) -> bool:
+async def get_private_notes(chat_id) -> bool:
     try:
         if private_notes := SESSION.query(PrivateNotes).get(str(chat_id)):
             return private_notes.setting
         return False
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
 def set_private_notes(chat_id, setting: bool):

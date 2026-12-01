@@ -7,6 +7,7 @@ from io import BytesIO
 from typing import Optional
 
 from telegram import (
+    ReplyParameters,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     Update,
@@ -169,7 +170,7 @@ async def get(update: Update,
                         text,
                         reply_to_message_id=reply_id,
                         parse_mode=parseMode,
-                        disable_web_page_preview=True,
+                        link_preview_options=LinkPreviewOptions(is_disabled=True),
                         reply_markup=keyboard,
                     )
                 elif ENUM_FUNC_MAP[
@@ -316,7 +317,7 @@ async def clear(update: Update, context: CallbackContext) -> None:
 async def clearall(update: Update, context: CallbackContext) -> None:
     chat = update.effective_chat
     user = update.effective_user
-    member = chat.get_member(user.id)
+    member = await chat.get_member(user.id)
     if member.status != "creator" and user.id not in SUDO_USERS:
         await update.effective_message.reply_text(
             "Only the chat owner can clear all notes at once.", )
@@ -345,7 +346,7 @@ async def clearall_btn(update: Update,
     query = update.callback_query
     chat = update.effective_chat
     message = update.effective_message
-    member = chat.get_member(query.from_user.id)
+    member = await chat.get_member(query.from_user.id)
     if query.data == "notes_rmall":
         if member.status == "creator" or query.from_user.id in SUDO_USERS:
             note_list = sql.get_all_chat_notes(chat.id)
@@ -396,14 +397,14 @@ async def list_notes(update: Update,
             await update.effective_message.reply_text("No notes in this chat!")
         except BadRequest:
             await update.effective_message.reply_text("No notes in this chat!",
-                                                      quote=False)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=True))
 
     elif len(msg) != 0:
         await update.effective_message.reply_text(
             msg, parse_mode=ParseMode.MARKDOWN)
 
 
-def __import_data__(chat_id, data):
+async def __import_data__(chat_id, data):
     failures = []
     for notename, notedata in data.get("extra", {}).items():
         match = FILE_MATCHER.match(notedata)
@@ -521,7 +522,7 @@ def __import_data__(chat_id, data):
         with BytesIO(str.encode("\n".join(failures))) as output:
             output.name = "failed_imports.txt"
             asyncio.get_running_loop().run_until_complete(
-                RAJNI_PTB.bot.send_document(
+                await RAJNI_PTB.bot.send_document(
                     chat_id,
                     document=output,
                     filename="failed_imports.txt",

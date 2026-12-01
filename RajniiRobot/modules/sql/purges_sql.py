@@ -32,7 +32,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 import threading
 
-from RajniiRobot.modules.sql import BASE, SESSION
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 from sqlalchemy import (Column, Integer, String)
 
 
@@ -51,7 +51,7 @@ class Purges(BASE):
         return f"<Purges {self.chat_id}>"
 
 
-Purges.__table__.create(checkfirst=True)
+Purges.__table__.create(bind=engine, checkfirst=True)
 
 PURGES_INSERTION_LOCK = threading.RLock()
 
@@ -61,23 +61,23 @@ def purgefrom(chat_id, message_from):
         SESSION.add(note)
         SESSION.commit()
 
-def is_purgefrom(chat_id, message_from):
+async def is_purgefrom(chat_id, message_from):
     try:
         return SESSION.query(Purges).get((str(chat_id), message_from))
     finally:
-        SESSION.close()
+        await SESSION.close()
 
-def clear_purgefrom(chat_id, message_from):
+async def clear_purgefrom(chat_id, message_from):
     with PURGES_INSERTION_LOCK:
         if note := SESSION.query(Purges).get((str(chat_id), message_from)):
             SESSION.delete(note)
             SESSION.commit()
             return True
-        SESSION.close()
+        await SESSION.close()
         return False
 
-def show_purgefrom(chat_id):
+async def show_purgefrom(chat_id):
     try:
         return SESSION.query(Purges).filter(Purges.chat_id == str(chat_id)).order_by(Purges.message_from.asc()).all()
     finally:
-        SESSION.close()
+        await SESSION.close()

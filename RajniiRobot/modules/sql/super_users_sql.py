@@ -1,6 +1,6 @@
 import traceback
 
-from RajniiRobot.modules.sql import BASE, SESSION
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 from sqlalchemy.sql.sqltypes import BigInteger
 from sqlalchemy import Column, String
 
@@ -19,7 +19,7 @@ class SuperUsers(BASE):
         return f"<superuser {self.user_id} with role {self.role_name}>"
 
 
-SuperUsers.__table__.create(checkfirst=True)
+SuperUsers.__table__.create(bind=engine, checkfirst=True)
 
 
 def is_superuser(user_id: int, role: str = None):

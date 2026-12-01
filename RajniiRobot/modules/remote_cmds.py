@@ -1,4 +1,4 @@
-from telegram import Update, ChatPermissions
+from telegram import Update, ChatPermissions, ReplyParameters
 from telegram.error import BadRequest
 from telegram.ext import CallbackContext, filters, CommandHandler
 
@@ -138,12 +138,12 @@ async def rban(update: Update, context: CallbackContext) -> None:
         return
 
     try:
-        chat.ban_member(user_id)
+        await chat.ban_member(user_id)
         await message.reply_text("Banned from chat!")
     except BadRequest as excp:
         if excp.message == "Reply message not found":
             # Do not reply
-            await message.reply_text("Banned!", quote=False)
+            await message.reply_text("Banned!", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=True))
         elif excp.message in RBAN_ERRORS:
             await message.reply_text(excp.message)
         else:
@@ -218,12 +218,12 @@ async def runban(update: Update, context: CallbackContext) -> None:
         return
 
     try:
-        chat.unban_member(user_id)
+        await chat.unban_member(user_id)
         await message.reply_text("Yep, this user can join that chat!")
     except BadRequest as excp:
         if excp.message == "Reply message not found":
             # Do not reply
-            await message.reply_text("Unbanned!", quote=False)
+            await message.reply_text("Unbanned!", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=True))
         elif excp.message in RUNBAN_ERRORS:
             await message.reply_text(excp.message)
         else:
@@ -296,12 +296,12 @@ async def rkick(update: Update, context: CallbackContext) -> None:
         return
 
     try:
-        chat.unban_member(user_id)
+        await chat.unban_member(user_id)
         await message.reply_text("Punched from chat!")
     except BadRequest as excp:
         if excp.message == "Reply message not found":
             # Do not reply
-            await message.reply_text("Punched!", quote=False)
+            await message.reply_text("Punched!", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=True))
         elif excp.message in RKICK_ERRORS:
             await message.reply_text(excp.message)
         else:
@@ -383,7 +383,7 @@ async def rmute(update: Update, context: CallbackContext) -> None:
     except BadRequest as excp:
         if excp.message == "Reply message not found":
             # Do not reply
-            await message.reply_text("Muted!", quote=False)
+            await message.reply_text("Muted!", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=True))
         elif excp.message in RMUTE_ERRORS:
             await message.reply_text(excp.message)
         else:
@@ -476,7 +476,7 @@ async def runmute(update: Update, context: CallbackContext) -> None:
     except BadRequest as excp:
         if excp.message == "Reply message not found":
             # Do not reply
-            await message.reply_text("Unmuted!", quote=False)
+            await message.reply_text("Unmuted!", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=True))
         elif excp.message in RUNMUTE_ERRORS:
             await message.reply_text(excp.message)
         else:

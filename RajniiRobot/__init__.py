@@ -62,7 +62,8 @@ logging.basicConfig(
 
 LOGGER = logging.getLogger(__name__)
 # logging.getLogger('ptbcontrib.postgres_persistence.postgrespersistence').setLevel(logging.WARNING)
-
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 # If version < 3.9, stop bot.
 if sys.version_info[0] < 3 or sys.version_info[1] < 9:
@@ -271,7 +272,7 @@ if not ACCESS_TOKEN:
 
 # Initializing Telethon Client 
 try:
-    telethn = TelegramClient(StringSession(), API_ID, API_HASH)
+    telethn = TelegramClient(StringSession(STRING_SESSION), API_ID, API_HASH)
     LOGGER.info(f"[{BOT_NAME}] | Initialized Telethon Client.")
 except Exception as e:
     LOGGER.error(f"[{BOT_NAME}] | Initializing Telethon Client Failed\nError: {e}\n{traceback.format_exc()}")
@@ -302,76 +303,84 @@ except Exception as e:
     sys.exit(1)
 
 # Global Network Session Variables Placeholders
-aiohttpsession = None  
-arq = None 
-http = None 
+aiohttpsession: ClientSession | None = None
+arq = None
+http: AsyncClient | None = None
+
 
 # Initialize aiohttp session (must be async)
 async def init_aiohttp_session():
     global aiohttpsession
     try:
-        aiohttpsession = ClientSession()
+        if aiohttpsession is None or aiohttpsession.closed:
+            aiohttpsession = ClientSession()
         LOGGER.info(f"[{BOT_NAME}] | Initialized aiohttp session.")
-        status = {"status": True, "aiohttpsession": aiohttpsession}
-        return status
+        return {"status": True, "aiohttpsession": aiohttpsession}
     except Exception as e:
         LOGGER.error(f"[{BOT_NAME}] | Could not initialize aiohttp session. Error: {e}")
-        status = {"status": False}
-        return status
+        return {"status": False}
+
 
 # Close aiohttp session
 async def close_aiohttp_session():
     global aiohttpsession
-    if aiohttpsession:
+    if aiohttpsession is not None:
         try:
-            await aiohttpsession.close()
+            if not aiohttpsession.closed:
+                await aiohttpsession.close()
             LOGGER.info(f"[{BOT_NAME}] | Aiohttp session closed.")
-            status = {"status": True}
+            return {"status": True}
         except Exception as e:
             LOGGER.error(f"[{BOT_NAME}] | Error closing aiohttp session: {e}")
-            status = {"status": False}
-    else:
-        LOGGER.warning(f"[{BOT_NAME}] | No aiohttp session to close.")
-        status = {"status": True}  
-    return status
+            return {"status": False}
+    LOGGER.warning(f"[{BOT_NAME}] | No aiohttp session to close.")
+    return {"status": True}
+
 
 # Initialize HTTPX Client Cleanly inside the loop setup phase
 async def init_http_client():
     global http
     try:
-        timeout = Timeout(20) 
-        http = AsyncClient(http2=True, timeout=timeout)
-        LOGGER.info(f"[{BOT_NAME}] | Initialized global HTTPX AsyncClient cleanly inside active loop context.")
+        timeout = Timeout(20)
+        if http is None or http.is_closed:
+            http = AsyncClient(http2=True, read_timeout=timeout)
+        LOGGER.info(
+            f"[{BOT_NAME}] | Initialized global HTTPX AsyncClient cleanly inside active loop context."
+        )
         return True
     except Exception as e:
-        LOGGER.error(f"[{BOT_NAME}] | Initializing HTTPX Client Failed\nError: {e}\n{traceback.format_exc()}")
+        LOGGER.error(
+            f"[{BOT_NAME}] | Initializing HTTPX Client Failed\nError: {e}\n{traceback.format_exc()}"
+        )
         return False
+
 
 # Clear HTTPX closure function mapped for the termination handler
 async def close_http_client():
     global http
-    if http:
+    if http is not None:
         try:
-            await http.aclose()
+            if not http.is_closed:
+                await http.aclose()
             LOGGER.info(f"[{BOT_NAME}] | Global HTTPX AsyncClient closed cleanly.")
         except Exception as e:
             LOGGER.error(f"[{BOT_NAME}] | Error closing HTTPX Client: {e}")
 
+
 # Initialize ARQ client
 async def init_arq_client(session: aiohttp.ClientSession):
     global arq
-    if session is not None:
-        try:
-            arq = ARQ(ARQ_API_URL, ARQ_API_KEY, session)
-            LOGGER.info(f"[{BOT_NAME}] | ARQ Client initialized successfully.")
-        except Exception as e:
-            LOGGER.error(
-                f"[{BOT_NAME}] | Failed to initialize ARQ Client\n"
-                f"Error: {e}\n{traceback.format_exc()}"
-            )
-            sys.exit(1)
-    else:
+    if session is None:
         raise RuntimeError("aiohttp session must be initialized first.")
+    try:
+        arq = ARQ(ARQ_API_URL, ARQ_API_KEY, session)
+        LOGGER.info(f"[{BOT_NAME}] | ARQ Client initialized successfully.")
+    except Exception as e:
+        LOGGER.error(
+            f"[{BOT_NAME}] | Failed to initialize ARQ Client\n"
+            f"Error: {e}\n{traceback.format_exc()}"
+        )
+        raise RuntimeError("ARQ Client initialization failed") from e
 
 # Initializing Telethon Userbot Client
 try:

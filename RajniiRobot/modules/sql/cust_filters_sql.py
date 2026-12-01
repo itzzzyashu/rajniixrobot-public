@@ -1,9 +1,9 @@
 import threading
 
-from sqlalchemy import Column, String, UnicodeText, Boolean, Integer, distinct, func
-from sqlalchemy.sql.sqltypes import BIGINT
+from sqlalchemy import Boolean, Column, Integer, String, UnicodeText, distinct, func
+
 from RajniiRobot.modules.helper_funcs.msg_types import Types
-from RajniiRobot.modules.sql import BASE, SESSION
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 
 
 class CustomFilters(BASE):
@@ -19,13 +19,8 @@ class CustomFilters(BASE):
     is_video = Column(Boolean, nullable=False, default=False)
 
     has_buttons = Column(Boolean, nullable=False, default=False)
-    # NOTE: Here for legacy purposes, to ensure older filters don't mess up.
     has_markdown = Column(Boolean, nullable=False, default=False)
 
-    # NEW FILTER
-    # alter table cust_filters add column reply_text text;
-    # alter table cust_filters add column file_type integer default 1;
-    # alter table cust_filters add column file_id text;
     reply_text = Column(UnicodeText)
     file_type = Column(Integer, nullable=False, default=1)
     file_id = Column(UnicodeText, default=None)
@@ -46,7 +41,7 @@ class CustomFilters(BASE):
         file_type=1,
         file_id=None,
     ):
-        self.chat_id = str(chat_id)  # ensure string
+        self.chat_id = str(chat_id)
         self.keyword = keyword
         self.reply = reply
         self.is_sticker = is_sticker
@@ -63,12 +58,14 @@ class CustomFilters(BASE):
         self.file_id = file_id
 
     def __repr__(self):
-        return "<Permissions for %s>" % self.chat_id
+        return f"<Permissions for {self.chat_id}>"
 
     def __eq__(self, other):
         return bool(
-            isinstance(other, CustomFilters) and self.chat_id == other.chat_id
-            and self.keyword == other.keyword)
+            isinstance(other, CustomFilters)
+            and self.chat_id == other.chat_id
+            and self.keyword == other.keyword
+        )
 
 
 class NewCustomFilters(BASE):
@@ -80,19 +77,21 @@ class NewCustomFilters(BASE):
     file_id = Column(UnicodeText, default=None)
 
     def __init__(self, chat_id, keyword, text, file_type, file_id):
-        self.chat_id = str(chat_id)  # ensure string
+        self.chat_id = str(chat_id)
         self.keyword = keyword
         self.text = text
         self.file_type = file_type
         self.file_id = file_id
 
     def __repr__(self):
-        return "<Filter for %s>" % self.chat_id
+        return f"<Filter for {self.chat_id}>"
 
     def __eq__(self, other):
         return bool(
-            isinstance(other, CustomFilters) and self.chat_id == other.chat_id
-            and self.keyword == other.keyword)
+            isinstance(other, NewCustomFilters)
+            and self.chat_id == other.chat_id
+            and self.keyword == other.keyword
+        )
 
 
 class Buttons(BASE):
@@ -112,8 +111,8 @@ class Buttons(BASE):
         self.same_line = same_line
 
 
-CustomFilters.__table__.create(checkfirst=True)
-Buttons.__table__.create(checkfirst=True)
+CustomFilters.__table__.create(bind=engine, checkfirst=True)
+Buttons.__table__.create(bind=engine, checkfirst=True)
 
 CUST_FILT_LOCK = threading.RLock()
 BUTTON_LOCK = threading.RLock()
@@ -139,124 +138,144 @@ def add_filter(
     is_video=False,
     buttons=None,
 ):
-
     if buttons is None:
         buttons = []
 
+    chat_key = str(chat_id)
     with CUST_FILT_LOCK:
-        prev = SESSION.query(CustomFilters).get((str(chat_id), keyword))
-        if prev:
-            with BUTTON_LOCK:
-                prev_buttons = (SESSION.query(Buttons).filter(
-                    Buttons.chat_id == str(chat_id),
-                    Buttons.keyword == keyword).all())
-                for btn in prev_buttons:
-                    SESSION.delete(btn)
-            SESSION.delete(prev)
+        try:
+            prev = SESSION.query(CustomFilters).get((chat_key, keyword))
+            if prev:
+                with BUTTON_LOCK:
+                    prev_buttons = (
+                        SESSION.query(Buttons)
+                        .filter(Buttons.chat_id == chat_key, Buttons.keyword == keyword)
+                        .all()
+                    )
+                    for btn in prev_buttons:
+                        SESSION.delete(btn)
+                SESSION.delete(prev)
 
-        filt = CustomFilters(
-            str(chat_id),
-            keyword,
-            reply,
-            is_sticker,
-            is_document,
-            is_image,
-            is_audio,
-            is_voice,
-            is_video,
-            bool(buttons),
-        )
-
-        if keyword not in CHAT_FILTERS.get(str(chat_id), []):
-            CHAT_FILTERS[str(chat_id)] = sorted(
-                CHAT_FILTERS.get(str(chat_id), []) + [keyword],
-                key=lambda x: (-len(x), x),
+            filt = CustomFilters(
+                chat_key,
+                keyword,
+                reply,
+                is_sticker,
+                is_document,
+                is_image,
+                is_audio,
+                is_voice,
+                is_video,
+                bool(buttons),
             )
 
-        SESSION.add(filt)
-        SESSION.commit()
+            existing = CHAT_FILTERS.get(chat_key, [])
+            if keyword not in existing:
+                CHAT_FILTERS[chat_key] = sorted(
+                    existing + [keyword],
+                    key=lambda x: (-len(x), x),
+                )
+
+            SESSION.add(filt)
+            SESSION.commit()
+        finally:
+            SESSION.close()
 
     for b_name, url, same_line in buttons:
-        add_note_button_to_db(chat_id, keyword, b_name, url, same_line)
+        add_note_button_to_db(chat_key, keyword, b_name, url, same_line)
 
 
 def new_add_filter(chat_id, keyword, reply_text, file_type, file_id, buttons):
-
     if buttons is None:
         buttons = []
 
+    chat_key = str(chat_id)
     with CUST_FILT_LOCK:
-        prev = SESSION.query(CustomFilters).get((str(chat_id), keyword))
-        if prev:
-            with BUTTON_LOCK:
-                prev_buttons = (SESSION.query(Buttons).filter(
-                    Buttons.chat_id == str(chat_id),
-                    Buttons.keyword == keyword).all())
-                for btn in prev_buttons:
-                    SESSION.delete(btn)
-            SESSION.delete(prev)
+        try:
+            prev = SESSION.query(CustomFilters).get((chat_key, keyword))
+            if prev:
+                with BUTTON_LOCK:
+                    prev_buttons = (
+                        SESSION.query(Buttons)
+                        .filter(Buttons.chat_id == chat_key, Buttons.keyword == keyword)
+                        .all()
+                    )
+                    for btn in prev_buttons:
+                        SESSION.delete(btn)
+                SESSION.delete(prev)
 
-        filt = CustomFilters(
-            str(chat_id),
-            keyword,
-            reply="there is should be a new reply",
-            is_sticker=False,
-            is_document=False,
-            is_image=False,
-            is_audio=False,
-            is_voice=False,
-            is_video=False,
-            has_buttons=bool(buttons),
-            reply_text=reply_text,
-            file_type=file_type.value,
-            file_id=file_id,
-        )
-
-        if keyword not in CHAT_FILTERS.get(str(chat_id), []):
-            CHAT_FILTERS[str(chat_id)] = sorted(
-                CHAT_FILTERS.get(str(chat_id), []) + [keyword],
-                key=lambda x: (-len(x), x),
+            filt = CustomFilters(
+                chat_key,
+                keyword,
+                reply="there is should be a new reply",
+                is_sticker=False,
+                is_document=False,
+                is_image=False,
+                is_audio=False,
+                is_voice=False,
+                is_video=False,
+                has_buttons=bool(buttons),
+                reply_text=reply_text,
+                file_type=file_type.value,
+                file_id=file_id,
             )
 
-        SESSION.add(filt)
-        SESSION.commit()
+            existing = CHAT_FILTERS.get(chat_key, [])
+            if keyword not in existing:
+                CHAT_FILTERS[chat_key] = sorted(
+                    existing + [keyword],
+                    key=lambda x: (-len(x), x),
+                )
+
+            SESSION.add(filt)
+            SESSION.commit()
+        finally:
+            SESSION.close()
 
     for b_name, url, same_line in buttons:
-        add_note_button_to_db(chat_id, keyword, b_name, url, same_line)
+        add_note_button_to_db(chat_key, keyword, b_name, url, same_line)
 
 
 def remove_filter(chat_id, keyword):
+    chat_key = str(chat_id)
     with CUST_FILT_LOCK:
-        filt = SESSION.query(CustomFilters).get((str(chat_id), keyword))
-        if filt:
-            if keyword in CHAT_FILTERS.get(str(chat_id), []):  # Sanity check
-                CHAT_FILTERS.get(str(chat_id), []).remove(keyword)
+        try:
+            filt = SESSION.query(CustomFilters).get((chat_key, keyword))
+            if filt:
+                if keyword in CHAT_FILTERS.get(chat_key, []):
+                    CHAT_FILTERS[chat_key].remove(keyword)
 
-            with BUTTON_LOCK:
-                prev_buttons = (SESSION.query(Buttons).filter(
-                    Buttons.chat_id == str(chat_id),
-                    Buttons.keyword == keyword).all())
-                for btn in prev_buttons:
-                    SESSION.delete(btn)
+                with BUTTON_LOCK:
+                    prev_buttons = (
+                        SESSION.query(Buttons)
+                        .filter(Buttons.chat_id == chat_key, Buttons.keyword == keyword)
+                        .all()
+                    )
+                    for btn in prev_buttons:
+                        SESSION.delete(btn)
 
-            SESSION.delete(filt)
-            SESSION.commit()
-            return True
+                SESSION.delete(filt)
+                SESSION.commit()
+                return True
 
-        SESSION.close()
-        return False
+            return False
+        finally:
+            SESSION.close()
 
 
 def get_chat_triggers(chat_id):
-    return CHAT_FILTERS.get(str(chat_id), set())
+    return CHAT_FILTERS.get(str(chat_id), [])
 
 
 def get_chat_filters(chat_id):
     try:
-        return (SESSION.query(CustomFilters).filter(
-            CustomFilters.chat_id == str(chat_id)).order_by(
-                func.length(CustomFilters.keyword).desc()).order_by(
-                    CustomFilters.keyword.asc()).all())
+        return (
+            SESSION.query(CustomFilters)
+            .filter(CustomFilters.chat_id == str(chat_id))
+            .order_by(func.length(CustomFilters.keyword).desc())
+            .order_by(CustomFilters.keyword.asc())
+            .all()
+        )
     finally:
         SESSION.close()
 
@@ -270,16 +289,22 @@ def get_filter(chat_id, keyword):
 
 def add_note_button_to_db(chat_id, keyword, b_name, url, same_line):
     with BUTTON_LOCK:
-        button = Buttons(chat_id, keyword, b_name, url, same_line)
-        SESSION.add(button)
-        SESSION.commit()
+        try:
+            button = Buttons(str(chat_id), keyword, b_name, url, same_line)
+            SESSION.add(button)
+            SESSION.commit()
+        finally:
+            SESSION.close()
 
 
 def get_buttons(chat_id, keyword):
     try:
-        return (SESSION.query(Buttons).filter(
-            Buttons.chat_id == str(chat_id),
-            Buttons.keyword == keyword).order_by(Buttons.id).all())
+        return (
+            SESSION.query(Buttons)
+            .filter(Buttons.chat_id == str(chat_id), Buttons.keyword == keyword)
+            .order_by(Buttons.id)
+            .all()
+        )
     finally:
         SESSION.close()
 
@@ -293,8 +318,7 @@ def num_filters():
 
 def num_chats():
     try:
-        return SESSION.query(func.count(distinct(
-            CustomFilters.chat_id))).scalar()
+        return SESSION.query(func.count(distinct(CustomFilters.chat_id))).scalar()
     finally:
         SESSION.close()
 
@@ -302,19 +326,15 @@ def num_chats():
 def __load_chat_filters():
     global CHAT_FILTERS
     try:
-        chats = SESSION.query(CustomFilters.chat_id).distinct().all()
-        for (chat_id, ) in chats:  # remove tuple by ( ,)
-            CHAT_FILTERS[chat_id] = []
-
+        loaded = {}
         all_filters = SESSION.query(CustomFilters).all()
-        for x in all_filters:
-            CHAT_FILTERS[x.chat_id] += [x.keyword]
+        for filt in all_filters:
+            loaded.setdefault(filt.chat_id, []).append(filt.keyword)
 
         CHAT_FILTERS = {
-            x: sorted(set(y), key=lambda i: (-len(i), i))
-            for x, y in CHAT_FILTERS.items()
+            chat_key: sorted(set(keywords), key=lambda i: (-len(i), i))
+            for chat_key, keywords in loaded.items()
         }
-
     finally:
         SESSION.close()
 
@@ -322,56 +342,60 @@ def __load_chat_filters():
 # ONLY USE FOR MIGRATE OLD FILTERS TO NEW FILTERS
 def __migrate_filters():
     try:
-        all_filters = SESSION.query(CustomFilters).distinct().all()
-        for x in all_filters:
-            if x.is_document:
+        all_filters = SESSION.query(CustomFilters).all()
+        for filt in all_filters:
+            if filt.is_document:
                 file_type = Types.DOCUMENT
-            elif x.is_image:
+            elif filt.is_image:
                 file_type = Types.PHOTO
-            elif x.is_video:
+            elif filt.is_video:
                 file_type = Types.VIDEO
-            elif x.is_sticker:
+            elif filt.is_sticker:
                 file_type = Types.STICKER
-            elif x.is_audio:
+            elif filt.is_audio:
                 file_type = Types.AUDIO
-            elif x.is_voice:
+            elif filt.is_voice:
                 file_type = Types.VOICE
             else:
                 file_type = Types.TEXT
 
-            print(str(x.chat_id), x.keyword, x.reply, file_type.value)
-            if file_type == Types.TEXT:
-                filt = CustomFilters(str(x.chat_id), x.keyword, x.reply,
-                                     file_type.value, None)
-            else:
-                filt = CustomFilters(str(x.chat_id), x.keyword, None,
-                                     file_type.value, x.reply)
-
+            filt.file_type = file_type.value
+            if file_type != Types.TEXT:
+                filt.file_id = filt.reply
             SESSION.add(filt)
-            SESSION.commit()
-
+        SESSION.commit()
     finally:
         SESSION.close()
 
 
 def migrate_chat(old_chat_id, new_chat_id):
+    old_key = str(old_chat_id)
+    new_key = str(new_chat_id)
     with CUST_FILT_LOCK:
-        chat_filters = (SESSION.query(CustomFilters).filter(
-            CustomFilters.chat_id == str(old_chat_id)).all())
-        for filt in chat_filters:
-            filt.chat_id = str(new_chat_id)
-        SESSION.commit()
-        old_filt = CHAT_FILTERS.get(str(old_chat_id))
-        if old_filt:
-            CHAT_FILTERS[str(new_chat_id)] = old_filt
-            del CHAT_FILTERS[str(old_chat_id)]
-
-        with BUTTON_LOCK:
-            chat_buttons = (SESSION.query(Buttons).filter(
-                Buttons.chat_id == str(old_chat_id)).all())
-            for btn in chat_buttons:
-                btn.chat_id = str(new_chat_id)
+        try:
+            chat_filters = (
+                SESSION.query(CustomFilters)
+                .filter(CustomFilters.chat_id == old_key)
+                .all()
+            )
+            for filt in chat_filters:
+                filt.chat_id = new_key
             SESSION.commit()
+
+            if old_key in CHAT_FILTERS:
+                CHAT_FILTERS[new_key] = CHAT_FILTERS.pop(old_key)
+
+            with BUTTON_LOCK:
+                chat_buttons = (
+                    SESSION.query(Buttons)
+                    .filter(Buttons.chat_id == old_key)
+                    .all()
+                )
+                for btn in chat_buttons:
+                    btn.chat_id = new_key
+                SESSION.commit()
+        finally:
+            SESSION.close()
 
 
 __load_chat_filters()

@@ -4,7 +4,7 @@ from asyncio import get_running_loop
 from functools import partial
 
 
-def _netcat(host, port, content):
+async def _netcat(host, port, content):
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.connect((host, port))
     s.sendall(content.encode())
@@ -14,7 +14,7 @@ def _netcat(host, port, content):
         if not data:
             break
         return data
-    s.close()
+    await s.close()
 
 
 async def paste(content):

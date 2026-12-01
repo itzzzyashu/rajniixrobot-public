@@ -1,6 +1,6 @@
 import threading
 
-from RajniiRobot.modules.sql import BASE, SESSION
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 from sqlalchemy import Column, String
 from sqlalchemy import BIGINT
 
@@ -17,12 +17,12 @@ class ChatbotChats(BASE):
         self.expires = expires
 
 
-ChatbotChats.__table__.create(checkfirst=True)
+ChatbotChats.__table__.create(bind=engine, checkfirst=True)
 
 INSERTION_LOCK = threading.RLock()
 
 
-def is_chat(chat_id):
+async def is_chat(chat_id):
     try:
         chat = SESSION.query(ChatbotChats).get(str(chat_id))
         if chat:
@@ -30,7 +30,7 @@ def is_chat(chat_id):
         else:
             return False
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
 def set_ses(chat_id, ses_id, expires):
@@ -46,7 +46,7 @@ def set_ses(chat_id, ses_id, expires):
         SESSION.commit()
 
 
-def get_ses(chat_id):
+async def get_ses(chat_id):
     autochat = SESSION.query(ChatbotChats).get(str(chat_id))
     sesh = ""
     exp = ""
@@ -54,7 +54,7 @@ def get_ses(chat_id):
         sesh = str(autochat.ses_id)
         exp = str(autochat.expires)
 
-    SESSION.close()
+    await SESSION.close()
     return sesh, exp
 
 
@@ -67,8 +67,8 @@ def rem_chat(chat_id):
         SESSION.commit()
 
 
-def get_all_chats():
+async def get_all_chats():
     try:
         return SESSION.query(ChatbotChats.chat_id).all()
     finally:
-        SESSION.close()
+        await SESSION.close()

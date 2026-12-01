@@ -60,7 +60,7 @@ async def covid(update: Update, context: CallbackContext) -> None:
         text = f"*COVID-19 Statistics in* [{query}]({flag})\n"
     else:
         text = f"*COVID-19 Statistics in {country} :*\n"
-    text += f"Last Updated on `{date} GMT`\n\n🔼 Confirmed Cases : `{dot(case['cases'])}` | `+{dot(case['todayCases'])}`\n🔺 Active Cases : `{dot(case['active'])}`\n⚰️ Deaths : `{dot(case['deaths'])}` | `+{dot(case['todayDeaths'])}`\n💹 Recovered Cases: `{dot(case['recovered'])}` | `+{dot(case['todayRecovered'])}`\n💉 Total Tests : `{dot(case['tests'])}`\n👥 Populations : `{dot(case['population'])}`\n🌐 Source : worldometers"
+    text += f"Last Updated on `{date} GMT`\n\n🔼 Confirmed Cases : `{await dot(case['cases'])}` | `+{await dot(case['todayCases'])}`\n🔺 Active Cases : `{await dot(case['active'])}`\n⚰️ Deaths : `{await dot(case['deaths'])}` | `+{await dot(case['todayDeaths'])}`\n💹 Recovered Cases: `{await dot(case['recovered'])}` | `+{await dot(case['todayRecovered'])}`\n💉 Total Tests : `{await dot(case['tests'])}`\n👥 Populations : `{await dot(case['population'])}`\n🌐 Source : worldometers"
     try:
         await message.reply_text(text, parse_mode=ParseMode.MARKDOWN)
     except Exception:

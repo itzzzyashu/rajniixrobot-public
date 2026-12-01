@@ -1,8 +1,8 @@
 import threading
 
-from RajniiRobot.modules.sql import BASE, SESSION
 from sqlalchemy import Column, Integer, UnicodeText
-from sqlalchemy import BIGINT
+
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 
 
 class RSS(BASE):
@@ -13,48 +13,60 @@ class RSS(BASE):
     old_entry_link = Column(UnicodeText)
 
     def __init__(self, chat_id, feed_link, old_entry_link):
-        self.chat_id = chat_id
+        self.chat_id = str(chat_id)
         self.feed_link = feed_link
         self.old_entry_link = old_entry_link
 
     def __repr__(self):
-        return "<RSS for chatID {} at feed_link {} with old_entry_link {}>".format(
-            self.chat_id, self.feed_link, self.old_entry_link)
+        return (
+            f"<RSS for chatID {self.chat_id} at feed_link {self.feed_link} "
+            f"with old_entry_link {self.old_entry_link}>"
+        )
 
 
-RSS.__table__.create(checkfirst=True)
+RSS.__table__.create(bind=engine, checkfirst=True)
 INSERTION_LOCK = threading.RLock()
 
 
 def check_url_availability(tg_chat_id, tg_feed_link):
     try:
-        return SESSION.query(RSS).filter(RSS.feed_link == tg_feed_link,
-                                         RSS.chat_id == tg_chat_id).all()
+        return (
+            SESSION.query(RSS)
+            .filter(RSS.feed_link == tg_feed_link, RSS.chat_id == str(tg_chat_id))
+            .all()
+        )
     finally:
         SESSION.close()
 
 
 def add_url(tg_chat_id, tg_feed_link, tg_old_entry_link):
     with INSERTION_LOCK:
-        action = RSS(tg_chat_id, tg_feed_link, tg_old_entry_link)
-
-        SESSION.add(action)
-        SESSION.commit()
+        try:
+            action = RSS(str(tg_chat_id), tg_feed_link, tg_old_entry_link)
+            SESSION.add(action)
+            SESSION.commit()
+        finally:
+            SESSION.close()
 
 
 def remove_url(tg_chat_id, tg_feed_link):
     with INSERTION_LOCK:
-        # this loops to delete any possible duplicates for the same TG User ID, TG Chat ID and link
-        for row in check_url_availability(tg_chat_id, tg_feed_link):
-            # add the action to the DB query
-            SESSION.delete(row)
-
-        SESSION.commit()
+        try:
+            matches = (
+                SESSION.query(RSS)
+                .filter(RSS.feed_link == tg_feed_link, RSS.chat_id == str(tg_chat_id))
+                .all()
+            )
+            for row in matches:
+                SESSION.delete(row)
+            SESSION.commit()
+        finally:
+            SESSION.close()
 
 
 def get_urls(tg_chat_id):
     try:
-        return SESSION.query(RSS).filter(RSS.chat_id == tg_chat_id).all()
+        return SESSION.query(RSS).filter(RSS.chat_id == str(tg_chat_id)).all()
     finally:
         SESSION.close()
 
@@ -67,11 +79,13 @@ def get_all():
 
 
 def update_url(row_id, new_entry_links):
+    if not new_entry_links:
+        return
     with INSERTION_LOCK:
-        row = SESSION.query(RSS).get(row_id)
-
-        # set the new old_entry_link with the latest update from the RSS Feed
-        row.old_entry_link = new_entry_links[0]
-
-        # commit the changes to the DB
-        SESSION.commit()
+        try:
+            row = SESSION.query(RSS).get(row_id)
+            if row:
+                row.old_entry_link = new_entry_links[0]
+                SESSION.commit()
+        finally:
+            SESSION.close()

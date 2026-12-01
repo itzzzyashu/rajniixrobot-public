@@ -1,40 +1,10 @@
-
-"""
-BSD 2-Clause License
-
-Copyright (C) 2017-2019, Paul Larsen
-Copyright (C) 2021-2022, Awesome-RJ, [ https://github.com/Awesome-RJ ]
-Copyright (c) 2021-2022, Yūki • Black Knights Union, [ https://github.com/Awesome-RJ/CutiepiiRobot ]
-
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-1. Redistributions of source code must retain the above copyright notice, this
-   list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright notice,
-   this list of conditions and the following disclaimer in the documentation
-   and/or other materials provided with the distribution.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-"""
 import threading
 import time
 
-from RajniiRobot.modules.sql import BASE, SESSION
 from sqlalchemy import Column, Integer, String, UnicodeText
 from sqlalchemy.sql.sqltypes import BigInteger
+
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 
 
 class Reminds(BASE):
@@ -51,61 +21,123 @@ class Reminds(BASE):
     def __repr__(self):
         return f"<remind in {self.chat_id} for time {self.time_seconds}>"
 
-# Reminds.__table__.drop()
-Reminds.__table__.create(checkfirst=True)
+
+Reminds.__table__.create(bind=engine, checkfirst=True)
 
 INSERTION_LOCK = threading.RLock()
 
 REMINDERS = {}
 
+
 def set_remind(chat_id, time_sec, remind_message, user_id):
     with INSERTION_LOCK:
-        reminds = SESSION.query(Reminds).get((str(chat_id), time_sec))
-        if not reminds:
-            reminds = Reminds(chat_id, time_sec)
-        reminds.remind_message = remind_message
-        reminds.user_id = user_id
-        SESSION.add(reminds)
-        SESSION.commit()
-        if time_sec not in REMINDERS:
-            REMINDERS[time_sec] = []
-        REMINDERS[time_sec].append({"chat_id": str(chat_id), "message": remind_message, "user_id": user_id})
+        cid = str(chat_id)
+        ts = int(time_sec)
+        try:
+            reminds = SESSION.query(Reminds).get((cid, ts))
+            if not reminds:
+                reminds = Reminds(cid, ts)
+            reminds.remind_message = remind_message
+            reminds.user_id = user_id
+            SESSION.add(reminds)
+            SESSION.commit()
+            REMINDERS.setdefault(ts, []).append(
+                {
+                    "chat_id": cid,
+                    "message": remind_message,
+                    "user_id": user_id,
+                }
+            )
+        finally:
+            SESSION.close()
+
 
 def rem_remind(chat_id, time_sec, remind_message, user_id):
     with INSERTION_LOCK:
-        if reminds := SESSION.query(Reminds).get((str(chat_id), time_sec)):
-            SESSION.delete(reminds)
-            SESSION.commit()
-            REMINDERS[time_sec].remove({"chat_id": str(chat_id), "message": remind_message, "user_id": user_id})
-            return True
-        SESSION.close()
-        return False
+        cid = str(chat_id)
+        ts = int(time_sec)
+        try:
+            reminds = SESSION.query(Reminds).get((cid, ts))
+            if reminds:
+                SESSION.delete(reminds)
+                SESSION.commit()
+                entry = {
+                    "chat_id": cid,
+                    "message": remind_message,
+                    "user_id": user_id,
+                }
+                if entry in REMINDERS.get(ts, []):
+                    REMINDERS[ts].remove(entry)
+                if not REMINDERS.get(ts):
+                    REMINDERS.pop(ts, None)
+                return True
+            return False
+        finally:
+            SESSION.close()
+
 
 def get_remind_in_chat(chat_id, timestamp):
-    return (SESSION.query(Reminds).filter(Reminds.chat_id == str(chat_id), Reminds.time_seconds == timestamp).first())
+    try:
+        return (
+            SESSION.query(Reminds)
+            .filter(
+                Reminds.chat_id == str(chat_id),
+                Reminds.time_seconds == int(timestamp),
+            )
+            .first()
+        )
+    finally:
+        SESSION.close()
+
 
 def num_reminds_in_chat(chat_id):
-    return (SESSION.query(Reminds).filter(Reminds.chat_id == str(chat_id)).count())
+    try:
+        return (
+            SESSION.query(Reminds)
+            .filter(Reminds.chat_id == str(chat_id))
+            .count()
+        )
+    finally:
+        SESSION.close()
+
 
 def get_reminds_in_chat(chat_id):
     try:
-        return (SESSION.query(Reminds).filter(Reminds.chat_id == str(chat_id)).order_by(Reminds.time_seconds.asc()).all())
+        return (
+            SESSION.query(Reminds)
+            .filter(Reminds.chat_id == str(chat_id))
+            .order_by(Reminds.time_seconds.asc())
+            .all()
+        )
     finally:
         SESSION.close()
 
 
 def __get_all_reminds():
+    now_ts = round(time.time())
     try:
         chats = SESSION.query(Reminds).all()
         for chat in chats:
-            if (chat.time_seconds <= round(time.time())) or chat.user_id == 0:
+            if (chat.time_seconds <= now_ts) or chat.user_id == 0:
                 try:
-                    rem_remind(chat.chat_id, chat.time_seconds, chat.remind_message, chat.user_id)
-                except:
+                    rem_remind(
+                        chat.chat_id,
+                        chat.time_seconds,
+                        chat.remind_message,
+                        chat.user_id,
+                    )
+                except Exception:
                     pass
                 continue
-            REMINDERS[chat.time_seconds] = [{"chat_id": chat.chat_id, "message": chat.remind_message, "user_id": chat.user_id}]
+            REMINDERS.setdefault(chat.time_seconds, []).append(
+                {
+                    "chat_id": chat.chat_id,
+                    "message": chat.remind_message,
+                    "user_id": chat.user_id,
+                }
+            )
     finally:
         SESSION.close()
+
 
 __get_all_reminds()

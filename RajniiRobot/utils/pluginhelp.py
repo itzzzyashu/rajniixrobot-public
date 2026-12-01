@@ -8,7 +8,6 @@ from functools import wraps
 from typing import Callable, Coroutine, Dict, List, Tuple, Union
 
 from PIL import Image
-from telethon import TelegramClient
 from telethon.errors import FloodWaitError
 from telethon.tl.types import ChannelParticipantsAdmins
 

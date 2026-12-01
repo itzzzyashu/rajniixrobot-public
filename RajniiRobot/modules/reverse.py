@@ -68,14 +68,14 @@ async def reverse(update: Update, context: CallbackContext) -> None:
 
         os.remove(imagename)
         if response != 400:
-            MsG.edit_text("Downloading...")
+            await MsG.edit_text("Downloading...")
         else:
-            MsG.edit_text("Google Told Me To Go Away...")
+            await MsG.edit_text("Google Told Me To Go Away...")
             return
 
         match = ParseSauce(f"{fetchUrl}&hl=en")
         guess = match.get("best_guess")
-        MsG.edit_text("Uploading...")
+        await MsG.edit_text("Uploading...")
         if match.get("override") and (match.get("override") != ""
                                       or match.get("override") is not None):
             imgspage = match.get("override")
@@ -84,34 +84,34 @@ async def reverse(update: Update, context: CallbackContext) -> None:
 
         buttuns = []
         if guess:
-            MsG.edit_text("Hmmm....")
+            await MsG.edit_text("Hmmm....")
             search_result = guess.replace("Possible related search: ", "")
             buttuns.append(
                 [InlineKeyboardButton(text="Images Link", url=fetchUrl)])
         else:
-            MsG.edit_text("Couldn't Find Anything!")
+            await MsG.edit_text("Couldn't Find Anything!")
             return
 
         if imgspage:
             buttuns.append(
                 [InlineKeyboardButton(text="Similar Images", url=imgspage)])
 
-        MsG.edit_text(
+        await MsG.edit_text(
             f"*Search Results*: \n\n`{search_result}`",
             parse_mode=ParseMode.MARKDOWN,
             reply_markup=InlineKeyboardMarkup(buttuns),
         )
 
     except BadRequest as Bdr:
-        MsG.edit_text(
+        await MsG.edit_text(
             f"ERROR! - _Couldn't Find Anything!!_ \n\n*Reason*: BadRequest!\n\n{Bdr}",
             parse_mode=ParseMode.MARKDOWN)
     except TelegramError as Tge:
-        MsG.edit_text(
+        await MsG.edit_text(
             f"ERROR! - _Couldn't Find Anything!!_ \n\n*Reason*: TelegramError!\n\n{Tge}",
             parse_mode=ParseMode.MARKDOWN)
     except Exception as Exp:
-        MsG.edit_text(
+        await MsG.edit_text(
             f"ERROR! - _Couldn't Find Anything!!_ \n\n*Reason*: Exception!\n\n{Exp}",
             parse_mode=ParseMode.MARKDOWN)
 

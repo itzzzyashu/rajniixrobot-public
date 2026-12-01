@@ -1,7 +1,7 @@
 import threading
 
 from sqlalchemy import Column, String, UnicodeText, Integer
-from RajniiRobot.modules.sql import SESSION, BASE
+from RajniiRobot.modules.sql import SESSION, BASE, engine
 
 
 class GitHub(BASE):
@@ -23,7 +23,7 @@ class GitHub(BASE):
         return f"<Git Repo {self.name}>"
 
 
-GitHub.__table__.create(checkfirst=True)
+GitHub.__table__.create(bind=engine, checkfirst=True)
 
 GIT_LOCK = threading.RLock()
 
@@ -37,24 +37,24 @@ def add_repo_to_db(chat_id, name, value, backoffset):
         SESSION.commit()
 
 
-def get_repo(chat_id, name):
+async def get_repo(chat_id, name):
     try:
         return SESSION.query(GitHub).get((str(chat_id), name))
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
-def rm_repo(chat_id, name):
+async def rm_repo(chat_id, name):
     with GIT_LOCK:
         if repo := SESSION.query(GitHub).get((str(chat_id), name)):
             SESSION.delete(repo)
             SESSION.commit()
             return True
-        SESSION.close()
+        await SESSION.close()
         return False
 
 
-def get_all_repos(chat_id):
+async def get_all_repos(chat_id):
     try:
         return (
             SESSION.query(GitHub)
@@ -63,4 +63,4 @@ def get_all_repos(chat_id):
             .all()
         )
     finally:
-        SESSION.close()
+        await SESSION.close()

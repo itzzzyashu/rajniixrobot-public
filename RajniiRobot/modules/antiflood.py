@@ -46,12 +46,12 @@ async def check_flood(update: Update,
     try:
         getmode, getvalue = sql.get_flood_setting(chat.id)
         if getmode == 1:
-            chat.ban_member(user.id)
+            await chat.ban_member(user.id)
             execstrings = "Banned"
             tag = "BANNED"
         elif getmode == 2:
-            chat.ban_member(user.id)
-            chat.unban_member(user.id)
+            await chat.ban_member(user.id)
+            await chat.unban_member(user.id)
             execstrings = "Kicked"
             tag = "KICKED"
         elif getmode == 3:
@@ -64,7 +64,7 @@ async def check_flood(update: Update,
             tag = "MUTED"
         elif getmode == 4:
             bantime = await extract_time(msg, getvalue)
-            chat.ban_member(user.id, until_date=bantime)
+            await chat.ban_member(user.id, until_date=bantime)
             execstrings = f"Banned for {getvalue}"
             tag = "TBAN"
         elif getmode == 5:
@@ -77,7 +77,7 @@ async def check_flood(update: Update,
             )
             execstrings = f"Muted for {getvalue}"
             tag = "TMUTE"
-        send_message(msg, f"Beep Boop! Boop Beep!\n{execstrings}!")
+        await send_message(msg, f"Beep Boop! Boop Beep!\n{execstrings}!")
         return f"<b>{tag}:</b>\n#{html.escape(chat.title)}\n<b>User:</b> {mention_html(user.id, user.first_name)}\nFlooded the group."
 
     except BadRequest:
@@ -126,10 +126,10 @@ async def set_flood(update: Update, context: CallbackContext) -> str:
     conn = await connected(context.bot, update, chat, user.id, need_admin=True)
     if conn:
         chat_id = conn
-        chat_name = await RAJNI_PTB.bot.getChat(conn).title
+        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
     else:
         if update.effective_message.chat.type == ChatType.PRIVATE:
-            send_message(
+            await send_message(
                 msg,
                 "This command is meant to use in group not in PM",
             )
@@ -161,7 +161,7 @@ async def set_flood(update: Update, context: CallbackContext) -> str:
                 return f"<b>{html.escape(chat_name)}:</b>\n#SETFLOOD\n<b>Admin:</b> {mention_html(user.id, user.first_name)}\nDisable antiflood."
 
             if amount <= 3:
-                send_message(
+                await send_message(
                     message,
                     "Antiflood must be either 0 (disabled) or number greater than 3!",
                 )
@@ -199,10 +199,10 @@ async def flood(update: Update, context: CallbackContext) -> None:
                            need_admin=False)
     if conn:
         chat_id = conn
-        chat_name = RAJNI_PTB.bot.getChat(conn).title
+        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
     else:
         if update.effective_message.chat.type == ChatType.PRIVATE:
-            send_message(
+            await send_message(
                 msg,
                 "This command is meant to use in group not in PM",
             )
@@ -237,12 +237,12 @@ async def set_flood_mode(update: Update,
 
     conn = await connected(context.bot, update, chat, user.id, need_admin=True)
     if conn:
-        chat = RAJNI_PTB.bot.getChat(conn)
+        chat = await RAJNI_PTB.bot.get_chat(conn)
         chat_id = conn
-        chat_name = RAJNI_PTB.bot.getChat(conn).title
+        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
     else:
         if update.effective_message.chat.type == ChatType.PRIVATE:
-            send_message(
+            await send_message(
                 msg,
                 "This command is meant to use in group not in PM",
             )
@@ -268,7 +268,7 @@ async def set_flood_mode(update: Update,
                     "but you didn't specified time; Try, `/setfloodmode tban <timevalue>`."
                     "Examples of time value: "
                     "4m = 4 minutes, 3h = 3 hours, 6d = 6 days, 5w = 5 weeks.")
-                send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
+                await send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
                 return
             settypeflood = f"tban for {args[1]}"
             sql.set_flood_strength(chat_id, 4, str(args[1]))
@@ -279,12 +279,12 @@ async def set_flood_mode(update: Update,
                     "but you didn't specified time; Try, `/setfloodmode tmute <timevalue>`."
                     "Examples of time value: 4m = 4 minutes, 3h = 3 hours, 6d = 6 days, 5w = 5 weeks."
                 )
-                send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
+                await send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
                 return
             settypeflood = f"tmute for {args[1]}"
             sql.set_flood_strength(chat_id, 5, str(args[1]))
         else:
-            send_message(
+            await send_message(
                 msg,
                 "I only understand ban/kick/mute/tban/tmute!",
             )

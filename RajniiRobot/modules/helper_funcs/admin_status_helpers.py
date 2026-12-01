@@ -61,11 +61,11 @@ def anon_reply_markup(cb_id: str) -> InlineKeyboardMarkup:
 anon_reply_text = "Seems like you're anonymous, click the button below to prove your identity"
 
 
-def edit_anon_msg(msg: Message, text: str):
+async def edit_anon_msg(msg: Message, text: str):
 	"""
 	edit anon check message and remove the button
 	"""
-	msg.edit_text(text, parse_mode = ParseMode.MARKDOWN, reply_markup = None)
+	await msg.edit_text(text, parse_mode = ParseMode.MARKDOWN, reply_markup = None)
 
 
 async def user_is_not_admin_errmsg(msg: Message, permission: AdminPerms = None, cb: CallbackQuery = None):
@@ -74,12 +74,12 @@ async def user_is_not_admin_errmsg(msg: Message, permission: AdminPerms = None, 
 		return cb.answer(errmsg, show_alert = True)
 	return await msg.reply_text(errmsg, parse_mode = ParseMode.MARKDOWN)
 
-def button_expired_error(u: Update):
+async def button_expired_error(u: Update):
 	errmsg = "This button has expired!"
 	if u.callback_query:
-		u.callback_query.answer(errmsg, show_alert = True)
-		u.effective_message.delete()
+		await u.callback_query.answer(errmsg, show_alert = True)
+		await u.effective_message.delete()
 		return
-	return u.effective_message.edit_text(errmsg, parse_mode = ParseMode.MARKDOWN)
+	return await u.effective_message.edit_text(errmsg, parse_mode = ParseMode.MARKDOWN)
 
 anon_callbacks = {}

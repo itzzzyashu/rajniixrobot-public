@@ -91,7 +91,7 @@ async def quote(event):
         sticker = sticker[1]
         await telethn.send_file(event.chat_id, sticker, reply_to=reply_to.id)
         await m.delete()
-        sticker.close()
+        await sticker.close()
     except Exception as e:
         await m.edit("Something went wrong while quoting messages," +
                      " This error usually happens when there's a " +

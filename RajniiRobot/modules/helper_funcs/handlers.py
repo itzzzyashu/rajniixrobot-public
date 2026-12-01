@@ -50,7 +50,7 @@ class CustomCommandHandler(tg.CommandHandler):
             del kwargs["admin_ok"]
         super().__init__(command, callback, **kwargs)
 
-    def check_update(self, update: object):
+    async def check_update(self, update: object):
         if not isinstance(update, Update) or not update.effective_message:
             return None
             
@@ -70,7 +70,7 @@ class CustomCommandHandler(tg.CommandHandler):
                 if not bot_username:
                     try:
                         loop = asyncio.get_running_loop()
-                        bot_username = loop.run_until_complete(RAJNI_PTB.bot.get_me()).username
+                        bot_username = loop.run_until_complete(await RAJNI_PTB.bot.get_me()).username
                     except RuntimeError:
                         return None
                 

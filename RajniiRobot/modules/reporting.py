@@ -164,17 +164,17 @@ async def buttons(update: Update, context: CallbackContext):
             await query.answer("✅ Succesfully kicked")
             return ""
         except Exception as err:
-            query.answer(f"🛑 Failed to kick\n{err}")
+            await query.answer(f"🛑 Failed to kick\n{err}")
     elif splitter[1] == "banned":
         try:
             await bot.ban_chat_member(splitter[0], splitter[2])
             await query.answer("✅  Succesfully Banned")
             return ""
         except Exception as err:
-            query.answer(f"🛑 Failed to Ban\n{err}", show_alert=True)
+            await query.answer(f"🛑 Failed to Ban\n{err}", show_alert=True)
     elif splitter[1] == "delete":
         try:
-            bot.deleteMessage(splitter[0], splitter[3])
+            await bot.delete_message(splitter[0], splitter[3])
             await query.answer("✅ Message Deleted")
             
             kyb_no_del = [
@@ -201,12 +201,12 @@ async def buttons(update: Update, context: CallbackContext):
                 ],
             ]
             
-            query.edit_message_reply_markup(
+            await query.edit_message_reply_markup(
                 InlineKeyboardMarkup(kyb_no_del)
             )
             return ""
         except Exception as err:
-            query.answer(
+            await query.answer(
                 text=f"🛑 Failed to delete message!\n{err}",
                 show_alert=True
             )
@@ -222,12 +222,12 @@ async def buttons(update: Update, context: CallbackContext):
                 ],
             ]
             
-            query.edit_message_reply_markup(
+            await query.edit_message_reply_markup(
                 InlineKeyboardMarkup(kyb_no_del)
             )
             return ""
         except Exception as err:
-            query.answer(
+            await query.answer(
                 text=f"🛑 Failed to close panel!\n{err}",
                 show_alert=True
             )

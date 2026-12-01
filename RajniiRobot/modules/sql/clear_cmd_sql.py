@@ -1,6 +1,6 @@
 import threading
 
-from RajniiRobot.modules.sql import BASE, SESSION
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 from sqlalchemy import Integer, String, Boolean, Column, UnicodeText
 
 
@@ -16,27 +16,27 @@ class ClearCmd(BASE):
         self.time = time
 
 
-ClearCmd.__table__.create(checkfirst=True)
+ClearCmd.__table__.create(bind=engine, checkfirst=True)
 
 CLEAR_CMD_LOCK = threading.RLock()
 
 
-def get_allclearcmd(chat_id):
+async def get_allclearcmd(chat_id):
     try:
         return SESSION.query(ClearCmd).filter(
             ClearCmd.chat_id == str(chat_id)).all()
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
-def get_clearcmd(chat_id, cmd):
+async def get_clearcmd(chat_id, cmd):
     try:
         clear_cmd = SESSION.query(ClearCmd).get((str(chat_id), cmd))
         if clear_cmd:
             return clear_cmd
         return False
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
 def set_clearcmd(chat_id, cmd, time):
@@ -50,7 +50,7 @@ def set_clearcmd(chat_id, cmd, time):
         SESSION.commit()
 
 
-def del_clearcmd(chat_id, cmd):
+async def del_clearcmd(chat_id, cmd):
     with CLEAR_CMD_LOCK:
         del_cmd = SESSION.query(ClearCmd).get((str(chat_id), cmd))
         if del_cmd:
@@ -58,11 +58,11 @@ def del_clearcmd(chat_id, cmd):
             SESSION.commit()
             return True
         else:
-            SESSION.close()
+            await SESSION.close()
         return False
 
 
-def del_allclearcmd(chat_id):
+async def del_allclearcmd(chat_id):
     with CLEAR_CMD_LOCK:
         del_cmd = SESSION.query(ClearCmd).filter(
             ClearCmd.chat_id == str(chat_id)).all()
@@ -72,7 +72,7 @@ def del_allclearcmd(chat_id):
                 SESSION.commit()
             return True
         else:
-            SESSION.close()
+            await SESSION.close()
         return False
 
 

@@ -214,7 +214,7 @@ async def react(update: Update):
     message = update.effective_message
     react = random.choice(reactions)
     if message.reply_to_message:
-        message.reply_to_message.reply_text(react)
+        await message.reply_to_message.reply_text(react)
     else:
         await message.reply_text(react)
 

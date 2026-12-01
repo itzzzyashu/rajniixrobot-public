@@ -3,7 +3,7 @@ import threading
 from sqlalchemy import Boolean
 from sqlalchemy.sql.sqltypes import String
 from sqlalchemy import Column
-from RajniiRobot.modules.sql import BASE, SESSION
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 
 
 class AntiChannelSettings(BASE):
@@ -20,7 +20,7 @@ class AntiChannelSettings(BASE):
         return f"<Antiflood setting {self.chat_id} ({self.setting})>"
 
 
-AntiChannelSettings.__table__.create(checkfirst=True)
+AntiChannelSettings.__table__.create(bind=engine, checkfirst=True)
 ANTICHANNEL_SETTING_LOCK = threading.RLock()
 
 def enable_antichannel(chat_id: int):

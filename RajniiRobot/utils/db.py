@@ -23,5 +23,5 @@ def get_collection(name: str) -> AgnosticCollection:
     return _DATABASE[name]
 
 
-def _close_db() -> None:
-    _MGCLIENT.close()
+async def _close_db() -> None:
+    await _MGCLIENT.close()

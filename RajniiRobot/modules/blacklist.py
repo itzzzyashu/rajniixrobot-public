@@ -69,7 +69,7 @@ async def blacklist(update: Update,
                                user.id,
                                need_admin=False):
         chat_id = conn
-        chat_name = RAJNI_PTB.bot.getChat(conn).title
+        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
     else:
         if chat.type == "private":
             return
@@ -95,14 +95,14 @@ async def blacklist(update: Update,
         if (filter_list ==
                 f"Current blacklisted words in <b>{html.escape(chat_name)}</b>:\n"
             ):
-            send_message(
+            await send_message(
                 update.effective_message,
                 f"No blacklisted words in <b>{html.escape(chat_name)}</b>!",
                 parse_mode=ParseMode.HTML,
             )
 
             return
-        send_message(update.effective_message, text, parse_mode=ParseMode.HTML)
+        await send_message(update.effective_message, text, parse_mode=ParseMode.HTML)
 
 
 @user_admin(AdminPerms.CAN_DELETE_MESSAGES)
@@ -115,7 +115,7 @@ async def add_blacklist(update: Update,
 
     if conn := await connected(context.bot, update, chat, user.id):
         chat_id = conn
-        chat_name = RAJNI_PTB.bot.getChat(conn).title
+        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
     else:
         chat_id = update.effective_chat.id
         if chat.type == "private":
@@ -134,19 +134,19 @@ async def add_blacklist(update: Update,
             sql.add_to_blacklist(chat_id, trigger.lower())
 
         if len(to_blacklist) == 1:
-            send_message(
+            await send_message(
                 update.effective_message,
                 f"Added blacklist <code>{html.escape(to_blacklist[0])}</code> in chat: <b>{chat_name}</b>!",
                 parse_mode=ParseMode.HTML)
 
         else:
-            send_message(
+            await send_message(
                 update.effective_message,
                 f"Added blacklist trigger: <code>{len(to_blacklist)}</code> in <b>{chat_name}</b>!",
                 parse_mode=ParseMode.HTML)
 
     else:
-        send_message(
+        await send_message(
             update.effective_message,
             "Tell me which words you would like to add in blacklist.",
         )
@@ -162,7 +162,7 @@ async def unblacklist(update: Update,
 
     if conn := await connected(context.bot, update, chat, user.id):
         chat_id = conn
-        chat_name = RAJNI_PTB.bot.getChat(conn).title
+        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
     else:
         chat_id = update.effective_chat.id
         if chat.type == "private":
@@ -183,24 +183,24 @@ async def unblacklist(update: Update,
 
         if len(to_unblacklist) == 1:
             if successful:
-                send_message(
+                await send_message(
                     msg,
                     f"Removed <code>{html.escape(to_unblacklist[0])}</code> from blacklist in <b>{html.escape(chat_name)}</b>!",
                     parse_mode=ParseMode.HTML,
                 )
 
             else:
-                send_message(msg, "This is not a blacklist trigger!")
+                await send_message(msg, "This is not a blacklist trigger!")
 
         elif successful == len(to_unblacklist):
-            send_message(
+            await send_message(
                 msg,
                 f"Removed <code>{successful}</code> from blacklist in <b>{html.escape(chat_name)}</b>!",
                 parse_mode=ParseMode.HTML,
             )
 
         elif not successful:
-            send_message(
+            await send_message(
                 msg,
                 "None of these triggers exist so it can't be removed.".format(
                     successful,
@@ -209,14 +209,14 @@ async def unblacklist(update: Update,
             )
 
         else:
-            send_message(
+            await send_message(
                 msg,
                 f"Removed <code>{successful}</code> from blacklist. {len(to_unblacklist) - successful} did not exist, so were not removed.",
                 parse_mode=ParseMode.HTML,
             )
 
     else:
-        send_message(
+        await send_message(
             msg,
             "Tell me which words you would like to remove from blacklist!",
         )
@@ -233,12 +233,12 @@ async def blacklist_mode(update: Update,
 
     conn = await connected(context.bot, update, chat, user.id, need_admin=True)
     if conn:
-        chat = RAJNI_PTB.bot.getChat(conn)
+        chat = await RAJNI_PTB.bot.get_chat(conn)
         chat_id = conn
-        chat_name = RAJNI_PTB.bot.getChat(conn).title
+        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
     else:
         if update.effective_message.chat.type == ChatType.PRIVATE:
-            send_message(
+            await send_message(
                 msg,
                 "This command can be only used in group not in PM",
             )
@@ -273,7 +273,7 @@ async def blacklist_mode(update: Update,
                     "but you didn't specified time; Try, `/blacklistmode tban <timevalue>`."
                     "Examples of time value: 4m = 4 minutes, 3h = 3 hours, 6d = 6 days, 5w = 5 weeks."
                 )
-                send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
+                await send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
                 return ""
             restime = extract_time(msg, args[1])
             if not restime:
@@ -281,7 +281,7 @@ async def blacklist_mode(update: Update,
                     "Invalid time value!"
                     "Example of time value: `4m = 4 minutes`, `3h = 3 hours`, `6d = 6 days`, `5w = 5 weeks`."
                 )
-                send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
+                await send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
                 return ""
             settypeblacklist = "temporarily ban for {}".format(args[1])
             sql.set_blacklist_strength(chat_id, 6, str(args[1]))
@@ -292,7 +292,7 @@ async def blacklist_mode(update: Update,
                     "but you didn't specified time; Try, `/blacklistmode tmute <timevalue>`."
                     "Examples of time value: 4m = 4 minutes, 3h = 3 hours, 6d = 6 days, 5w = 5 weeks."
                 )
-                send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
+                await send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
                 return ""
             restime = extract_time(msg, args[1])
             if not restime:
@@ -300,12 +300,12 @@ async def blacklist_mode(update: Update,
                     "Invalid time value!"
                     "Example of time value: `4m = 4 minutes`, `3h = 3 hours`, `6d = 6 days`, `5w = 5 weeks`."
                 )
-                send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
+                await send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
                 return ""
             settypeblacklist = "temporarily mute for {}".format(args[1])
             sql.set_blacklist_strength(chat_id, 7, str(args[1]))
         else:
-            send_message(
+            await send_message(
                 msg,
                 "I only understand: off/del/warn/ban/kick/mute/tban/tmute!",
             )
@@ -315,7 +315,7 @@ async def blacklist_mode(update: Update,
                 settypeblacklist, chat_name)
         else:
             text = "Changed blacklist mode: `{}`!".format(settypeblacklist)
-        send_message(msg, text, parse_mode=ParseMode.MARKDOWN)
+        await send_message(msg, text, parse_mode=ParseMode.MARKDOWN)
         return ("<b>{}:</b>\n"
                 "<b>Admin:</b> {}\n"
                 "Changed the blacklist mode. will {}.".format(
@@ -345,7 +345,7 @@ async def blacklist_mode(update: Update,
             settypeblacklist, chat_name)
     else:
         text = "Current blacklistmode: *{}*.".format(settypeblacklist)
-    send_message(msg, text, parse_mode=ParseMode.MARKDOWN)
+    await send_message(msg, text, parse_mode=ParseMode.MARKDOWN)
     return ""
 
 
@@ -400,41 +400,41 @@ async def del_blacklist(update: Update,
                         update.effective_user.id,
                         permissions=ChatPermissions(can_send_messages=False),
                     )
-                    await bot.sendMessage(
+                    await bot.send_message(
                         chat.id,
                         f"Muted {user.first_name} for using Blacklisted word: <code>{html.escape(to_match)}</code>!\nBlacklist caused by trigger: <code>{html.escape(trigger)}</code>",
-                        disable_web_page_preview=True,
+                        link_preview_options=LinkPreviewOptions(is_disabled=True),
                         parse_mode=ParseMode.HTML,
                     )
                     return
                 elif getmode == 4:
                     await message.delete()
-                    if res := chat.unban_member(update.effective_user.id):
-                        await bot.sendMessage(
+                    if res := await chat.unban_member(update.effective_user.id):
+                        await bot.send_message(
                             chat.id,
                             f"Kicked {user.first_name} for using Blacklisted word: <code>{html.escape(to_match)}</code>!\nBlacklist caused by trigger: <code>{html.escape(trigger)}</code>",
-                            disable_web_page_preview=True,
+                            link_preview_options=LinkPreviewOptions(is_disabled=True),
                             parse_mode=ParseMode.HTML,
                         )
                     return
                 elif getmode == 5:
                     await message.delete()
-                    chat.ban_member(user.id)
-                    await bot.sendMessage(
+                    await chat.ban_member(user.id)
+                    await bot.send_message(
                         chat.id,
                         f"Banned {user.first_name} for using Blacklisted word: <code>{html.escape(to_match)}</code>!\nBlacklist caused by trigger: <code>{html.escape(trigger)}</code>",
-                        disable_web_page_preview=True,
+                        link_preview_options=LinkPreviewOptions(is_disabled=True),
                         parse_mode=ParseMode.HTML,
                     )
                     return
                 elif getmode == 6:
                     await message.delete()
                     bantime = await extract_time(message, value)
-                    chat.ban_member(user.id, until_date=bantime)
-                    await bot.sendMessage(
+                    await chat.ban_member(user.id, until_date=bantime)
+                    await bot.send_message(
                         chat.id,
                         f"Banned {user.first_name} until '{value}' for using Blacklisted word: <code>{html.escape(to_match)}</code>!\nBlacklist caused by trigger: <code>{html.escape(trigger)}</code>",
-                        disable_web_page_preview=True,
+                        link_preview_options=LinkPreviewOptions(is_disabled=True),
                         parse_mode=ParseMode.HTML,
                     )
                     return
@@ -447,10 +447,10 @@ async def del_blacklist(update: Update,
                         until_date=mutetime,
                         permissions=ChatPermissions(can_send_messages=False),
                     )
-                    await bot.sendMessage(
+                    await bot.send_message(
                         chat.id,
                         f"Muted {user.first_name} until '{value}' for using Blacklisted word: <code>{html.escape(to_match)}</code>!\nBlacklist caused by trigger: <code>{html.escape(trigger)}</code>",
-                        disable_web_page_preview=True,
+                        link_preview_options=LinkPreviewOptions(is_disabled=True),
                         parse_mode=ParseMode.HTML,
                     )
                     return

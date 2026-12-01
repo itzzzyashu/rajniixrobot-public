@@ -96,7 +96,7 @@ async def pingall(update: Update):
     await update.effective_message.reply_text(
         reply_msg,
         parse_mode=ParseMode.HTML,
-        disable_web_page_preview=True,
+        link_preview_options=LinkPreviewOptions(is_disabled=True),
     )
 
 

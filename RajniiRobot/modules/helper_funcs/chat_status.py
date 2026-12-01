@@ -29,20 +29,20 @@ THREAD_LOCK = RLock()
 anonymous_data = {}
 
 
-def can_delete(chat: Chat, bot_id: int) -> bool:
-    return chat.get_member(bot_id).can_delete_messages
+async def can_delete(chat: Chat, bot_id: int) -> bool:
+    return await chat.get_member(bot_id).can_delete_messages
 
 
-def is_bot_admin(chat: Chat, bot_id: int, bot_member: ChatMember = None) -> bool:
+async def is_bot_admin(chat: Chat, bot_id: int, bot_member: ChatMember = None) -> bool:
     if chat.type == "private" or chat.all_members_are_administrators:
         return True
     if not bot_member:
-        bot_member = chat.get_member(bot_id)
+        bot_member = await chat.get_member(bot_id)
     return bot_member.status in ("administrator", "creator")
 
 
-def is_anon(user: User, chat: Chat):
-    return chat.get_member(user.id).is_anonymous
+async def is_anon(user: User, chat: Chat):
+    return await chat.get_member(user.id).is_anonymous
 
 
 def is_whitelist_plus(_: Chat, user_id: int) -> bool:
@@ -59,11 +59,11 @@ def is_sudo_plus(_: Chat, user_id: int) -> bool:
     return user_id in SUDO_USERS or user_id in DEV_USERS
 
 
-def user_can_changeinfo(chat: Chat, user: User, _: int) -> bool:
-    return chat.get_member(user.id).can_change_info
+async def user_can_changeinfo(chat: Chat, user: User, _: int) -> bool:
+    return await chat.get_member(user.id).can_change_info
 
 
-def owner_plus(func):
+async def owner_plus(func):
     @wraps(func)
     async def is_owner_plus_func(update: Update, context: CallbackContext, *args, **kwargs):
         user = update.effective_user
@@ -104,7 +104,7 @@ async def is_user_admin(update: Update, user_id: int, member: ChatMember = None)
             # KeyError happened means cache is deleted,
             # so query bot api again and return user status
             # while saving it in cache for future usage...
-            chat_admins = await RAJNI_PTB.bot.getChatAdministrators(chat.id)
+            chat_admins = await RAJNI_PTB.bot.get_chat_administrators(chat.id)
             admin_list = [x.user.id for x in chat_admins]
             ADMIN_CACHE[chat.id] = admin_list
             if user_id in admin_list:
@@ -112,7 +112,7 @@ async def is_user_admin(update: Update, user_id: int, member: ChatMember = None)
             return False
 
 
-def is_user_ban_protected(update: Update, user_id: int, member: ChatMember = None) -> bool:
+async def is_user_ban_protected(update: Update, user_id: int, member: ChatMember = None) -> bool:
     chat = update.effective_chat
     msg = update.effective_message
     if (
@@ -129,11 +129,11 @@ def is_user_ban_protected(update: Update, user_id: int, member: ChatMember = Non
     ):
         return True
     if not member:
-        member = chat.get_member(user_id)
+        member = await chat.get_member(user_id)
     return member.status in ("administrator", "creator")
 
 
-def dev_plus(func):
+async def dev_plus(func):
     @wraps(func)
     async def is_dev_plus_func(update: Update, context: CallbackContext, *args, **kwargs):
         user = update.effective_user
@@ -151,7 +151,7 @@ def dev_plus(func):
     return is_dev_plus_func
 
 
-def sudo_plus(func):
+async def sudo_plus(func):
     @wraps(func)
     async def is_sudo_plus_func(update: Update, context: CallbackContext, *args, **kwargs):
         user = update.effective_user
@@ -185,7 +185,7 @@ def support_plus(func):
     return is_support_plus_func
 
 
-def whitelist_plus(func):
+async def whitelist_plus(func):
 
     @wraps(func)
     async def is_whitelist_plus_func(update: Update, context: CallbackContext, *args, **kwargs):
@@ -198,7 +198,7 @@ def whitelist_plus(func):
     return is_whitelist_plus_func
 
 
-def user_admin(func):
+async def user_admin(func):
     @wraps(func)
     async def is_admin(update: Update, context: CallbackContext, *args, **kwargs):
         user = update.effective_user
@@ -246,7 +246,7 @@ def user_not_admin(func):
     return is_not_admin
 
 
-def bot_admin(func):
+async def bot_admin(func):
     @wraps(func)
     async def is_admin(update: Update, context: CallbackContext, *args, **kwargs):
         chat = update.effective_chat
@@ -262,7 +262,7 @@ def bot_admin(func):
     return is_admin
 
 
-def bot_can_delete(func):
+async def bot_can_delete(func):
     @wraps(func)
     async def delete_rights(update: Update, context: CallbackContext, *args, **kwargs):
         bot = context.bot
@@ -273,13 +273,13 @@ def bot_can_delete(func):
             cant_delete = "I can't delete messages here!\nMake sure I'm admin and can delete other user's messages."
         else:
             cant_delete = f"I can't delete messages in <b>{update_chat_title}</b>!\nMake sure I'm admin and can delete other user's messages there."
-        if can_delete(chat, bot.id):
+        if await can_delete(chat, bot.id):
             return func(update, context, *args, **kwargs)
         await update.effective_message.reply_text(cant_delete, parse_mode=ParseMode.HTML)
     return delete_rights
 
 
-def can_promote(func):
+async def can_promote(func):
     @wraps(func)
     async def promote_rights(update: Update, context: CallbackContext, *args, **kwargs):
         chat = update.effective_chat
@@ -289,13 +289,13 @@ def can_promote(func):
             cant_promote = "I can't promote/demote people here!\nMake sure I'm admin and can appoint new admins."
         else:
             cant_promote = f"I can't promote/demote people in <b>{update_chat_title}</b>!\nMake sure I'm admin there and have the permission to appoint new admins."
-        if chat.get_member(1241223850).can_promote_members:
+        if await chat.get_member(1241223850).can_promote_members:
             return func(update, context, *args, **kwargs)
         await update.effective_message.reply_text(cant_promote, parse_mode=ParseMode.HTML)
     return promote_rights
 
 
-def connection_status(func):
+async def connection_status(func):
     @wraps(func)
     async def connected_status(update: Update, context: CallbackContext, *args, **kwargs):
         if update.effective_chat is None or update.effective_user is None:
@@ -307,7 +307,7 @@ def connection_status(func):
             update.effective_user.id,
             need_admin=False
         ):
-            chat = await RAJNI_PTB.bot.getChat(conn)
+            chat = await RAJNI_PTB.bot.get_chat(conn)
             await update.__setattr__("_effective_chat", chat)
         elif update.effective_message.chat.type == ChatType.PRIVATE:
             await update.effective_message.reply_text("Send /connect in a group that you and I have in common first.")

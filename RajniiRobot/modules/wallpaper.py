@@ -43,7 +43,7 @@ async def wall(update: Update, context: CallbackContext) -> None:
             photo=wallpaper,
             caption="Preview",
             reply_to_message_id=msg_id,
-            timeout=60,
+            read_timeout=60,
         )
         caption = query
         await bot.send_document(
@@ -52,7 +52,7 @@ async def wall(update: Update, context: CallbackContext) -> None:
             filename="wallpaper",
             caption=caption,
             reply_to_message_id=msg_id,
-            timeout=60,
+            read_timeout=60,
         )
 
 RAJNI_PTB.add_handler(DisableAbleCommandHandler("wall", wall))

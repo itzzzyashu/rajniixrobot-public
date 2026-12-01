@@ -1,7 +1,7 @@
 import threading
 
 from sqlalchemy import Column, String, BIGINT
-from RajniiRobot.modules.sql import BASE, SESSION
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 
 
 class Approvals(BASE):
@@ -17,7 +17,7 @@ class Approvals(BASE):
         return "<Approve %s>" % self.user_id
 
 
-Approvals.__table__.create(checkfirst=True)
+Approvals.__table__.create(bind=engine, checkfirst=True)
 
 APPROVE_INSERTION_LOCK = threading.RLock()
 
@@ -29,14 +29,14 @@ def approve(chat_id, user_id):
         SESSION.commit()
 
 
-def is_approved(chat_id, user_id):
+async def is_approved(chat_id, user_id):
     try:
         return SESSION.query(Approvals).get((str(chat_id), user_id))
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
-def disapprove(chat_id, user_id):
+async def disapprove(chat_id, user_id):
     with APPROVE_INSERTION_LOCK:
         disapprove_user = SESSION.query(Approvals).get((str(chat_id), user_id))
         if disapprove_user:
@@ -44,14 +44,14 @@ def disapprove(chat_id, user_id):
             SESSION.commit()
             return True
         else:
-            SESSION.close()
+            await SESSION.close()
             return False
 
 
-def list_approved(chat_id):
+async def list_approved(chat_id):
     try:
         return (SESSION.query(Approvals).filter(
             Approvals.chat_id == str(chat_id)).order_by(
                 Approvals.user_id.asc()).all())
     finally:
-        SESSION.close()
+        await SESSION.close()

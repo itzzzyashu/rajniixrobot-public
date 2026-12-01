@@ -73,7 +73,7 @@ async def _(event):
                 f.write("\nBook link:- " + link + "\n\n")
 
         f.write("By @RajniiRobot.")
-        f.close()
+        await f.close()
 
         await telethn.send_file(
             event.chat_id,

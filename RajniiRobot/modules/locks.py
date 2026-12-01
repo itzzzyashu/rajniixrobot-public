@@ -157,13 +157,13 @@ async def lock(update: Update, context: CallbackContext) -> str:  # sourcery no-
                 # Connection check
                 conn = await connected(context.bot, update, chat, user.id, need_admin=True)
                 if conn:
-                    chat = await RAJNI_PTB.bot.getChat(conn)
+                    chat = await RAJNI_PTB.bot.get_chat(conn)
                     # chat_id = conn
                     chat_name = chat.title
                     text = f"Locked {ltype} for non-admins in {chat_name}!"
                 else:
                     if update.effective_message.chat.type == "private":
-                        send_message(
+                        await send_message(
                             update.effective_message,
                             "This command is meant to use in group not in PM",
                         )
@@ -173,7 +173,7 @@ async def lock(update: Update, context: CallbackContext) -> str:  # sourcery no-
                     # chat_name = update.effective_message.chat.title
                     text = f"Locked {ltype} for non-admins!"
                 sql.update_lock(chat.id, ltype, locked=True)
-                send_message(update.effective_message, text, parse_mode="markdown")
+                await send_message(update.effective_message, text, parse_mode="markdown")
 
                 return (
                     "<b>{}:</b>"
@@ -190,13 +190,13 @@ async def lock(update: Update, context: CallbackContext) -> str:  # sourcery no-
                 # Connection check
                 conn = await connected(context.bot, update, chat, user.id, need_admin=True)
                 if conn:
-                    chat = await RAJNI_PTB.bot.getChat(conn)
+                    chat = await RAJNI_PTB.bot.get_chat(conn)
                     chat_id = conn
                     chat_name = chat.title
                     text = f"Locked {ltype} for all non-admins in {chat_name}!"
                 else:
                     if update.effective_message.chat.type == "private":
-                        send_message(
+                        await send_message(
                             update.effective_message,
                             "This command is meant to use in group not in PM",
                         )
@@ -206,7 +206,7 @@ async def lock(update: Update, context: CallbackContext) -> str:  # sourcery no-
                     # chat_name = update.effective_message.chat.title
                     text = f"Locked {ltype} for all non-admins!"
 
-                current_permission = await context.bot.getChat(chat_id).permissions
+                current_permission = await context.bot.get_chat(chat_id).permissions
                 await context.bot.set_chat_permissions(
                     chat_id=chat_id,
                     permissions=get_permission_list(
@@ -215,7 +215,7 @@ async def lock(update: Update, context: CallbackContext) -> str:  # sourcery no-
                     ),
                 )
 
-                send_message(update.effective_message, text, parse_mode="markdown")
+                await send_message(update.effective_message, text, parse_mode="markdown")
                 return (
                     "<b>{}:</b>"
                     "\n#Permission_LOCK"
@@ -228,15 +228,15 @@ async def lock(update: Update, context: CallbackContext) -> str:  # sourcery no-
                 )
 
             else:
-                send_message(
+                await send_message(
                     update.effective_message,
                     "What are you trying to lock...? Try /locktypes for the list of lockables",
                 )
         else:
-            send_message(update.effective_message, "What are you trying to lock...?")
+            await send_message(update.effective_message, "What are you trying to lock...?")
 
     else:
-        send_message(
+        await send_message(
             update.effective_message,
             "I am not administrator or haven't got enough rights.",
         )
@@ -260,13 +260,13 @@ async def unlock(
             # Connection check
             conn = await connected(context.bot, update, chat, user.id, need_admin=True)
             if conn:
-                chat = await context.bot.getChat(conn)
+                chat = await context.bot.get_chat(conn)
                 # chat_id = conn
                 chat_name = chat.title
                 text = f"Unlocked {ltype} for everyone in {chat_name}!"
             else:
                 if update.effective_message.chat.type == "private":
-                    send_message(
+                    await send_message(
                         update.effective_message,
                         "This command is meant to use in group not in PM",
                     )
@@ -276,7 +276,7 @@ async def unlock(
                 # chat_name = update.effective_message.chat.title
                 text = f"Unlocked {ltype} for everyone!"
             sql.update_lock(chat.id, ltype, locked=False)
-            send_message(update.effective_message, text, parse_mode="markdown")
+            await send_message(update.effective_message, text, parse_mode="markdown")
             return (
                 "<b>{}:</b>"
                 "\n#UNLOCK"
@@ -292,13 +292,13 @@ async def unlock(
             # Connection check
             conn = await connected(context.bot, update, chat, user.id, need_admin=True)
             if conn:
-                chat = await RAJNI_PTB.bot.getChat(conn)
+                chat = await RAJNI_PTB.bot.get_chat(conn)
                 chat_id = conn
                 chat_name = chat.title
                 text = f"Unlocked {ltype} for everyone in {chat_name}!"
             else:
                 if update.effective_message.chat.type == "private":
-                    send_message(
+                    await send_message(
                         update.effective_message,
                         "This command is meant to use in group not in PM",
                     )
@@ -308,7 +308,7 @@ async def unlock(
                 # chat_name = update.effective_message.chat.title
                 text = f"Unlocked {ltype} for everyone!"
 
-            current_permission = await context.bot.getChat(chat_id).permissions
+            current_permission = await context.bot.get_chat(chat_id).permissions
             await context.bot.set_chat_permissions(
                 chat_id=chat_id,
                 permissions=get_permission_list(
@@ -317,7 +317,7 @@ async def unlock(
                 ),
             )
 
-            send_message(update.effective_message, text, parse_mode="markdown")
+            await send_message(update.effective_message, text, parse_mode="markdown")
 
             return (
                 "<b>{}:</b>"
@@ -330,13 +330,13 @@ async def unlock(
                 )
             )
         else:
-            send_message(
+            await send_message(
                 update.effective_message,
                 "What are you trying to unlock...? Try /locktypes for the list of lockables.",
             )
 
     else:
-        send_message(update.effective_message, "What are you trying to unlock...?")
+        await send_message(update.effective_message, "What are you trying to unlock...?")
 
     return ""
 
@@ -408,15 +408,15 @@ async def del_lockables(update, context):  # sourcery no-metrics
                 for new_mem in new_members:
                     if new_mem.is_bot:
                         if not is_bot_admin(chat, context.bot.id):
-                            send_message(
+                            await send_message(
                                 update.effective_message,
                                 "I see a bot and I've been told to stop them from joining..."
                                 "but I'm not admin!",
                             )
                             return
 
-                        chat.ban_member(new_mem.id)
-                        send_message(
+                        await chat.ban_member(new_mem.id)
+                        await send_message(
                             update.effective_message,
                             "Only admins are allowed to add bots in this chat! Get outta here.",
                         )
@@ -462,11 +462,11 @@ async def list_locks(update, context):
     # Connection check
     conn = await connected(context.bot, update, chat, user.id, need_admin=True)
     if conn:
-        chat = await RAJNI_PTB.bot.getChat(conn)
+        chat = await RAJNI_PTB.bot.get_chat(conn)
         chat_name = chat.title
     else:
         if update.effective_message.chat.type == "private":
-            send_message(
+            await send_message(
                 update.effective_message,
                 "This command is meant to use in group not in PM",
             )
@@ -478,7 +478,7 @@ async def list_locks(update, context):
     if conn:
         res = res.replace("Locks in", f"*{chat_name}*")
 
-    send_message(update.effective_message, res, parse_mode=ParseMode.MARKDOWN)
+    await send_message(update.effective_message, res, parse_mode=ParseMode.MARKDOWN)
 
 
 def get_permission_list(current, new):
@@ -511,8 +511,8 @@ def __migrate__(old_chat_id, new_chat_id):
     sql.migrate_chat(old_chat_id, new_chat_id)
 
 
-def __chat_settings__(chat_id, user_id):
-    return asyncio.get_running_loop().run_until_complete(build_lock_message(chat_id))
+async def __chat_settings__(chat_id, user_id):
+    return asyncio.get_running_loop().run_until_complete(await build_lock_message(chat_id))
 
 __help__ = f"""
 Do stickers annoy you? or want to avoid people sharing links? or pictures? \

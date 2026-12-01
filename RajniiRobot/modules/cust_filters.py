@@ -61,7 +61,7 @@ async def list_handlers(update: Update,
                            need_admin=False)
     if conn is not False:
         chat_id = conn
-        chat_name = RAJNI_PTB.bot.getChat(conn).title
+        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
         filter_list = "*Filter in {}:*\n"
     else:
         chat_id = update.effective_chat.id
@@ -75,14 +75,14 @@ async def list_handlers(update: Update,
     all_handlers = sql.get_chat_triggers(chat_id)
 
     if not all_handlers:
-        send_message(update.effective_message,
+        await send_message(update.effective_message,
                      f"No filters saved in {chat_name}!")
         return
 
     for keyword in all_handlers:
         entry = f"➛ `{escape_markdown(keyword)}`\n"
         if len(entry) + len(filter_list) > MessageLimit.TEXT_LENGTH:
-            send_message(
+            await send_message(
                 update.effective_message,
                 filter_list.format(chat_name),
                 parse_mode=ParseMode.MARKDOWN,
@@ -91,7 +91,7 @@ async def list_handlers(update: Update,
         else:
             filter_list += entry
 
-    send_message(
+    await send_message(
         update.effective_message,
         filter_list.format(chat_name),
         parse_mode=ParseMode.MARKDOWN,
@@ -113,12 +113,12 @@ async def filters(update, context) -> None:  # sourcery no-metrics
     conn = await connected(context.bot, update, chat, user.id)
     if conn is not False:
         chat_id = conn
-        chat_name = RAJNI_PTB.bot.getChat(conn).title
+        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
     else:
         chat_id = update.effective_chat.id
         chat_name = "local filters" if chat.type == "private" else chat.title
     if not msg.reply_to_message and len(args) < 2:
-        send_message(
+        await send_message(
             update.effective_message,
             "Please provide keyboard keyword for this filter to reply with!",
         )
@@ -126,7 +126,7 @@ async def filters(update, context) -> None:  # sourcery no-metrics
 
     if msg.reply_to_message:
         if len(args) < 2:
-            send_message(
+            await send_message(
                 update.effective_message,
                 "Please provide keyword for this filter to reply with!",
             )
@@ -154,7 +154,7 @@ async def filters(update, context) -> None:  # sourcery no-metrics
                                                offset=offset)
         text = text.strip()
         if not text:
-            send_message(
+            await send_message(
                 update.effective_message,
                 "There is no filter message - You can't JUST have buttons, you need a message to go with it!",
             )
@@ -175,7 +175,7 @@ async def filters(update, context) -> None:  # sourcery no-metrics
         text = text.strip()
 
     elif not text and not file_type:
-        send_message(
+        await send_message(
             update.effective_message,
             "Please provide keyword for this filter reply with!",
         )
@@ -196,23 +196,23 @@ async def filters(update, context) -> None:  # sourcery no-metrics
         text = text.strip()
         if (msg.reply_to_message.text
                 or msg.reply_to_message.caption) and not text:
-            send_message(
+            await send_message(
                 update.effective_message,
                 "There is no filter message - You can't JUST have buttons, you need a message to go with it!",
             )
             return
 
     else:
-        send_message(update.effective_message, "Invalid filter!")
+        await send_message(update.effective_message, "Invalid filter!")
         return
 
-    add = addnew_filter(update, chat_id, keyword, text, file_type, file_id,
+    add = await addnew_filter(update, chat_id, keyword, text, file_type, file_id,
                         buttons)
     # This is an old method
     # sql.add_filter(chat_id, keyword, content, is_sticker, is_document, is_image, is_audio, is_voice, is_video, buttons)
 
     if add is True:
-        send_message(
+        await send_message(
             update.effective_message,
             f"Saved filter '{keyword}' in *{chat_name}*!",
             parse_mode=ParseMode.MARKDOWN,
@@ -233,24 +233,24 @@ async def stop_filter(update, context) -> str:
     conn = await connected(context.bot, update, chat, user.id)
     if conn is not False:
         chat_id = conn
-        chat_name = RAJNI_PTB.bot.getChat(conn).title
+        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
     else:
         chat_id = update.effective_chat.id
         chat_name = "Local filters" if chat.type == "private" else chat.title
     if len(args) < 2:
-        send_message(update.effective_message, "What should i stop?")
+        await send_message(update.effective_message, "What should i stop?")
         return ''
 
     chat_filters = sql.get_chat_triggers(chat_id)
 
     if not chat_filters:
-        send_message(update.effective_message, "No filters active here!")
+        await send_message(update.effective_message, "No filters active here!")
         return ''
 
     for keyword in chat_filters:
         if keyword == args[1]:
             sql.remove_filter(chat_id, args[1])
-            send_message(
+            await send_message(
                 update.effective_message,
                 f"Okay, I'll stop replying to that filter in *{chat_name}*.",
                 parse_mode=ParseMode.MARKDOWN,
@@ -262,7 +262,7 @@ async def stop_filter(update, context) -> str:
                 f"<b>Filter:</b> {keyword}")
             return logmsg
 
-    send_message(
+    await send_message(
         update.effective_message,
         "That's not a filter - Click: /filters to get currently active filters.",
     )
@@ -337,7 +337,7 @@ async def reply_filter(
                             filtext,
                             reply_to_message_id=message.message_id,
                             parse_mode=ParseMode.HTML,
-                            disable_web_page_preview=True,
+                            link_preview_options=LinkPreviewOptions(is_disabled=True),
                             reply_markup=keyboard,
                         )
                     except BadRequest as excp:
@@ -348,17 +348,17 @@ async def reply_filter(
                                     chat.id,
                                     filtext,
                                     parse_mode=ParseMode.HTML,
-                                    disable_web_page_preview=True,
+                                    link_preview_options=LinkPreviewOptions(is_disabled=True),
                                     reply_markup=keyboard)
 
                             except BadRequest as excp:
                                 LOGGER.exception(
                                     f"Error in filters: {excp.message}")
-                                send_message(update.effective_message,
+                                await send_message(update.effective_message,
                                              get_exception(excp, filt, chat))
                         else:
                             try:
-                                send_message(update.effective_message,
+                                await send_message(update.effective_message,
                                              get_exception(excp, filt, chat))
                             except BadRequest as excp:
                                 LOGGER.exception(
@@ -398,17 +398,17 @@ async def reply_filter(
                 keyboard = InlineKeyboardMarkup(keyb)
 
                 try:
-                    send_message(
+                    await send_message(
                         update.effective_message,
                         filt.reply,
                         parse_mode=ParseMode.MARKDOWN,
-                        disable_web_page_preview=True,
+                        link_preview_options=LinkPreviewOptions(is_disabled=True),
                         reply_markup=keyboard,
                     )
                 except BadRequest as excp:
                     if excp.message == "Unsupported url protocol":
                         try:
-                            send_message(
+                            await send_message(
                                 update.effective_message,
                                 "You seem to be trying to use an unsupported url protocol. Telegram doesn't support buttons for some protocols, such as tg://. Please try again..."
                             )
@@ -422,7 +422,7 @@ async def reply_filter(
                                 chat.id,
                                 filt.reply,
                                 parse_mode=ParseMode.MARKDOWN,
-                                disable_web_page_preview=True,
+                                link_preview_options=LinkPreviewOptions(is_disabled=True),
                                 reply_markup=keyboard)
 
                         except BadRequest as excp:
@@ -430,7 +430,7 @@ async def reply_filter(
                                 f"Error in filters: {excp.message}")
                     else:
                         try:
-                            send_message(
+                            await send_message(
                                 update.effective_message,
                                 "This message couldn't be sent as it's incorrectly formatted."
                             )
@@ -447,7 +447,7 @@ async def reply_filter(
             else:
                 # LEGACY - all new filters will have has_markdown set to True.
                 try:
-                    send_message(update.effective_message, filt.reply)
+                    await send_message(update.effective_message, filt.reply)
                 except BadRequest as excp:
                     LOGGER.exception(f"Error in filters: {excp.message}")
             break
@@ -458,7 +458,7 @@ async def rmall_filters(update: Update,
                         context: CallbackContext) -> None:
     chat = update.effective_chat
     user = update.effective_user
-    member = chat.get_member(user.id)
+    member = await chat.get_member(user.id)
     if member.status != "creator" and user.id not in SUDO_USERS:
         await update.effective_message.reply_text(
             "Only the chat owner can clear all filters at once.")
@@ -486,12 +486,12 @@ async def rmall_callback(update: Update,
     query = update.callback_query
     chat = update.effective_chat
     msg = update.effective_message
-    member = chat.get_member(query.from_user.id)
+    member = await chat.get_member(query.from_user.id)
     if query.data == "filters_rmall":
         if member.status == "creator" or query.from_user.id in SUDO_USERS:
             allfilters = sql.get_chat_triggers(chat.id)
             if not allfilters:
-                msg.edit_text("No filters in this chat, nothing to stop!")
+                await msg.edit_text("No filters in this chat, nothing to stop!")
                 return
 
             count = 0
@@ -503,7 +503,7 @@ async def rmall_callback(update: Update,
             for i in filterlist:
                 sql.remove_filter(chat.id, i)
 
-            msg.edit_text(f"Cleaned {count} filters in {chat.title}")
+            await msg.edit_text(f"Cleaned {count} filters in {chat.title}")
 
         if member.status == "administrator":
             await query.answer("Only owner of the chat can do this.")
@@ -512,7 +512,7 @@ async def rmall_callback(update: Update,
             await query.answer("You need to be admin to do this.")
     elif query.data == "filters_cancel":
         if member.status == "creator" or query.from_user.id in SUDO_USERS:
-            msg.edit_text("Clearing of all filters has been cancelled.")
+            await msg.edit_text("Clearing of all filters has been cancelled.")
             return
         if member.status == "administrator":
             await query.answer("Only owner of the chat can do this.")

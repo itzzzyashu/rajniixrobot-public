@@ -106,7 +106,7 @@ async def approved(update: Update):
     msg = "The following users are approved.\n"
     approved_users = sql.list_approved(message.chat_id)
     for i in approved_users:
-        member = chat.get_member(int(i.user_id))
+        member = await chat.get_member(int(i.user_id))
         msg += f"- `{i.user_id}`: {member.user['first_name']}\n"
     if msg.endswith("approved.\n"):
         await message.reply_text(f"No users are approved in {chat_title}.")
@@ -140,7 +140,7 @@ async def approval(update: Update, context: CallbackContext) -> None:
 async def unapproveall(update: Update):
     chat = update.effective_chat
     user = update.effective_user
-    member = chat.get_member(user.id)
+    member = await chat.get_member(user.id)
     if member.status != "creator" and user.id not in SUDO_USERS:
         await update.effective_message.reply_text(
             "Only the chat owner can unapprove all users at once.")
@@ -166,7 +166,7 @@ async def unapproveall_btn(update: Update):
     query = update.callback_query
     chat = update.effective_chat
     message = update.effective_message
-    member = chat.get_member(query.from_user.id)
+    member = await chat.get_member(query.from_user.id)
     chat_id = update.effective_chat.id
     user_id = update.effective_message.from_user.id
     if query.data == "unapproveall_user":

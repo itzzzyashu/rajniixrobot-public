@@ -3,9 +3,11 @@ import html
 import logging
 import random
 
-from telegram import Update, MessageEntity
-from telegram.ext import filters, CallbackContext
 from telegram.error import BadRequest
+from telegram import Update, MessageEntity
+from telegram.constants import ParseMode
+from telegram.ext import filters, CallbackContext
+
 from RajniiRobot.modules.sql import afk_sql as sql
 from RajniiRobot.modules.users import get_user_id
 from RajniiRobot.modules.helper_funcs.decorators import rajnii_cmd, rajnii_msg
@@ -125,12 +127,19 @@ async def reply_afk(update: Update, context: CallbackContext) -> None:
         fst_name = message.reply_to_message.from_user.first_name
         await check_afk(update, context, user_id, fst_name, userc_id)
 
-
-async def check_afk(update: Update, user_id: int, fst_name: int, userc_id: int):
+async def check_afk(
+    update: Update,
+    context: CallbackContext,
+    user_id: int,
+    fst_name: str,
+    userc_id: int,
+):
     if userc_id == user_id:
         return
     afk_D = sql.check_afk_status(user_id)
-    is_afk = afk_D.is_afk 
+    if not afk_D:
+        return
+    is_afk = afk_D.is_afk
     reason = afk_D.reason
     if is_afk:
         if not reason:
@@ -138,7 +147,7 @@ async def check_afk(update: Update, user_id: int, fst_name: int, userc_id: int):
             await update.effective_message.reply_text(res, parse_mode=None)
         else:
             res = "{} is afk.\nReason: <code>{}</code>".format(
-                html.escape(fst_name), html.escape(reason)
+                html.escape(fst_name or ""), html.escape(reason)
             )
             await update.effective_message.reply_text(res, parse_mode=ParseMode.HTML)
 

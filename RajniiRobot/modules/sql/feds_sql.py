@@ -1,9 +1,11 @@
+import ast
 import threading
-from RajniiRobot import RAJNI_PTB
-from RajniiRobot.modules.sql import BASE, SESSION
-from sqlalchemy import Boolean, Column, Integer, String, UnicodeText
+
+from sqlalchemy import BIGINT, Boolean, Column, Integer, String, UnicodeText
 from telegram.error import BadRequest, TelegramError
-from sqlalchemy import BIGINT
+
+from RajniiRobot import RAJNI_PTB
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 
 
 class Federations(BASE):
@@ -15,8 +17,7 @@ class Federations(BASE):
     fed_log = Column(UnicodeText)
     fed_users = Column(UnicodeText)
 
-    def __init__(self, owner_id, fed_name, fed_id, fed_rules, fed_log,
-                 fed_users):
+    def __init__(self, owner_id, fed_name, fed_id, fed_rules, fed_log, fed_users):
         self.owner_id = owner_id
         self.fed_name = fed_name
         self.fed_id = fed_id
@@ -47,8 +48,7 @@ class BansF(BASE):
     reason = Column(UnicodeText, default="")
     time = Column(Integer, default=0)
 
-    def __init__(self, fed_id, user_id, first_name, last_name, user_name,
-                 reason, time):
+    def __init__(self, fed_id, user_id, first_name, last_name, user_name, reason, time):
         self.fed_id = fed_id
         self.user_id = user_id
         self.first_name = first_name
@@ -67,7 +67,7 @@ class FedsUserSettings(BASE):
         self.user_id = user_id
 
     def __repr__(self):
-        return "<Feds report settings ({})>".format(self.user_id)
+        return f"<Feds report settings ({self.user_id})>"
 
 
 class FedSubs(BASE):
@@ -80,20 +80,14 @@ class FedSubs(BASE):
         self.fed_subs = fed_subs
 
     def __repr__(self):
-        return "<Fed {} subscribes for {}>".format(self.fed_id, self.fed_subs)
+        return f"<Fed {self.fed_id} subscribes for {self.fed_subs}>"
 
 
-# Dropping db
-# Federations.__table__.drop()
-# ChatF.__table__.drop()
-# BansF.__table__.drop()
-# FedSubs.__table__.drop()
-
-Federations.__table__.create(checkfirst=True)
-ChatF.__table__.create(checkfirst=True)
-BansF.__table__.create(checkfirst=True)
-FedsUserSettings.__table__.create(checkfirst=True)
-FedSubs.__table__.create(checkfirst=True)
+Federations.__table__.create(bind=engine, checkfirst=True)
+ChatF.__table__.create(bind=engine, checkfirst=True)
+BansF.__table__.create(bind=engine, checkfirst=True)
+FedsUserSettings.__table__.create(bind=engine, checkfirst=True)
+FedSubs.__table__.create(bind=engine, checkfirst=True)
 
 FEDS_LOCK = threading.RLock()
 CHAT_FEDS_LOCK = threading.RLock()
@@ -115,6 +109,14 @@ FEDS_SUBSCRIBER = {}
 MYFEDS_SUBSCRIBER = {}
 
 
+def _parse_fusers(fusers_raw):
+    outer = ast.literal_eval(fusers_raw) if isinstance(fusers_raw, str) else fusers_raw
+    members_raw = outer.get("members", "[]")
+    members = ast.literal_eval(members_raw) if isinstance(members_raw, str) else list(members_raw)
+    owner = int(outer["owner"])
+    return owner, list(members)
+
+
 def get_fed_info(fed_id):
     get = FEDERATION_BYFEDID.get(str(fed_id))
     if get is None:
@@ -126,58 +128,58 @@ def get_fed_id(chat_id):
     get = FEDERATION_CHATS.get(str(chat_id))
     if get is None:
         return False
-    else:
-        return get['fid']
+    return get["fid"]
 
 
 def get_fed_name(chat_id):
     get = FEDERATION_CHATS.get(str(chat_id))
     if get is None:
         return False
-    else:
-        return get['chat_name']
+    return get["chat_name"]
 
 
 def get_user_fban(fed_id, user_id):
     if not FEDERATION_BANNED_FULL.get(fed_id):
         return False, False, False
-    user_info = FEDERATION_BANNED_FULL[fed_id].get(user_id)
+    user_info = FEDERATION_BANNED_FULL[fed_id].get(str(user_id))
     if not user_info:
         return None, None, None
-    return user_info['first_name'], user_info['reason'], user_info['time']
+    return user_info["first_name"], user_info["reason"], user_info["time"]
 
 
 def get_user_admin_fed_name(user_id):
     user_feds = []
-    for f in FEDERATION_BYFEDID:
-        if int(user_id) in eval(
-                eval(FEDERATION_BYFEDID[f]['fusers'])['members']):
-            user_feds.append(FEDERATION_BYFEDID[f]['fname'])
+    for f, fed_data in FEDERATION_BYFEDID.items():
+        _, members = _parse_fusers(fed_data["fusers"])
+        if int(user_id) in members:
+            user_feds.append(fed_data["fname"])
     return user_feds
 
 
 def get_user_owner_fed_name(user_id):
     user_feds = []
-    for f in FEDERATION_BYFEDID:
-        if int(user_id) == int(eval(FEDERATION_BYFEDID[f]['fusers'])['owner']):
-            user_feds.append(FEDERATION_BYFEDID[f]['fname'])
+    for f, fed_data in FEDERATION_BYFEDID.items():
+        owner, _ = _parse_fusers(fed_data["fusers"])
+        if int(user_id) == owner:
+            user_feds.append(fed_data["fname"])
     return user_feds
 
 
 def get_user_admin_fed_full(user_id):
     user_feds = []
-    for f in FEDERATION_BYFEDID:
-        if int(user_id) in eval(
-                eval(FEDERATION_BYFEDID[f]['fusers'])['members']):
-            user_feds.append({"fed_id": f, "fed": FEDERATION_BYFEDID[f]})
+    for f, fed_data in FEDERATION_BYFEDID.items():
+        _, members = _parse_fusers(fed_data["fusers"])
+        if int(user_id) in members:
+            user_feds.append({"fed_id": f, "fed": fed_data})
     return user_feds
 
 
 def get_user_owner_fed_full(user_id):
     user_feds = []
-    for f in FEDERATION_BYFEDID:
-        if int(user_id) == int(eval(FEDERATION_BYFEDID[f]['fusers'])['owner']):
-            user_feds.append({"fed_id": f, "fed": FEDERATION_BYFEDID[f]})
+    for f, fed_data in FEDERATION_BYFEDID.items():
+        owner, _ = _parse_fusers(fed_data["fusers"])
+        if int(user_id) == owner:
+            user_feds.append({"fed_id": f, "fed": fed_data})
     return user_feds
 
 
@@ -185,119 +187,96 @@ def get_user_fbanlist(user_id):
     banlist = FEDERATION_BANNED_FULL
     user_name = ""
     fedname = []
+    uid_str = str(user_id)
     for x in banlist:
-        if banlist[x].get(user_id):
+        if banlist[x].get(uid_str):
             if user_name == "":
-                user_name = banlist[x][user_id].get('first_name')
-            fedname.append([x, banlist[x][user_id].get('reason')])
+                user_name = banlist[x][uid_str].get("first_name")
+            fedname.append([x, banlist[x][uid_str].get("reason")])
     return user_name, fedname
 
 
 def new_fed(owner_id, fed_name, fed_id):
     with FEDS_LOCK:
-        fed = Federations(str(owner_id), fed_name, str(fed_id),
-                          'Rules is not set in this federation.', None,
-                          str({
-                              'owner': str(owner_id),
-                              'members': '[]'
-                          }))
+        fusers_str = str({"owner": str(owner_id), "members": "[]"})
+        fed = Federations(
+            str(owner_id),
+            fed_name,
+            str(fed_id),
+            "Rules is not set in this federation.",
+            None,
+            fusers_str,
+        )
         SESSION.add(fed)
         SESSION.commit()
-        FEDERATION_BYOWNER[str(owner_id)] = ({
-            'fid':
-            str(fed_id),
-            'fname':
-            fed_name,
-            'frules':
-            'Rules is not set in this federation.',
-            'flog':
-            None,
-            'fusers':
-            str({
-                'owner': str(owner_id),
-                'members': '[]'
-            })
-        })
-        FEDERATION_BYFEDID[str(fed_id)] = ({
-            'owner':
-            str(owner_id),
-            'fname':
-            fed_name,
-            'frules':
-            'Rules is not set in this federation.',
-            'flog':
-            None,
-            'fusers':
-            str({
-                'owner': str(owner_id),
-                'members': '[]'
-            })
-        })
-        FEDERATION_BYNAME[fed_name] = ({
-            'fid':
-            str(fed_id),
-            'owner':
-            str(owner_id),
-            'frules':
-            'Rules is not set in this federation.',
-            'flog':
-            None,
-            'fusers':
-            str({
-                'owner': str(owner_id),
-                'members': '[]'
-            })
-        })
+
+        FEDERATION_BYOWNER[str(owner_id)] = {
+            "fid": str(fed_id),
+            "fname": fed_name,
+            "frules": "Rules is not set in this federation.",
+            "flog": None,
+            "fusers": fusers_str,
+        }
+        FEDERATION_BYFEDID[str(fed_id)] = {
+            "owner": str(owner_id),
+            "fname": fed_name,
+            "frules": "Rules is not set in this federation.",
+            "flog": None,
+            "fusers": fusers_str,
+        }
+        FEDERATION_BYNAME[fed_name] = {
+            "fid": str(fed_id),
+            "owner": str(owner_id),
+            "frules": "Rules is not set in this federation.",
+            "flog": None,
+            "fusers": fusers_str,
+        }
         return fed
 
 
 def del_fed(fed_id):
     with FEDS_LOCK:
-        getcache = FEDERATION_BYFEDID.get(fed_id)
-        if getcache is None:
+        getfed = FEDERATION_BYFEDID.get(str(fed_id))
+        if getfed is None:
             return False
-        # Variables
-        getfed = FEDERATION_BYFEDID.get(fed_id)
-        owner_id = getfed['owner']
-        fed_name = getfed['fname']
-        # Delete from cache
-        FEDERATION_BYOWNER.pop(owner_id)
-        FEDERATION_BYFEDID.pop(fed_id)
-        FEDERATION_BYNAME.pop(fed_name)
-        if FEDERATION_CHATS_BYID.get(fed_id):
-            for x in FEDERATION_CHATS_BYID[fed_id]:
+        fid = str(fed_id)
+        owner_id = getfed["owner"]
+        fed_name = getfed["fname"]
+
+        FEDERATION_BYOWNER.pop(owner_id, None)
+        FEDERATION_BYFEDID.pop(fid, None)
+        FEDERATION_BYNAME.pop(fed_name, None)
+
+        if FEDERATION_CHATS_BYID.get(fid):
+            for x in list(FEDERATION_CHATS_BYID[fid]):
                 delchats = SESSION.query(ChatF).get(str(x))
                 if delchats:
                     SESSION.delete(delchats)
-                    SESSION.commit()
-                FEDERATION_CHATS.pop(x)
-            FEDERATION_CHATS_BYID.pop(fed_id)
-        # Delete fedban users
-        getall = FEDERATION_BANNED_USERID.get(fed_id)
+                FEDERATION_CHATS.pop(str(x), None)
+            SESSION.commit()
+            FEDERATION_CHATS_BYID.pop(fid, None)
+
+        getall = FEDERATION_BANNED_USERID.get(fid)
         if getall:
             for x in getall:
-                banlist = SESSION.query(BansF).get((fed_id, str(x)))
+                banlist = SESSION.query(BansF).get((fid, str(x)))
                 if banlist:
                     SESSION.delete(banlist)
-                    SESSION.commit()
-        if FEDERATION_BANNED_USERID.get(fed_id):
-            FEDERATION_BANNED_USERID.pop(fed_id)
-        if FEDERATION_BANNED_FULL.get(fed_id):
-            FEDERATION_BANNED_FULL.pop(fed_id)
-        # Delete fedsubs
-        getall = MYFEDS_SUBSCRIBER.get(fed_id)
-        if getall:
-            for x in getall:
-                getsubs = SESSION.query(FedSubs).get((fed_id, str(x)))
+            SESSION.commit()
+        FEDERATION_BANNED_USERID.pop(fid, None)
+        FEDERATION_BANNED_FULL.pop(fid, None)
+
+        getsubs_all = MYFEDS_SUBSCRIBER.get(fid)
+        if getsubs_all:
+            for x in getsubs_all:
+                getsubs = SESSION.query(FedSubs).get((fid, str(x)))
                 if getsubs:
                     SESSION.delete(getsubs)
-                    SESSION.commit()
-        if FEDS_SUBSCRIBER.get(fed_id):
-            FEDS_SUBSCRIBER.pop(fed_id)
-        if MYFEDS_SUBSCRIBER.get(fed_id):
-            MYFEDS_SUBSCRIBER.pop(fed_id)
-        # Delete from database
-        curr = SESSION.query(Federations).get(fed_id)
+            SESSION.commit()
+        FEDS_SUBSCRIBER.pop(fid, None)
+        MYFEDS_SUBSCRIBER.pop(fid, None)
+
+        curr = SESSION.query(Federations).get(fid)
         if curr:
             SESSION.delete(curr)
             SESSION.commit()
@@ -306,35 +285,30 @@ def del_fed(fed_id):
 
 def rename_fed(fed_id, owner_id, newname):
     with FEDS_LOCK:
-        fed = SESSION.query(Federations).get(fed_id)
+        fid = str(fed_id)
+        fed = SESSION.query(Federations).get(fid)
         if not fed:
             return False
         fed.fed_name = newname
         SESSION.commit()
 
-        # Update the dicts
-        oldname = FEDERATION_BYFEDID[str(fed_id)]["fname"]
-        tempdata = FEDERATION_BYNAME[oldname]
-        FEDERATION_BYNAME.pop(oldname)
+        oldname = FEDERATION_BYFEDID[fid]["fname"]
+        tempdata = FEDERATION_BYNAME.pop(oldname)
 
         FEDERATION_BYOWNER[str(owner_id)]["fname"] = newname
-        FEDERATION_BYFEDID[str(fed_id)]["fname"] = newname
+        FEDERATION_BYFEDID[fid]["fname"] = newname
         FEDERATION_BYNAME[newname] = tempdata
         return True
 
 
 def chat_join_fed(fed_id, chat_name, chat_id):
     with FEDS_LOCK:
-        r = ChatF(chat_id, chat_name, fed_id)
+        fid = str(fed_id)
+        cid = str(chat_id)
+        r = ChatF(cid, chat_name, fid)
         SESSION.add(r)
-        FEDERATION_CHATS[str(chat_id)] = {
-            'chat_name': chat_name,
-            'fid': fed_id
-        }
-        checkid = FEDERATION_CHATS_BYID.get(fed_id)
-        if checkid is None:
-            FEDERATION_CHATS_BYID[fed_id] = []
-        FEDERATION_CHATS_BYID[fed_id].append(str(chat_id))
+        FEDERATION_CHATS[cid] = {"chat_name": chat_name, "fid": fid}
+        FEDERATION_CHATS_BYID.setdefault(fid, []).append(cid)
         SESSION.commit()
         return r
 
@@ -347,134 +321,99 @@ def search_fed_by_name(fed_name):
 
 
 def search_user_in_fed(fed_id, user_id):
-    getfed = FEDERATION_BYFEDID.get(fed_id)
+    getfed = FEDERATION_BYFEDID.get(str(fed_id))
     if getfed is None:
         return False
-    getfed = eval(getfed['fusers'])['members']
-    if user_id in eval(getfed):
-        return True
-    else:
-        return False
+    _, members = _parse_fusers(getfed["fusers"])
+    return int(user_id) in members
 
 
 def user_demote_fed(fed_id, user_id):
     with FEDS_LOCK:
-        # Variables
-        getfed = FEDERATION_BYFEDID.get(str(fed_id))
-        owner_id = getfed['owner']
-        fed_name = getfed['fname']
-        fed_rules = getfed['frules']
-        fed_log = getfed['flog']
-        # Temp set
         try:
-            members = eval(eval(getfed['fusers'])['members'])
-        except ValueError:
-            return False
-        members.remove(user_id)
-        # Set user
-        FEDERATION_BYOWNER[str(owner_id)]['fusers'] = str({
-            'owner':
-            str(owner_id),
-            'members':
-            str(members)
-        })
-        FEDERATION_BYFEDID[str(fed_id)]['fusers'] = str({
-            'owner': str(owner_id),
-            'members': str(members)
-        })
-        FEDERATION_BYNAME[fed_name]['fusers'] = str({
-            'owner': str(owner_id),
-            'members': str(members)
-        })
-        # Set on database
-        fed = Federations(
-            str(owner_id), fed_name, str(fed_id), fed_rules, fed_log,
-            str({
-                'owner': str(owner_id),
-                'members': str(members)
-            }))
-        SESSION.merge(fed)
-        SESSION.commit()
-        return True
+            fid = str(fed_id)
+            getfed = FEDERATION_BYFEDID.get(fid)
+            if not getfed:
+                return False
+            owner_id = getfed["owner"]
+            fed_name = getfed["fname"]
+            fed_rules = getfed["frules"]
+            fed_log = getfed["flog"]
 
-        curr = SESSION.query(UserF).all()
-        result = False
-        for r in curr:
-            if int(r.user_id) == int(user_id):
-                if r.fed_id == fed_id:
-                    SESSION.delete(r)
-                    SESSION.commit()
-                    result = True
+            _, members = _parse_fusers(getfed["fusers"])
+            if int(user_id) not in members:
+                return False
+            members.remove(int(user_id))
 
-        SESSION.close()
-        return result
+            fusers_str = str({"owner": str(owner_id), "members": str(members)})
+            FEDERATION_BYOWNER[str(owner_id)]["fusers"] = fusers_str
+            FEDERATION_BYFEDID[fid]["fusers"] = fusers_str
+            FEDERATION_BYNAME[fed_name]["fusers"] = fusers_str
+
+            fed = Federations(
+                str(owner_id), fed_name, fid, fed_rules, fed_log, fusers_str
+            )
+            SESSION.merge(fed)
+            SESSION.commit()
+            return True
+        finally:
+            SESSION.close()
 
 
 def user_join_fed(fed_id, user_id):
     with FEDS_LOCK:
-        # Variables
-        getfed = FEDERATION_BYFEDID.get(str(fed_id))
-        owner_id = getfed['owner']
-        fed_name = getfed['fname']
-        fed_rules = getfed['frules']
-        fed_log = getfed['flog']
-        # Temp set
-        members = eval(eval(getfed['fusers'])['members'])
-        members.append(user_id)
-        # Set user
-        FEDERATION_BYOWNER[str(owner_id)]['fusers'] = str({
-            'owner':
-            str(owner_id),
-            'members':
-            str(members)
-        })
-        FEDERATION_BYFEDID[str(fed_id)]['fusers'] = str({
-            'owner': str(owner_id),
-            'members': str(members)
-        })
-        FEDERATION_BYNAME[fed_name]['fusers'] = str({
-            'owner': str(owner_id),
-            'members': str(members)
-        })
-        # Set on database
-        fed = Federations(
-            str(owner_id), fed_name, str(fed_id), fed_rules, fed_log,
-            str({
-                'owner': str(owner_id),
-                'members': str(members)
-            }))
-        SESSION.merge(fed)
-        SESSION.commit()
-        __load_all_feds_chats()
-        return True
+        try:
+            fid = str(fed_id)
+            getfed = FEDERATION_BYFEDID.get(fid)
+            if not getfed:
+                return False
+            owner_id = getfed["owner"]
+            fed_name = getfed["fname"]
+            fed_rules = getfed["frules"]
+            fed_log = getfed["flog"]
+
+            _, members = _parse_fusers(getfed["fusers"])
+            if int(user_id) not in members:
+                members.append(int(user_id))
+
+            fusers_str = str({"owner": str(owner_id), "members": str(members)})
+            FEDERATION_BYOWNER[str(owner_id)]["fusers"] = fusers_str
+            FEDERATION_BYFEDID[fid]["fusers"] = fusers_str
+            FEDERATION_BYNAME[fed_name]["fusers"] = fusers_str
+
+            fed = Federations(
+                str(owner_id), fed_name, fid, fed_rules, fed_log, fusers_str
+            )
+            SESSION.merge(fed)
+            SESSION.commit()
+            __load_all_feds_chats()
+            return True
+        finally:
+            SESSION.close()
 
 
 def chat_leave_fed(chat_id):
     with FEDS_LOCK:
-        # Set variables
-        fed_info = FEDERATION_CHATS.get(str(chat_id))
+        cid = str(chat_id)
+        fed_info = FEDERATION_CHATS.get(cid)
         if fed_info is None:
             return False
-        fed_id = fed_info['fid']
-        # Delete from cache
-        FEDERATION_CHATS.pop(str(chat_id))
-        FEDERATION_CHATS_BYID[str(fed_id)].remove(str(chat_id))
-        # Delete from db
-        curr = SESSION.query(ChatF).all()
-        for U in curr:
-            if int(U.chat_id) == int(chat_id):
-                SESSION.delete(U)
-                SESSION.commit()
+        fed_id = fed_info["fid"]
+        FEDERATION_CHATS.pop(cid, None)
+        if str(fed_id) in FEDERATION_CHATS_BYID and cid in FEDERATION_CHATS_BYID[str(fed_id)]:
+            FEDERATION_CHATS_BYID[str(fed_id)].remove(cid)
+
+        curr = SESSION.query(ChatF).filter(ChatF.chat_id == cid).all()
+        for row in curr:
+            SESSION.delete(row)
+        SESSION.commit()
         return True
 
 
 def all_fed_chats(fed_id):
     with FEDS_LOCK:
-        getfed = FEDERATION_CHATS_BYID.get(fed_id)
-        if getfed is None:
-            return []
-        else:
-            return getfed
+        getfed = FEDERATION_CHATS_BYID.get(str(fed_id))
+        return [] if getfed is None else getfed
 
 
 def all_fed_users(fed_id):
@@ -482,35 +421,40 @@ def all_fed_users(fed_id):
         getfed = FEDERATION_BYFEDID.get(str(fed_id))
         if getfed is None:
             return False
-        fed_owner = eval(eval(getfed['fusers'])['owner'])
-        fed_admins = eval(eval(getfed['fusers'])['members'])
-        fed_admins.append(fed_owner)
-        return fed_admins
+        fed_owner, fed_admins = _parse_fusers(getfed["fusers"])
+        result = list(fed_admins)
+        result.append(fed_owner)
+        return result
 
 
 def all_fed_members(fed_id):
     with FEDS_LOCK:
         getfed = FEDERATION_BYFEDID.get(str(fed_id))
-        fed_admins = eval(eval(getfed['fusers'])['members'])
+        if getfed is None:
+            return []
+        _, fed_admins = _parse_fusers(getfed["fusers"])
         return fed_admins
 
 
 def set_frules(fed_id, rules):
     with FEDS_LOCK:
-        # Variables
-        getfed = FEDERATION_BYFEDID.get(str(fed_id))
-        owner_id = getfed['owner']
-        fed_name = getfed['fname']
-        fed_members = getfed['fusers']
+        fid = str(fed_id)
+        getfed = FEDERATION_BYFEDID.get(fid)
+        if not getfed:
+            return False
+        owner_id = getfed["owner"]
+        fed_name = getfed["fname"]
+        fed_members = getfed["fusers"]
         fed_rules = str(rules)
-        fed_log = getfed['flog']
-        # Set user
-        FEDERATION_BYOWNER[str(owner_id)]['frules'] = fed_rules
-        FEDERATION_BYFEDID[str(fed_id)]['frules'] = fed_rules
-        FEDERATION_BYNAME[fed_name]['frules'] = fed_rules
-        # Set on database
-        fed = Federations(str(owner_id), fed_name, str(fed_id), fed_rules,
-                          fed_log, str(fed_members))
+        fed_log = getfed["flog"]
+
+        FEDERATION_BYOWNER[str(owner_id)]["frules"] = fed_rules
+        FEDERATION_BYFEDID[fid]["frules"] = fed_rules
+        FEDERATION_BYNAME[fed_name]["frules"] = fed_rules
+
+        fed = Federations(
+            str(owner_id), fed_name, fid, fed_rules, fed_log, str(fed_members)
+        )
         SESSION.merge(fed)
         SESSION.commit()
         return True
@@ -518,303 +462,273 @@ def set_frules(fed_id, rules):
 
 def get_frules(fed_id):
     with FEDS_LOCK:
-        rules = FEDERATION_BYFEDID[str(fed_id)]['frules']
-        return rules
+        return FEDERATION_BYFEDID[str(fed_id)]["frules"]
 
 
 def fban_user(fed_id, user_id, first_name, last_name, user_name, reason, time):
     with FEDS_LOCK:
-        r = SESSION.query(BansF).all()
-        for I in r:
-            if I.fed_id == fed_id:
-                if int(I.user_id) == int(user_id):
-                    SESSION.delete(I)
+        fid = str(fed_id)
+        uid_str = str(user_id)
+        existing = (
+            SESSION.query(BansF)
+            .filter(BansF.fed_id == fid, BansF.user_id == uid_str)
+            .all()
+        )
+        for row in existing:
+            SESSION.delete(row)
 
-        r = BansF(str(fed_id), str(user_id), first_name, last_name, user_name,
-                  reason, time)
-
-        SESSION.add(r)
+        entry = BansF(fid, uid_str, first_name, last_name, user_name, reason, time)
+        SESSION.add(entry)
         try:
             SESSION.commit()
-        except:
+        except Exception:
             SESSION.rollback()
             return False
-        finally:
-            SESSION.commit()
         __load_all_feds_banned()
-        return r
+        return entry
 
 
-def multi_fban_user(multi_fed_id, multi_user_id, multi_first_name,
-                    multi_last_name, multi_user_name, multi_reason):
-    if True:  # with FEDS_LOCK:
+def multi_fban_user(
+    multi_fed_id, multi_user_id, multi_first_name, multi_last_name, multi_user_name, multi_reason
+):
+    with FEDS_LOCK:
         counter = 0
-        time = 0
-        for x in enumerate(multi_fed_id):
-            fed_id = multi_fed_id[x]
-            user_id = multi_user_id[x]
-            first_name = multi_first_name[x]
-            last_name = multi_last_name[x]
-            user_name = multi_user_name[x]
-            reason = multi_reason[x]
-            r = SESSION.query(BansF).all()
-            for I in r:
-                if I.fed_id == fed_id:
-                    if int(I.user_id) == int(user_id):
-                        SESSION.delete(I)
+        ban_time = 0
+        for idx in range(len(multi_fed_id)):
+            fid = str(multi_fed_id[idx])
+            uid_str = str(multi_user_id[idx])
+            first_name = multi_first_name[idx]
+            last_name = multi_last_name[idx]
+            user_name = multi_user_name[idx]
+            reason = multi_reason[idx]
 
-            r = BansF(str(fed_id), str(user_id), first_name, last_name,
-                      user_name, reason, time)
+            existing = (
+                SESSION.query(BansF)
+                .filter(BansF.fed_id == fid, BansF.user_id == uid_str)
+                .all()
+            )
+            for row in existing:
+                SESSION.delete(row)
 
-            SESSION.add(r)
+            entry = BansF(fid, uid_str, first_name, last_name, user_name, reason, ban_time)
+            SESSION.add(entry)
             counter += 1
-            if str(str(counter)[-2:]) == "00":
-                print(user_id)
-                print(first_name)
-                print(reason)
-                print(counter)
+
         try:
             SESSION.commit()
-        except:
+        except Exception:
             SESSION.rollback()
             return False
-        finally:
-            SESSION.commit()
         __load_all_feds_banned()
-        print("Done")
         return counter
 
 
 def un_fban_user(fed_id, user_id):
     with FEDS_LOCK:
-        r = SESSION.query(BansF).all()
-        for I in r:
-            if I.fed_id == fed_id:
-                if int(I.user_id) == int(user_id):
-                    SESSION.delete(I)
+        fid = str(fed_id)
+        uid_str = str(user_id)
+        existing = (
+            SESSION.query(BansF)
+            .filter(BansF.fed_id == fid, BansF.user_id == uid_str)
+            .all()
+        )
+        if not existing:
+            return False
+        for row in existing:
+            SESSION.delete(row)
         try:
             SESSION.commit()
-        except:
+        except Exception:
             SESSION.rollback()
             return False
-        finally:
-            SESSION.commit()
         __load_all_feds_banned()
-        return I
+        return True
 
 
 def get_fban_user(fed_id, user_id):
-    list_fbanned = FEDERATION_BANNED_USERID.get(fed_id)
+    fid = str(fed_id)
+    list_fbanned = FEDERATION_BANNED_USERID.get(fid)
     if list_fbanned is None:
-        FEDERATION_BANNED_USERID[fed_id] = []
-    if user_id in FEDERATION_BANNED_USERID[fed_id]:
-        r = SESSION.query(BansF).all()
-        reason = None
-        for I in r:
-            if I.fed_id == fed_id:
-                if int(I.user_id) == int(user_id):
-                    reason = I.reason
-                    time = I.time
-        return True, reason, time
-    else:
-        return False, None, None
+        FEDERATION_BANNED_USERID[fid] = []
+    if int(user_id) in FEDERATION_BANNED_USERID[fid]:
+        row = (
+            SESSION.query(BansF)
+            .filter(BansF.fed_id == fid, BansF.user_id == str(user_id))
+            .first()
+        )
+        if row:
+            return True, row.reason, row.time
+    return False, None, None
 
 
 def get_all_fban_users(fed_id):
-    list_fbanned = FEDERATION_BANNED_USERID.get(fed_id)
-    if list_fbanned is None:
-        FEDERATION_BANNED_USERID[fed_id] = []
-    return FEDERATION_BANNED_USERID[fed_id]
+    fid = str(fed_id)
+    if FEDERATION_BANNED_USERID.get(fid) is None:
+        FEDERATION_BANNED_USERID[fid] = []
+    return FEDERATION_BANNED_USERID[fid]
 
 
 def get_all_fban_users_target(fed_id, user_id):
-    list_fbanned = FEDERATION_BANNED_FULL.get(fed_id)
-    if list_fbanned is None:
-        FEDERATION_BANNED_FULL[fed_id] = []
+    fid = str(fed_id)
+    list_fbanned = FEDERATION_BANNED_FULL.get(fid)
+    if not list_fbanned:
         return False
-    getuser = list_fbanned[str(user_id)]
-    return getuser
+    return list_fbanned.get(str(user_id), False)
 
 
 def get_all_fban_users_global():
-    list_fbanned = FEDERATION_BANNED_USERID
     total = []
-    for x in list(FEDERATION_BANNED_USERID):
-        for y in FEDERATION_BANNED_USERID[x]:
-            total.append(y)
+    for fid in list(FEDERATION_BANNED_USERID):
+        for uid in FEDERATION_BANNED_USERID[fid]:
+            total.append(uid)
     return total
 
 
 def get_all_feds_users_global():
-    list_fed = FEDERATION_BYFEDID
-    total = []
-    for x in list(FEDERATION_BYFEDID):
-        total.append(FEDERATION_BYFEDID[x])
-    return total
+    return [FEDERATION_BYFEDID[x] for x in list(FEDERATION_BYFEDID)]
 
 
 def search_fed_by_id(fed_id):
-    get = FEDERATION_BYFEDID.get(fed_id)
-    if get is None:
-        return False
-    else:
-        return get
-    result = False
-    for Q in curr:
-        if Q.fed_id == fed_id:
-            result = Q.fed_id
-
-    return result
+    get = FEDERATION_BYFEDID.get(str(fed_id))
+    return False if get is None else get
 
 
 def user_feds_report(user_id: int) -> bool:
     user_setting = FEDERATION_NOTIFICATION.get(str(user_id))
     if user_setting is None:
-        user_setting = True
+        return True
     return user_setting
 
 
 def set_feds_setting(user_id: int, setting: bool):
     with FEDS_SETTINGS_LOCK:
-        user_setting = SESSION.query(FedsUserSettings).get(user_id)
+        user_setting = SESSION.query(FedsUserSettings).get(int(user_id))
         if not user_setting:
-            user_setting = FedsUserSettings(user_id)
+            user_setting = FedsUserSettings(int(user_id))
 
-        user_setting.should_report = setting
-        FEDERATION_NOTIFICATION[str(user_id)] = setting
+        user_setting.should_report = bool(setting)
+        FEDERATION_NOTIFICATION[str(user_id)] = bool(setting)
         SESSION.add(user_setting)
         SESSION.commit()
 
 
-def get_fed_log(fed_id):
+async def get_fed_log(fed_id):
     fed_setting = FEDERATION_BYFEDID.get(str(fed_id))
-    if fed_setting is None:
-        fed_setting = False
-        return fed_setting
-    if fed_setting.get('flog') is None:
+    if not fed_setting:
         return False
-    elif fed_setting.get('flog'):
-        try:
-            RAJNI_PTB.bot.get_chat(fed_setting.get('flog'))
-        except BadRequest:
-            set_fed_log(fed_id, None)
-            return False
-        except TelegramError:
-            set_fed_log(fed_id, None)
-            return False
-        return fed_setting.get('flog')
-    else:
+    flog = fed_setting.get("flog")
+    if not flog:
         return False
+    try:
+        await RAJNI_PTB.bot.get_chat(flog)
+    except (BadRequest, TelegramError):
+        set_fed_log(fed_id, None)
+        return False
+    return flog
 
 
 def set_fed_log(fed_id, chat_id):
     with FEDS_LOCK:
-        # Variables
-        getfed = FEDERATION_BYFEDID.get(str(fed_id))
-        owner_id = getfed['owner']
-        fed_name = getfed['fname']
-        fed_members = getfed['fusers']
-        fed_rules = getfed['frules']
-        fed_log = str(chat_id)
-        # Set user
-        FEDERATION_BYOWNER[str(owner_id)]['flog'] = fed_log
-        FEDERATION_BYFEDID[str(fed_id)]['flog'] = fed_log
-        FEDERATION_BYNAME[fed_name]['flog'] = fed_log
-        # Set on database
-        fed = Federations(str(owner_id), fed_name, str(fed_id), fed_rules,
-                          fed_log, str(fed_members))
+        fid = str(fed_id)
+        getfed = FEDERATION_BYFEDID.get(fid)
+        if not getfed:
+            return False
+        owner_id = getfed["owner"]
+        fed_name = getfed["fname"]
+        fed_members = getfed["fusers"]
+        fed_rules = getfed["frules"]
+        fed_log = None if chat_id is None else str(chat_id)
+
+        FEDERATION_BYOWNER[str(owner_id)]["flog"] = fed_log
+        FEDERATION_BYFEDID[fid]["flog"] = fed_log
+        FEDERATION_BYNAME[fed_name]["flog"] = fed_log
+
+        fed = Federations(
+            str(owner_id), fed_name, fid, fed_rules, fed_log, str(fed_members)
+        )
         SESSION.merge(fed)
         SESSION.commit()
-        print(fed_log)
         return True
 
 
 def subs_fed(fed_id, my_fed):
-    check = get_spec_subs(fed_id, my_fed)
-    if check:
+    fid = str(fed_id)
+    target = str(my_fed)
+    if target in FEDS_SUBSCRIBER.get(fid, set()):
         return False
     with FEDS_SUBSCRIBER_LOCK:
-        subsfed = FedSubs(fed_id, my_fed)
-
-        SESSION.merge(subsfed)  # merge to avoid duplicate key issues
+        subsfed = FedSubs(fid, target)
+        SESSION.merge(subsfed)
         SESSION.commit()
-        if FEDS_SUBSCRIBER.get(fed_id, set()) == set():
-            FEDS_SUBSCRIBER[fed_id] = {my_fed}
-        else:
-            FEDS_SUBSCRIBER.get(fed_id, set()).add(my_fed)
+        FEDS_SUBSCRIBER.setdefault(fid, set()).add(target)
+        MYFEDS_SUBSCRIBER.setdefault(target, set()).add(fid)
         return True
 
 
 def unsubs_fed(fed_id, my_fed):
+    fid = str(fed_id)
+    target = str(my_fed)
     with FEDS_SUBSCRIBER_LOCK:
-        getsubs = SESSION.query(FedSubs).get((fed_id, my_fed))
-        if getsubs:
-            if my_fed in FEDS_SUBSCRIBER.get(fed_id, set()):  # sanity check
-                FEDS_SUBSCRIBER.get(fed_id, set()).remove(my_fed)
-
-            SESSION.delete(getsubs)
-            SESSION.commit()
-            return True
-
-        SESSION.close()
-        return False
+        try:
+            getsubs = SESSION.query(FedSubs).get((fid, target))
+            if getsubs:
+                if fid in FEDS_SUBSCRIBER:
+                    FEDS_SUBSCRIBER[fid].discard(target)
+                if target in MYFEDS_SUBSCRIBER:
+                    MYFEDS_SUBSCRIBER[target].discard(fid)
+                SESSION.delete(getsubs)
+                SESSION.commit()
+                return True
+            return False
+        finally:
+            SESSION.close()
 
 
 def get_all_subs(fed_id):
-    return FEDS_SUBSCRIBER.get(fed_id, set())
+    return FEDS_SUBSCRIBER.get(str(fed_id), set())
 
 
 def get_spec_subs(fed_id, fed_target):
-    if FEDS_SUBSCRIBER.get(fed_id, set()) == set():
+    subs = FEDS_SUBSCRIBER.get(str(fed_id), set())
+    if not subs:
         return {}
-    else:
-        return FEDS_SUBSCRIBER.get(fed_id, fed_target)
+    return str(fed_target) in subs
 
 
 def get_mysubs(my_fed):
-    return list(MYFEDS_SUBSCRIBER.get(my_fed))
+    return list(MYFEDS_SUBSCRIBER.get(str(my_fed), set()))
 
 
 def get_subscriber(fed_id):
-    return FEDS_SUBSCRIBER.get(fed_id, set())
+    return FEDS_SUBSCRIBER.get(str(fed_id), set())
 
 
 def __load_all_feds():
     try:
         feds = SESSION.query(Federations).all()
-        for x in feds:  # remove tuple by ( ,)
-            # Fed by Owner
-            check = FEDERATION_BYOWNER.get(x.owner_id)
-            if check is None:
-                FEDERATION_BYOWNER[x.owner_id] = []
-            FEDERATION_BYOWNER[str(x.owner_id)] = {
-                'fid': str(x.fed_id),
-                'fname': x.fed_name,
-                'frules': x.fed_rules,
-                'flog': x.fed_log,
-                'fusers': str(x.fed_users)
+        for x in feds:
+            fid = str(x.fed_id)
+            owner = str(x.owner_id)
+            FEDERATION_BYOWNER[owner] = {
+                "fid": fid,
+                "fname": x.fed_name,
+                "frules": x.fed_rules,
+                "flog": x.fed_log,
+                "fusers": str(x.fed_users),
             }
-            # Fed By FedId
-            check = FEDERATION_BYFEDID.get(x.fed_id)
-            if check is None:
-                FEDERATION_BYFEDID[x.fed_id] = []
-            FEDERATION_BYFEDID[str(x.fed_id)] = {
-                'owner': str(x.owner_id),
-                'fname': x.fed_name,
-                'frules': x.fed_rules,
-                'flog': x.fed_log,
-                'fusers': str(x.fed_users)
+            FEDERATION_BYFEDID[fid] = {
+                "owner": owner,
+                "fname": x.fed_name,
+                "frules": x.fed_rules,
+                "flog": x.fed_log,
+                "fusers": str(x.fed_users),
             }
-            # Fed By Name
-            check = FEDERATION_BYNAME.get(x.fed_name)
-            if check is None:
-                FEDERATION_BYNAME[x.fed_name] = []
             FEDERATION_BYNAME[x.fed_name] = {
-                'fid': str(x.fed_id),
-                'owner': str(x.owner_id),
-                'frules': x.fed_rules,
-                'flog': x.fed_log,
-                'fusers': str(x.fed_users)
+                "fid": fid,
+                "owner": owner,
+                "frules": x.fed_rules,
+                "flog": x.fed_log,
+                "fusers": str(x.fed_users),
             }
     finally:
         SESSION.close()
@@ -827,19 +741,13 @@ def __load_all_feds_chats():
         FEDERATION_CHATS = {}
         FEDERATION_CHATS_BYID = {}
         for x in qall:
-            # Federation Chats
-            check = FEDERATION_CHATS.get(x.chat_id)
-            if check is None:
-                FEDERATION_CHATS[x.chat_id] = {}
-            FEDERATION_CHATS[x.chat_id] = {
-                'chat_name': x.chat_name,
-                'fid': x.fed_id
+            cid = str(x.chat_id)
+            fid = str(x.fed_id)
+            FEDERATION_CHATS[cid] = {
+                "chat_name": x.chat_name,
+                "fid": fid,
             }
-            # Federation Chats By ID
-            check = FEDERATION_CHATS_BYID.get(x.fed_id)
-            if check is None:
-                FEDERATION_CHATS_BYID[x.fed_id] = []
-            FEDERATION_CHATS_BYID[x.fed_id].append(x.chat_id)
+            FEDERATION_CHATS_BYID.setdefault(fid, []).append(cid)
     finally:
         SESSION.close()
 
@@ -851,20 +759,20 @@ def __load_all_feds_banned():
         FEDERATION_BANNED_FULL = {}
         qall = SESSION.query(BansF).all()
         for x in qall:
-            check = FEDERATION_BANNED_USERID.get(x.fed_id)
-            if check is None:
-                FEDERATION_BANNED_USERID[x.fed_id] = []
-            if int(x.user_id) not in FEDERATION_BANNED_USERID[x.fed_id]:
-                FEDERATION_BANNED_USERID[x.fed_id].append(int(x.user_id))
-            check = FEDERATION_BANNED_FULL.get(x.fed_id)
-            if check is None:
-                FEDERATION_BANNED_FULL[x.fed_id] = {}
-            FEDERATION_BANNED_FULL[x.fed_id][x.user_id] = {
-                'first_name': x.first_name,
-                'last_name': x.last_name,
-                'user_name': x.user_name,
-                'reason': x.reason,
-                'time': x.time
+            fid = str(x.fed_id)
+            uid_str = str(x.user_id)
+            uid_int = int(x.user_id)
+
+            user_ids = FEDERATION_BANNED_USERID.setdefault(fid, [])
+            if uid_int not in user_ids:
+                user_ids.append(uid_int)
+
+            FEDERATION_BANNED_FULL.setdefault(fid, {})[uid_str] = {
+                "first_name": x.first_name,
+                "last_name": x.last_name,
+                "user_name": x.user_name,
+                "reason": x.reason,
+                "time": x.time,
             }
     finally:
         SESSION.close()
@@ -874,34 +782,24 @@ def __load_all_feds_settings():
     try:
         getuser = SESSION.query(FedsUserSettings).all()
         for x in getuser:
-            FEDERATION_NOTIFICATION[str(x.user_id)] = x.should_report
+            FEDERATION_NOTIFICATION[str(x.user_id)] = bool(x.should_report)
     finally:
         SESSION.close()
 
 
 def __load_feds_subscriber():
-    global FEDS_SUBSCRIBER
-    global MYFEDS_SUBSCRIBER
+    global FEDS_SUBSCRIBER, MYFEDS_SUBSCRIBER
     try:
-        feds = SESSION.query(FedSubs.fed_id).distinct().all()
-        for (fed_id, ) in feds:  # remove tuple by ( ,)
-            FEDS_SUBSCRIBER[fed_id] = []
-            MYFEDS_SUBSCRIBER[fed_id] = []
-
+        subs_map = {}
+        mysubs_map = {}
         all_fedsubs = SESSION.query(FedSubs).all()
         for x in all_fedsubs:
-            FEDS_SUBSCRIBER[x.fed_id] += [x.fed_subs]
-            try:
-                MYFEDS_SUBSCRIBER[x.fed_subs] += [x.fed_id]
-            except KeyError:
-                getsubs = SESSION.query(FedSubs).get((x.fed_id, x.fed_subs))
-                if getsubs:
-                    SESSION.delete(getsubs)
-                    SESSION.commit()
-
-        FEDS_SUBSCRIBER = {x: set(y) for x, y in FEDS_SUBSCRIBER.items()}
-        MYFEDS_SUBSCRIBER = {x: set(y) for x, y in MYFEDS_SUBSCRIBER.items()}
-
+            fid = str(x.fed_id)
+            target = str(x.fed_subs)
+            subs_map.setdefault(fid, set()).add(target)
+            mysubs_map.setdefault(target, set()).add(fid)
+        FEDS_SUBSCRIBER = subs_map
+        MYFEDS_SUBSCRIBER = mysubs_map
     finally:
         SESSION.close()
 

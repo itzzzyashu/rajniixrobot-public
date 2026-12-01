@@ -5,8 +5,7 @@ from RajniiRobot import telethn
 from RajniiRobot.utils.pluginhelpers import admins_only, get_text
 
 
-@telethn.on(events.NewMessage(pattern=r"^/captedit(?:\s|$)", incoming=True))
-@telethn.on(events.MessageEdited(pattern=r"^/captedit(?:\s|$))"))
+@telethn.on(events.MessageEdited(pattern=r"^/captedit(?:\s|$)"))
 @admins_only
 async def loltime(event):
     if event.is_private:

@@ -2,7 +2,7 @@
 import threading
 from sqlalchemy import BIGINT
 from RajniiRobot.modules.helper_funcs.msg_types import Types
-from RajniiRobot.modules.sql import BASE, SESSION
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 from sqlalchemy import (Boolean, Column, Integer, String, UnicodeText, distinct, func)
 
 
@@ -44,8 +44,8 @@ class Buttons(BASE):
         self.same_line = same_line
 
 
-Notes.__table__.create(checkfirst=True)
-Buttons.__table__.create(checkfirst=True)
+Notes.__table__.create(bind=engine, checkfirst=True)
+Buttons.__table__.create(bind=engine, checkfirst=True)
 
 NOTES_INSERTION_LOCK = threading.RLock()
 BUTTONS_INSERTION_LOCK = threading.RLock()
@@ -82,16 +82,16 @@ def add_note_to_db(chat_id,
         add_note_button_to_db(chat_id, note_name, b_name, url, same_line)
 
 
-def get_note(chat_id, note_name):
+async def get_note(chat_id, note_name):
     try:
         return SESSION.query(Notes).filter(
             func.lower(Notes.name) == note_name,
             Notes.chat_id == str(chat_id)).first()
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
-def rm_note(chat_id, note_name):
+async def rm_note(chat_id, note_name):
     with NOTES_INSERTION_LOCK:
         note = SESSION.query(Notes).filter(
             func.lower(Notes.name) == note_name,
@@ -109,16 +109,16 @@ def rm_note(chat_id, note_name):
             return True
 
         else:
-            SESSION.close()
+            await SESSION.close()
             return False
 
 
-def get_all_chat_notes(chat_id):
+async def get_all_chat_notes(chat_id):
     try:
         return SESSION.query(Notes).filter(
             Notes.chat_id == str(chat_id)).order_by(Notes.name.asc()).all()
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
 def add_note_button_to_db(chat_id, note_name, b_name, url, same_line):
@@ -128,27 +128,27 @@ def add_note_button_to_db(chat_id, note_name, b_name, url, same_line):
         SESSION.commit()
 
 
-def get_buttons(chat_id, note_name):
+async def get_buttons(chat_id, note_name):
     try:
         return SESSION.query(Buttons).filter(
             Buttons.chat_id == str(chat_id),
             Buttons.note_name == note_name).order_by(Buttons.id).all()
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
-def num_notes():
+async def num_notes():
     try:
         return SESSION.query(Notes).count()
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
-def num_chats():
+async def num_chats():
     try:
         return SESSION.query(func.count(distinct(Notes.chat_id))).scalar()
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
 def migrate_chat(old_chat_id, new_chat_id):

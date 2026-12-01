@@ -1,8 +1,8 @@
 import threading
 
-from RajniiRobot.modules.sql import BASE, SESSION
 from sqlalchemy import Column, String, distinct, func
-from sqlalchemy import BIGINT
+
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 
 
 class GroupLogs(BASE):
@@ -15,7 +15,7 @@ class GroupLogs(BASE):
         self.log_channel = str(log_channel)
 
 
-GroupLogs.__table__.create(checkfirst=True)
+GroupLogs.__table__.create(bind=engine, checkfirst=True)
 
 LOGS_INSERTION_LOCK = threading.RLock()
 
@@ -24,15 +24,20 @@ CHANNELS = {}
 
 def set_chat_log_channel(chat_id, log_channel):
     with LOGS_INSERTION_LOCK:
-        res = SESSION.query(GroupLogs).get(str(chat_id))
-        if res:
-            res.log_channel = log_channel
-        else:
-            res = GroupLogs(chat_id, log_channel)
-            SESSION.add(res)
+        chat_key = str(chat_id)
+        log_key = str(log_channel)
+        try:
+            res = SESSION.query(GroupLogs).get(chat_key)
+            if res:
+                res.log_channel = log_key
+            else:
+                res = GroupLogs(chat_key, log_key)
+                SESSION.add(res)
 
-        CHANNELS[str(chat_id)] = log_channel
-        SESSION.commit()
+            CHANNELS[chat_key] = log_key
+            SESSION.commit()
+        finally:
+            SESSION.close()
 
 
 def get_chat_log_channel(chat_id):
@@ -41,15 +46,18 @@ def get_chat_log_channel(chat_id):
 
 def stop_chat_logging(chat_id):
     with LOGS_INSERTION_LOCK:
-        res = SESSION.query(GroupLogs).get(str(chat_id))
-        if res:
-            if str(chat_id) in CHANNELS:
-                del CHANNELS[str(chat_id)]
-
-            log_channel = res.log_channel
-            SESSION.delete(res)
-            SESSION.commit()
-            return log_channel
+        chat_key = str(chat_id)
+        try:
+            res = SESSION.query(GroupLogs).get(chat_key)
+            if res:
+                CHANNELS.pop(chat_key, None)
+                log_channel = res.log_channel
+                SESSION.delete(res)
+                SESSION.commit()
+                return log_channel
+            return None
+        finally:
+            SESSION.close()
 
 
 def num_logchannels():
@@ -61,23 +69,29 @@ def num_logchannels():
 
 def migrate_chat(old_chat_id, new_chat_id):
     with LOGS_INSERTION_LOCK:
-        chat = SESSION.query(GroupLogs).get(str(old_chat_id))
-        if chat:
-            chat.chat_id = str(new_chat_id)
-            SESSION.add(chat)
-            if str(old_chat_id) in CHANNELS:
-                CHANNELS[str(new_chat_id)] = CHANNELS.get(str(old_chat_id))
+        old_key = str(old_chat_id)
+        new_key = str(new_chat_id)
+        try:
+            chat = SESSION.query(GroupLogs).get(old_key)
+            if chat:
+                chat.chat_id = new_key
+                SESSION.add(chat)
+                if old_key in CHANNELS:
+                    CHANNELS[new_key] = CHANNELS.pop(old_key)
 
-        SESSION.commit()
+            SESSION.commit()
+        finally:
+            SESSION.close()
 
 
 def __load_log_channels():
     global CHANNELS
     try:
         all_chats = SESSION.query(GroupLogs).all()
-        CHANNELS = {chat.chat_id: chat.log_channel for chat in all_chats}
+        CHANNELS = {
+            str(chat.chat_id): str(chat.log_channel) for chat in all_chats
+        }
     finally:
         SESSION.close()
-
 
 __load_log_channels()

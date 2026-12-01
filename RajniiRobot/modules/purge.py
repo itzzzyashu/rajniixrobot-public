@@ -137,7 +137,7 @@ async def purgefrom(update: Update,
                 return
 
             sql.purgefrom(msg.chat_id, message_from)
-            msg.reply_to_message.reply_text(
+            await msg.reply_to_message.reply_text(
                 "Message marked for deletion. Reply to another message with purgeto to delete all messages in between."
             )
 

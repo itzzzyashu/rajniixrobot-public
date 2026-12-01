@@ -32,7 +32,7 @@ async def set_antilinkedchannel(update: Update, context: CallbackContext) -> Non
             await update.effective_message.reply_text(
                 f"Unrecognized arguments {s}")
         return
-    message.reply_html(f"Linked channel deletion is currently {sql.status(chat.id)} in {html.escape(chat.title)}")
+    await message.reply_html(f"Linked channel deletion is currently {sql.status(chat.id)} in {html.escape(chat.title)}")
 
 
 async def eliminate_linked_channel_msg(update: Update):
@@ -68,16 +68,16 @@ async def set_antipinchannel(update: Update, context: CallbackContext) -> None:
         else:
             await update.effective_message.reply_text(f"Unrecognized arguments {s}")
         return
-    message.reply_html(f"Linked channel message unpin is currently {sql.status_pin(chat.id)} in {html.escape(chat.title)}")
+    await message.reply_html(f"Linked channel message unpin is currently {sql.status_pin(chat.id)} in {html.escape(chat.title)}")
 
 
-def eliminate_linked_channel_msg(update: Update):
+async def eliminate_linked_channel_msg(update: Update):
     message = update.effective_message
     chat = update.effective_chat
     if not sql.status_pin(chat.id):
         return
     try:
-        message.unpin()
+        await message.unpin()
     except TelegramError:
         return
 

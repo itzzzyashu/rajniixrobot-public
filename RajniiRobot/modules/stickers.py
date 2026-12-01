@@ -89,7 +89,7 @@ async def kang(update: Update, context: CallbackContext) -> None:
 
     while packname_found == 0:
         try:
-            stickerset = context.bot.get_sticker_set(packname)
+            stickerset = await context.bot.get_sticker_set(packname)
             if len(stickerset.stickers) >= max_stickers:
                 packnum += 1
                 packname = ("a" + str(packnum) + "_" + str(user.id) + "_by_" +
@@ -160,7 +160,7 @@ async def kang(update: Update, context: CallbackContext) -> None:
                     im.thumbnail(maxsize)
                 if not msg.reply_to_message.sticker:
                     im.save(kangsticker, "PNG")
-                context.bot.add_sticker_to_set(
+                await context.bot.add_sticker_to_set(
                     user_id=user.id,
                     name=packname,
                     png_sticker=open("kangsticker.png", "rb"),
@@ -184,7 +184,7 @@ async def kang(update: Update, context: CallbackContext) -> None:
 
             except TelegramError as e:
                 if e.message == "Stickerset_invalid":
-                    makepack_internal(
+                    await makepack_internal(
                         update,
                         context,
                         msg,
@@ -197,7 +197,7 @@ async def kang(update: Update, context: CallbackContext) -> None:
 
                 elif e.message == "Sticker_png_dimensions":
                     im.save(kangsticker, "PNG")
-                    context.bot.add_sticker_to_set(
+                    await context.bot.add_sticker_to_set(
                         user_id=user.id,
                         name=packname,
                         png_sticker=open("kangsticker.png", "rb"),
@@ -240,7 +240,7 @@ async def kang(update: Update, context: CallbackContext) -> None:
             max_stickers = 50
             while packname_found == 0:
                 try:
-                    stickerset = context.bot.get_sticker_set(packname)
+                    stickerset = await context.bot.get_sticker_set(packname)
                     if len(stickerset.stickers) >= max_stickers:
                         packnum += 1
                         packname = ("animated" + str(packnum) + "_" +
@@ -252,7 +252,7 @@ async def kang(update: Update, context: CallbackContext) -> None:
                     if e.message == "Stickerset_invalid":
                         packname_found = 1
             try:
-                context.bot.add_sticker_to_set(
+                await context.bot.add_sticker_to_set(
                     user_id=user.id,
                     name=packname,
                     tgs_sticker=open("kangsticker.tgs", "rb"),
@@ -270,7 +270,7 @@ async def kang(update: Update, context: CallbackContext) -> None:
                 )
             except TelegramError as e:
                 if e.message == "Stickerset_invalid":
-                    makepack_internal(
+                    await makepack_internal(
                         update,
                         context,
                         msg,
@@ -302,7 +302,7 @@ async def kang(update: Update, context: CallbackContext) -> None:
             max_stickers = 50
             while packname_found == 0:
                 try:
-                    stickerset = context.bot.get_sticker_set(packname)
+                    stickerset = await context.bot.get_sticker_set(packname)
                     if len(stickerset.stickers) >= max_stickers:
                         packnum += 1
                         packname = ("video" + str(packnum) + "_" +
@@ -314,7 +314,7 @@ async def kang(update: Update, context: CallbackContext) -> None:
                     if e.message == "Stickerset_invalid":
                         packname_found = 1
             try:
-                context.bot.add_sticker_to_set(
+                await context.bot.add_sticker_to_set(
                     user_id=user.id,
                     name=packname,
                     webm_sticker=open("kangsticker.webm", "rb"),
@@ -332,7 +332,7 @@ async def kang(update: Update, context: CallbackContext) -> None:
                 )
             except TelegramError as e:
                 if e.message == "Stickerset_invalid":
-                    makepack_internal(
+                    await makepack_internal(
                         update,
                         context,
                         msg,
@@ -389,7 +389,7 @@ async def kang(update: Update, context: CallbackContext) -> None:
                 im.thumbnail(maxsize)
             im.save(kangsticker, "PNG")
             await msg.reply_photo(photo=open("kangsticker.png", "rb"))
-            context.bot.add_sticker_to_set(
+            await context.bot.add_sticker_to_set(
                 user_id=user.id,
                 name=packname,
                 png_sticker=open("kangsticker.png", "rb"),
@@ -411,7 +411,7 @@ async def kang(update: Update, context: CallbackContext) -> None:
             return
         except TelegramError as e:
             if e.message == "Stickerset_invalid":
-                makepack_internal(
+                await makepack_internal(
                     update,
                     context,
                     msg,
@@ -424,7 +424,7 @@ async def kang(update: Update, context: CallbackContext) -> None:
 
             elif e.message == "Sticker_png_dimensions":
                 im.save(kangsticker, "PNG")
-                context.bot.add_sticker_to_set(
+                await context.bot.add_sticker_to_set(
                     user_id=user.id,
                     name=packname,
                     png_sticker=open("kangsticker.png", "rb"),
@@ -502,7 +502,7 @@ async def makepack_internal(context,
             sticker_pack_name = (
                 f"{name}'s stic-pack (@{context.bot.username})" +
                 extra_version)
-            success = context.bot.create_new_sticker_set(
+            success = await context.bot.create_new_sticker_set(
                 user.id,
                 packname,
                 sticker_pack_name,
@@ -512,7 +512,7 @@ async def makepack_internal(context,
         if tgs_sticker:
             sticker_pack_name = (
                 f"{name}'s ani-pack (@{context.bot.username})" + extra_version)
-            success = context.bot.create_new_sticker_set(
+            success = await context.bot.create_new_sticker_set(
                 user.id,
                 packname,
                 sticker_pack_name,
@@ -522,7 +522,7 @@ async def makepack_internal(context,
         if webm_sticker:
             sticker_pack_name = (
                 f"{name}'s vid-pack (@{context.bot.username})" + extra_version)
-            success = context.bot.create_new_sticker_set(
+            success = await context.bot.create_new_sticker_set(
                 user.id,
                 packname,
                 sticker_pack_name,
@@ -588,7 +588,7 @@ async def getsticker(update: Update,
         file_id = msg.reply_to_message.sticker.file_id
         newFile = await context.bot.get_file(file_id)
         newFile.download("sticker.png")
-        await context.bot.sendDocument(chat_id,
+        await context.bot.send_document(chat_id,
                                        document=open("sticker.png", "rb"))
         await context.bot.sendChatAction(chat_id, "upload_photo")
         await context.bot.send_photo(chat_id, photo=open("sticker.png", "rb"))
@@ -650,9 +650,9 @@ async def getsticker(update: Update,
             file_id = msg.reply_to_message.sticker.file_id
             new_file = await bot.get_file(file_id)
             new_file.download("sticker.png")
-            await bot.sendDocument(chat_id, document=open("sticker.png", "rb"))
+            await bot.send_document(chat_id, document=open("sticker.png", "rb"))
             await bot.sendChatAction(chat_id, "upload_photo")
-            await bot.sendPhoto(chat_id, photo=open("sticker.png", "rb"))
+            await bot.send_photo(chat_id, photo=open("sticker.png", "rb"))
             os.remove("sticker.png")
         elif animated:
             file_id = msg.reply_to_message.sticker.file_id
@@ -660,18 +660,18 @@ async def getsticker(update: Update,
             new_file.download("sticker.tgs")
             new_files = await bot.get_file(file_id)
             new_files.download("sticker.tgs.rename_me")
-            await bot.sendDocument(chat_id,
+            await bot.send_document(chat_id,
                                    document=open("sticker.tgs.rename_me",
                                                  "rb"))
             await bot.sendChatAction(chat_id, "upload_photo")
-            await bot.sendDocument(chat_id, document=open("sticker.tgs", "rb"))
+            await bot.send_document(chat_id, document=open("sticker.tgs", "rb"))
             os.remove("sticker.tgs")
             os.remove("sticker.tgs.rename_me")
         else:
             file_id = msg.reply_to_message.sticker.file_id
             new_file = await bot.get_file(file_id)
             new_file.download("sticker.webm")
-            await bot.sendDocument(chat_id,
+            await bot.send_document(chat_id,
                                    document=open("sticker.webm", "rb"))
             await bot.sendChatAction(chat_id, "upload_video")
             await bot.sendVideo(chat_id, video=open("sticker.webm", "rb"))
@@ -687,7 +687,7 @@ async def delsticker(update: Update,
     msg = update.effective_message
     if msg.reply_to_message and msg.reply_to_message.sticker:
         file_id = msg.reply_to_message.sticker.file_id
-        context.bot.delete_sticker_from_set(file_id)
+        await context.bot.delete_sticker_from_set(file_id)
         await msg.reply_text("Deleted!")
     else:
         await update.effective_message.reply_text(

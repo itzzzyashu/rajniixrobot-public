@@ -179,7 +179,7 @@ async def clearallremindersbtn(update: Update,
     query = update.callback_query
     chat = update.effective_chat
     option = query.data.split("_")[1]
-    member = chat.get_member(update.effective_user.id)
+    member = await chat.get_member(update.effective_user.id)
     if update.effective_chat.type != "private" and member.status != "creator" and member.user.id not in SUDO_USERS:
         return await query.answer("Only group owner can do this!")
     if option == "no":

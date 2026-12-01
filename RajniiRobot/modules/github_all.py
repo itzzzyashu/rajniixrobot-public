@@ -101,7 +101,7 @@ async def getRelease(update: Update,
     deletion(
         update, context, await msg.reply_text(text,
                                               parse_mode=ParseMode.MARKDOWN,
-                                              disable_web_page_preview=True))
+                                              link_preview_options=LinkPreviewOptions(is_disabled=True)))
     return
 
 
@@ -119,14 +119,14 @@ async def hashFetch(
             update, context, await msg.reply_text(
                 "There was a problem parsing your request. Likely this is not a saved repo shortcut",
                 parse_mode=ParseMode.MARKDOWN,
-                disable_web_page_preview=True,
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
             ))
         return
     text = getData(url, index)
     deletion(
         update, context, await msg.reply_text(text,
                                               parse_mode=ParseMode.MARKDOWN,
-                                              disable_web_page_preview=True))
+                                              link_preview_options=LinkPreviewOptions(is_disabled=True)))
     return
 
 
@@ -142,14 +142,14 @@ async def cmdFetch(update: Update, context: CallbackContext) -> None:
             update, context, await msg.reply_text(
                 "There was a problem parsing your request. Likely this is not a saved repo shortcut",
                 parse_mode=ParseMode.MARKDOWN,
-                disable_web_page_preview=True,
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
             ))
         return
     text = getData(url, index)
     deletion(
         update, context, await msg.reply_text(text,
                                               parse_mode=ParseMode.MARKDOWN,
-                                              disable_web_page_preview=True))
+                                              link_preview_options=LinkPreviewOptions(is_disabled=True)))
     return
 
 

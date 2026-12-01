@@ -17,7 +17,7 @@ from RajniiRobot.__main__ import GDPR
 
 from bs4 import BeautifulSoup
 from datetime import datetime
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, __version__ as ptbver
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, __version__ as ptbver, ReplyParameters
 from telegram.constants import ParseMode, ChatAction
 from telegram.error import BadRequest
 from telegram.ext import filters as PTB_RajniiRobot_Filters, CommandHandler, CallbackQueryHandler, CallbackContext
@@ -127,15 +127,15 @@ async def echo(update: Update):
     args = message.text.split(" " or None, 1)
 
     if update.effective_message.reply_to_message:
-        message.reply_to_message.reply_text(args[1],
+        await message.reply_to_message.reply_text(args[1],
                                             parse_mode=ParseMode.MARKDOWN,
-                                            disable_web_page_preview=True)
+                                            link_preview_options=LinkPreviewOptions(is_disabled=True))
     else:
         await message.reply_text(
             args[1],
-            quote=False,
+            reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=True),
             parse_mode=ParseMode.MARKDOWN,
-            disable_web_page_preview=True,
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
         )
     with contextlib.suppress(BadRequest):
         await message.delete()
@@ -215,7 +215,7 @@ async def markdown_help(update: Update,
             ], ),
         )
         return
-    markdown_help_sender(update)
+    await markdown_help_sender(update)
 
 
 async def mkdown_btn(update: Update,
@@ -252,7 +252,7 @@ async def mkdown_btn(update: Update,
         )
 
     else:
-        markdown_help_sender(update)
+        await markdown_help_sender(update)
 
     await bot.answer_callback_query(query.id)
 
@@ -269,7 +269,7 @@ async def src(update: Update) -> None:
                     ),
                 ],
             ],
-            disable_web_page_preview=True,
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
         ),
     )
 
@@ -316,7 +316,7 @@ async def rmemes(update: Update, context: CallbackContext) -> None:
             photo=memeu,
             caption=caps,
             reply_markup=InlineKeyboardMarkup(keyb),
-            timeout=60,
+            read_timeout=60,
             parse_mode=ParseMode.HTML,
         )
 
@@ -430,7 +430,7 @@ async def status(update: Update):
     await message.reply_text(
         text=msg,
         parse_mode=ParseMode.MARKDOWN,
-        disable_web_page_preview=True,
+        link_preview_options=LinkPreviewOptions(is_disabled=True),
     )
 
 

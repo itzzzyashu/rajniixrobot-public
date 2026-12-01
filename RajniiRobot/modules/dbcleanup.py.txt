@@ -9,8 +9,7 @@ from telegram.error import BadRequest, Forbidden
 from telegram.ext import (
     CallbackContext,
     CallbackQueryHandler,
-    CommandHandler,
-
+    CommandHandler
 )
 from telegram import Bot
 
@@ -37,7 +36,7 @@ def get_muted_chats(bot: Bot, update: Update, leave: bool = False):
             progress += 5
 
         cid = chat.chat_id
-       await sleep(0.1)
+        await sleep(0.1)
 
         try:
             await bot..sendChatAction(cid, "TYPING", timeout=120)

@@ -2,7 +2,7 @@ import regex
 
 def regex_searcher(regex_string, string):
     try:
-        search = regex.search(regex_string, string, timeout=6)
+        search = regex.search(regex_string, string, read_timeout=6)
     except Exception:
         return False
     return search

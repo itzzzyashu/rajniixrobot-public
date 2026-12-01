@@ -4,7 +4,7 @@ import contextlib
 import sys
 
 from typing import Optional
-from telegram import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, User, Bot, Chat, ChatPermissions, Update
+from telegram import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, User, Bot, Chat, ChatPermissions, Update, ReplyParameters
 from telegram.constants import ParseMode
 from telegram.error import BadRequest
 from telegram.ext import CallbackContext, CommandHandler, CallbackQueryHandler
@@ -147,7 +147,7 @@ async def button(update: Update, context: CallbackContext) -> str:
     query: Optional[CallbackQuery] = update.callback_query
     user: Optional[User] = update.effective_user
     chat = update.effective_chat
-    admeme = chat.get_member(user.id)
+    admeme = await chat.get_member(user.id)
     match = re.match(r"cb_unmute\((.+?)\)", query.data)
     if match and admeme.status == "administrator":
 
@@ -157,7 +157,7 @@ async def button(update: Update, context: CallbackContext) -> str:
         user_member = await chat.get_member(user_id)
 
         if user_member.status in ["kicked", "left"]:
-            user_member.reply_text(
+            await user_member.reply_text(
                 "This user isn't even in the chat, unmuting them won't make them talk more than they "
                 "already do!")
 
@@ -213,7 +213,7 @@ async def unmute(update: Update, context: CallbackContext) -> str:
         )
         return ""
 
-    member = chat.get_member(user.id)
+    member = await chat.get_member(user.id)
 
     if member.status in ["kicked", "left"]:
         await message.reply_text(
@@ -245,7 +245,7 @@ async def unmute(update: Update, context: CallbackContext) -> str:
             user.first_name, message.chat.title)
         if reason:
             unmutemsg += "\n<b>Reason</b>: <code>{}</code>".format(reason)
-        await bot.sendMessage(
+        await bot.send_message(
             chat.id,
             unmutemsg,
             parse_mode=ParseMode.HTML,
@@ -314,7 +314,7 @@ async def temp_mute(update: Update, context: CallbackContext) -> str:
                 f"Yep! Temporary Muted {mention_html(member.user.id, member.user.first_name)} from talking for <code>{time_val}</code> in {chat.title}\n"
                 f"by {mention_html(user.id, html.escape(user.first_name))}", )
 
-            await bot.sendMessage(
+            await bot.send_message(
                 chat.id,
                 f"Muted <b>{html.escape(member.user.first_name)}</b> for {time_val}!\n<b>Reason</b>: <code>{reason}</code>",
                 parse_mode=ParseMode.HTML,
@@ -325,7 +325,7 @@ async def temp_mute(update: Update, context: CallbackContext) -> str:
     except BadRequest as excp:
         if excp.message == "Reply message not found":
             # Do not reply
-            await message.reply_text(f"Muted for {time_val}!", quote=False)
+            await message.reply_text(f"Muted for {time_val}!", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=True))
             return log
         LOGGER.warning(update)
         LOGGER.exception(
@@ -354,7 +354,7 @@ async def temp_nomedia(update: Update,
 
     conn = await connected(bot, chat, chat, user.id)
     if conn is not False:
-        chatD = await RAJNI_PTB.bot.getChat(conn)
+        chatD = await RAJNI_PTB.bot.get_chat(conn)
     elif chat.type == "private":
         sys.exit(1)
     else:
@@ -424,7 +424,7 @@ async def temp_nomedia(update: Update,
             await message.reply_text(
                 chat.id,
                 f"Restricted for {time_val} in {chatD.title}!",
-                quote=False)
+                reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=True))
             return log
         LOGGER.warning(update)
         LOGGER.exception("ERROR muting user %s in chat %s (%s) due to %s",
@@ -448,7 +448,7 @@ async def media(update: Update, context: CallbackContext) -> str:
 
     conn = await connected(bot, chat, chat, user.id)
     if conn is not False:
-        chatD = await RAJNI_PTB.bot.getChat(conn)
+        chatD = await RAJNI_PTB.bot.get_chat(conn)
     elif chat.type == "private":
         sys.exit(1)
     else:
@@ -462,7 +462,7 @@ async def media(update: Update, context: CallbackContext) -> str:
         )
         return ""
 
-    member = chatD.get_member((user_id))
+    member = await chatD.get_member((user_id))
 
     if member.status in ['kicked', 'left']:
         await message.reply_text(
@@ -501,7 +501,7 @@ async def nomedia(update: Update, context: CallbackContext) -> str:
 
     conn = await connected(bot, chat, chat, user.id)
     if conn is not False:
-        chatD = await RAJNI_PTB.bot.getChat(conn)
+        chatD = await RAJNI_PTB.bot.get_chat(conn)
     elif chat.type == "private":
         sys.exit(1)
     else:
@@ -519,7 +519,7 @@ async def nomedia(update: Update, context: CallbackContext) -> str:
         await message.reply_text(chat.id, "I'm not restricting myself!")
         return ""
 
-    if member := chatD.get_member((user_id)):
+    if member := await chatD.get_member((user_id)):
         if await is_user_admin(update, user_id, member=member):
             await message.reply_text(chat.id,
                                      "Afraid I can't restrict admins!")

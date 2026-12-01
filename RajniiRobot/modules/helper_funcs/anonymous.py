@@ -24,8 +24,8 @@ anon_callbacks = {}
 anon_callback_messages = {}
 
 
-def user_admin(permission: AdminPerms):
-    def wrapper(func):
+async def user_admin(permission: AdminPerms):
+    async def wrapper(func):
         @functools.wraps(func)
         async def awrapper(update: Update, context: CallbackContext, *args, **kwargs):
             nonlocal permission
@@ -61,7 +61,7 @@ async def anon_callback_handler1(upd: Update):
     chat_id = int(callback.data.split("/")[1])
     message_id = int(callback.data.split("/")[2])
     try:
-        mem = upd.effective_chat.get_member(user_id=callback.from_user.id)
+        mem = await upd.effective_chat.get_member(user_id=callback.from_user.id)
     except BaseException as e:
         callback.answer(f"Error: {e}", show_alert=True)
         return

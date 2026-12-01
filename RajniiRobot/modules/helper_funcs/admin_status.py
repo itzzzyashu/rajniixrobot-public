@@ -21,19 +21,19 @@ from .admin_status_helpers import (
 anon_callbacks = {}
 anon_callback_messages = {}
 
-def bot_is_admin(chat: Chat, bot_id: int, bot_member: ChatMember = None) -> bool:
+async def bot_is_admin(chat: Chat, bot_id: int, bot_member: ChatMember = None) -> bool:
     if chat.type == "private" or chat.all_members_are_administrators:
         return True
     if not bot_member:
-        bot_member = chat.get_member(bot_id)
+        bot_member = await chat.get_member(bot_id)
     return bot_member.status in ("administrator", "creator")
 
 
 # decorator, can be used as
 # @bot_perm_check() with no perm to check for admin-ship only
 # or as @bot_perm_check(AdminPerms.value) to check for a specific permission
-def bot_admin_check(permission: AdminPerms = None):
-	def wrapper(func):
+async def bot_admin_check(permission: AdminPerms = None):
+	async def wrapper(func):
 		@wraps(func)
 		async def wrapped(update: Update, context: Ctx, *args, **kwargs):
 			nonlocal permission
@@ -44,7 +44,7 @@ def bot_admin_check(permission: AdminPerms = None):
 			try:  # try to get from cache
 				bot_member = B_CACHE[chat.id]
 			except (KeyError, IndexError):  # if not in cache, get from API and save to cache
-				bot_member = RAJNI_PTB.bot.getChatMember(chat.id, bot_id)
+				bot_member = await RAJNI_PTB.bot.get_chat_member(chat.id, bot_id)
 				B_CACHE[chat.id] = bot_member
 			if permission:  # if a perm is required, check for it
 				if getattr(bot_member, permission.value):
@@ -99,13 +99,13 @@ async def get_mem_from_cache(user_id: int, chat_id: int) -> ChatMember:
 			for i in A_CACHE[chat_id]:
 				if i.user.id == user_id: return i
 		except (KeyError, IndexError):
-			admins = RAJNI_PTB.bot.getChatAdministrators(chat_id)
+			admins = await RAJNI_PTB.bot.get_chat_administrators(chat_id)
 			A_CACHE[chat_id] = admins
 			for i in admins:
 				if i.user.id == user_id: return i
 
-def user_admin_check(permission: AdminPerms = None):
-    def wrapper(func):
+async def user_admin_check(permission: AdminPerms = None):
+    async def wrapper(func):
         @wraps(func)
         async def awrapper(update: Update, context: Ctx, *args, **kwargs):
             nonlocal permission
@@ -151,7 +151,7 @@ def user_not_admin_check(func):
 	return wrapped
 
 
-def perm_callback_check(upd: Update, _: Ctx):
+async def perm_callback_check(upd: Update, _: Ctx):
     callback = upd.callback_query
     chat_id = int(callback.data.split('/')[1])
     message_id = int(callback.data.split('/')[2])
@@ -166,7 +166,7 @@ def perm_callback_check(upd: Update, _: Ctx):
         cb = a_cb.pop((chat_id, message_id), None)
     except (KeyError, IndexError):
         eam(msg, "This message is no longer valid.")
-        return msg.delete()
+        return await msg.delete()
 	
     # update the `Update` and `CallbackContext` attributes by the correct values, so they can be used properly
     setattr(cb[0][0], "_effective_user", upd.effective_user)

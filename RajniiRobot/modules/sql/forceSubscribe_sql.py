@@ -1,5 +1,5 @@
 from sqlalchemy import Column, String, Numeric, Boolean
-from RajniiRobot.modules.sql import BASE, SESSION
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 from sqlalchemy import BIGINT
 
 
@@ -13,17 +13,17 @@ class forceSubscribe(BASE):
         self.channel = channel
 
 
-forceSubscribe.__table__.create(checkfirst=True)
+forceSubscribe.__table__.create(bind=engine, checkfirst=True)
 
 
-def fs_settings(chat_id):
+async def fs_settings(chat_id):
     try:
         return SESSION.query(forceSubscribe).filter(
             forceSubscribe.chat_id == chat_id).one()
     except:
         return None
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
 def add_channel(chat_id, channel):

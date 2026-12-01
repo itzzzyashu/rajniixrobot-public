@@ -4,7 +4,7 @@ from sqlalchemy import Boolean
 from sqlalchemy.sql.sqltypes import String
 from sqlalchemy import Column
 
-from RajniiRobot.modules.sql import BASE, SESSION
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 
 
 class AntiLinkedChannelSettings(BASE):
@@ -36,10 +36,10 @@ class AntiPinChannelSettings(BASE):
         return "<Antipin setting {} ({})>".format(self.chat_id, self.setting)
 
 
-AntiLinkedChannelSettings.__table__.create(checkfirst=True)
+AntiLinkedChannelSettings.__table__.create(bind=engine, checkfirst=True)
 ANTI_LINKED_CHANNEL_SETTING_LOCK = threading.RLock()
 
-AntiPinChannelSettings.__table__.create(checkfirst=True)
+AntiPinChannelSettings.__table__.create(bind=engine, checkfirst=True)
 ANTI_PIN_CHANNEL_SETTING_LOCK = threading.RLock()
 
 

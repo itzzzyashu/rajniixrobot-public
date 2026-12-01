@@ -32,7 +32,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 import html
 from typing import Optional, Union
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Bot, Chat, ChatMember, Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Bot, Chat, ChatMember, Update, ReplyParameters
 from telegram.error import BadRequest, TelegramError
 from telegram.ext import filters, CallbackContext, CommandHandler, CallbackQueryHandler
 from telegram.helpers import mention_html
@@ -46,25 +46,25 @@ from RajniiRobot.modules.disable import DisableAbleCommandHandler
 from RajniiRobot.modules.log_channel import loggable, gloggable
 
 
-def cannot_ban(banner_id, user_id, message) -> bool:
+async def cannot_ban(banner_id, user_id, message) -> bool:
     if banner_id in DEV_USERS:
         if user_id not in DEV_USERS:
             return False
         else:
-            message.reply_text("Why are you trying to ban another dev?")
+            await message.reply_text("Why are you trying to ban another dev?")
             return True
     else:
         if user_id == OWNER_ID:
-            message.reply_text("I'd never ban my owner.")
+            await message.reply_text("I'd never ban my owner.")
             return True
         elif user_id in DEV_USERS:
-            message.reply_text("This user is one of my Devs, I can't act against our own.")
+            await message.reply_text("This user is one of my Devs, I can't act against our own.")
             return True
         elif user_id in SUDO_USERS:
-            message.reply_text("My sudos are ban immune")
+            await message.reply_text("My sudos are ban immune")
             return True
         elif user_id in WHITELIST_USERS:
-            message.reply_text("Let one of my Devs fight a Whitelist user.")
+            await message.reply_text("Let one of my Devs fight a Whitelist user.")
             return True
         return False
 
@@ -104,7 +104,7 @@ async def ban_user(bot: Bot,
                    where_chat_id,
                    reason=None) -> Union[str, bool]:
     try:
-        await bot.banChatMember(where_chat_id, who.user.id)
+        await bot.ban_chat_member(where_chat_id, who.user.id)
     except BadRequest as excp:
         if excp.message != "Reply message not found":
             LOGGER.warning(
@@ -144,7 +144,7 @@ async def unban_user(bot: Bot,
                      where_chat_id,
                      reason=None) -> Union[str, bool]:
     try:
-        await bot.unbanChatMember(where_chat_id, who.user.id)
+        await bot.unban_chat_member(where_chat_id, who.user.id)
     except BadRequest as excp:
         if excp.message != "Reply message not found":
             LOGGER.warning(
@@ -211,7 +211,7 @@ async def ban(
             await message.reply_text("This is a pretty bad idea, isn't it?")
             return
 
-        if did_ban := ban_chat(bot,
+        if did_ban := await ban_chat(bot,
                                message.reply_to_message.sender_chat,
                                chat.id,
                                reason=" ".join(args) or None):
@@ -250,7 +250,7 @@ async def ban(
             return ""
 
     if chan:
-        if did_ban := ban_chat(bot,
+        if did_ban := await ban_chat(bot,
                                chan,
                                chat.id,
                                reason=" ".join(args) or None):
@@ -275,10 +275,10 @@ async def ban(
 
     elif await is_user_admin(update, user_id,
                              member) and user.id not in DEV_USERS:
-        message.reply_text("This user has immunity and cannot be banned.")
+        await message.reply_text("This user has immunity and cannot be banned.")
         return ''
 
-    elif did_ban := ban_user(bot,
+    elif did_ban := await ban_user(bot,
                              member,
                              chat.id,
                              reason=" ".join(args) or None):
@@ -295,7 +295,7 @@ async def ban(
         if reason:
             reply += f"\n<b>➛ Reason:</b> \n{html.escape(reason)}"
 
-        await bot.sendMessage(
+        await bot.send_message(
             chat.id,
             reply,
             reply_markup=InlineKeyboardMarkup([[
@@ -318,7 +318,7 @@ async def ban(
         await message.delete()
     elif delban and message.reply_to_message:
         await message.reply_to_message.delete()
-    context.bot.send_sticker(chat.id, BAN_STICKER)  # banhammer marie sticker
+    await context.bot.send_sticker(chat.id, BAN_STICKER)  # banhammer marie sticker
 
     return logmsg
 
@@ -351,11 +351,11 @@ async def temp_ban(update: Update, context: CallbackContext) -> str:
         await message.reply_text(ban_myself)
         return log_message
 
-    elif cannot_ban(user.id, user_id, message):
+    elif await cannot_ban(user.id, user_id, message):
         return ''
 
     elif is_user_admin(update, user_id, member) and user.id not in DEV_USERS:
-        message.reply_text("This user has immunity and cannot be banned.")
+        await message.reply_text("This user has immunity and cannot be banned.")
         return ''
         
     if not reason:
@@ -382,7 +382,7 @@ async def temp_ban(update: Update, context: CallbackContext) -> str:
         log += f"\n<b>Reason:</b> {reason}"
 
     try:
-        chat.ban_member(user_id, until_date=bantime)
+        await chat.ban_member(user_id, until_date=bantime)
         await bot.send_sticker(chat.id, BAN_STICKER)  # banhammer marie sticker
 
         reply_msg = (
@@ -394,7 +394,7 @@ async def temp_ban(update: Update, context: CallbackContext) -> str:
         if reason:
             reply_msg += f"\n<b>➛ Reason:</b> {html.escape(reason)}"
 
-        await bot.sendMessage(
+        await bot.send_message(
             chat.id,
             reply_msg,
             reply_markup=InlineKeyboardMarkup([[
@@ -411,10 +411,10 @@ async def temp_ban(update: Update, context: CallbackContext) -> str:
         if excp.message == "Reply message not found":
             # Do not reply
             await message.reply_text(
-                f"Banned! User will be banned for {time_val}.", quote=False)
+                f"Banned! User will be banned for {time_val}.", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=True))
             return log
-        await bot.sendMessage(ERROR_LOGS, str(update))
-        await bot.sendMessage(
+        await bot.send_message(ERROR_LOGS, str(update))
+        await bot.send_message(
             ERROR_LOGS,
             f"ERROR banning user {user_id} in chat {chat.title} ({chat.id}) due to {excp.message}",
         )
@@ -460,15 +460,15 @@ async def kick(update: Update, context: CallbackContext) -> str:
         return log_message
 
     if await is_user_admin(update, user_id, member) and user not in DEV_USERS:
-        cannot_ban(user_id, message)
+        await cannot_ban(user_id, message)
         return log_message
 
-    if chat.unban_member(user_id):
+    if await chat.unban_member(user_id):
         await bot.send_sticker(chat.id, BAN_STICKER)  # banhammer marie sticker
 
         if reason:
 
-            await bot.sendMessage(
+            await bot.send_message(
                 chat.id,
                 f"{mention_html(member.user.id, member.user.first_name)} was kicked by {mention_html(user.id, user.first_name)} in {message.chat.title}\n<b>Reason</b>: <code>{reason}</code>",
                 parse_mode=ParseMode.HTML,
@@ -476,7 +476,7 @@ async def kick(update: Update, context: CallbackContext) -> str:
 
         else:
 
-            await bot.sendMessage(
+            await bot.send_message(
                 chat.id,
                 f"{mention_html(member.user.id, member.user.first_name)} was kicked by {mention_html(user.id, user.first_name)} in {message.chat.title}",
                 parse_mode=ParseMode.HTML,
@@ -509,7 +509,7 @@ async def kickme(update: Update) -> Optional[str]:
             "Haha you're stuck with us here.")
         return ''
 
-    res = update.effective_chat.unban_member(
+    res = await update.effective_chat.unban_member(
         user_id)  # unban on current user = kick
     if res:
         await update.effective_message.reply_text(
@@ -542,7 +542,7 @@ async def unban(
             await message.reply_text("This command doesn't work like this!")
             return
 
-        if did_ban := unban_chat(bot,
+        if did_ban := await unban_chat(bot,
                                  message.reply_to_message.sender_chat,
                                  chat.id,
                                  reason=" ".join(args) or None):
@@ -581,7 +581,7 @@ async def unban(
             return ""
 
     if chan:
-        if did_ban := unban_chat(bot,
+        if did_ban := await unban_chat(bot,
                                  chan,
                                  chat.id,
                                  reason=" ".join(args) or None):
@@ -606,14 +606,14 @@ async def unban(
 
     elif await is_user_admin(update, user_id,
                              member) and user.id not in DEV_USERS:
-        cannot_ban(user_id, message)
+        await cannot_ban(user_id, message)
         return ''
 
     elif member.status not in ["banned", "kicked"]:
         await message.reply_text("This user isn't banned!")
         return ''
 
-    elif did_ban := unban_user(bot,
+    elif did_ban := await unban_user(bot,
                                member,
                                chat.id,
                                reason=" ".join(args) or None):
@@ -653,10 +653,10 @@ async def selfunban(update: Update,
         await message.reply_text("Give a valid chat ID.")
         return
 
-    chat = bot.getChat(chat_id)
+    chat = await bot.get_chat(chat_id)
 
     try:
-        member = chat.get_member(user.id)
+        member = await chat.get_member(user.id)
     except BadRequest as excp:
         if excp.message == "User not found":
             await message.reply_text("I can't seem to find this user.")
@@ -667,7 +667,7 @@ async def selfunban(update: Update,
         await message.reply_text("Aren't you already in the chat??")
         return
 
-    chat.unban_member(user.id)
+    await chat.unban_member(user.id)
     await message.reply_text("Yep, I have unbanned you.")
 
     log = (
@@ -699,7 +699,7 @@ async def unbanb_btn(update: Update,
                 member = await chat.get_member(user_id)
             except BadRequest:
                 pass
-            chat.unban_member(user_id)
+            await chat.unban_member(user_id)
             await query.message.edit_text(
                 f"{member.user.first_name} [{member.user.id}] Unbanned.")
             await bot.answer_callback_query(query.id, text="Unbanned!")
@@ -723,7 +723,7 @@ async def banme(update: Update, context: CallbackContext) -> None:
     user_id = update.effective_message.from_user.id
     chat = update.effective_chat
     user = update.effective_user
-    if res := update.effective_chat.ban_member(user_id):
+    if res := await update.effective_chat.ban_member(user_id):
         await update.effective_message.reply_text("Yes, you're right! GTFO..")
         return f"<b>{html.escape(chat.title)}:</b>\n#BANME\n<b>User:</b> {mention_html(user.id, user.first_name)}\n<b>ID:</b> <code>{user_id}</code>"
 
@@ -743,7 +743,7 @@ async def snipe(update: Update, context: CallbackContext) -> None:
     to_send = " ".join(args)
     if len(to_send) >= 2:
         try:
-            await bot.sendMessage(int(chat_id), to_send)
+            await bot.send_message(int(chat_id), to_send)
         except TelegramError:
             LOGGER.warning("Couldn't send to group %s", chat_id)
             await update.effective_message.reply_text(

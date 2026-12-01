@@ -28,7 +28,7 @@ async def wiki(update: Update, context: CallbackContext) -> None:
                     ]
                 ]
             )
-            context.bot.editMessageText(
+            await context.bot.edit_message_text(
                 chat_id=update.effective_chat.id,
                 message_id=pertama.message_id,
                 text=wikipedia.summary(kueri, sentences=10),

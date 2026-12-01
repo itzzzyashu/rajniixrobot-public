@@ -109,7 +109,7 @@ async def drama_button(update: Update,
         await query.message.edit_text(
             text=txt,
             parse_mode=ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
             reply_markup=InlineKeyboardMarkup(
                 [[
                     InlineKeyboardButton('More',
@@ -165,7 +165,7 @@ async def casts_button(update: Update,
         await query.message.edit_text(
             text=txt,
             parse_mode=ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton(
                     "Back", callback_data=f"drama-detail {user_id} {slug}")

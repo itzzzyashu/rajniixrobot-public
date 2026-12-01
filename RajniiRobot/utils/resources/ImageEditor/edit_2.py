@@ -4,6 +4,7 @@ import shutil
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance
+from telegram import ReplyParameters
 
 
 async def circle_with_bg(client, message):
@@ -15,7 +16,7 @@ async def circle_with_bg(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "circle.png"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -30,7 +31,7 @@ async def circle_with_bg(client, message):
             Image.fromarray(npImage).save(edit_img_loc)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -44,7 +45,7 @@ async def circle_with_bg(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -58,7 +59,7 @@ async def circle_without_bg(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "circle.png"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -73,7 +74,7 @@ async def circle_without_bg(client, message):
             Image.fromarray(npImage).save(edit_img_loc)
             await message.reply_chat_action("upload_document")
             await message.reply_to_message.reply_document(edit_img_loc,
-                                                          quote=True)
+                                                          reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -87,7 +88,7 @@ async def circle_without_bg(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -101,13 +102,13 @@ async def sticker(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "sticker.webp"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
             os.rename(a, edit_img_loc)
             await message.reply_to_message.reply_sticker(edit_img_loc,
-                                                         quote=True)
+                                                         reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -121,7 +122,7 @@ async def sticker(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -149,7 +150,7 @@ async def edge_curved(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "edge_curved.webp"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -158,7 +159,7 @@ async def edge_curved(client, message):
             im.save(edit_img_loc)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_sticker(edit_img_loc,
-                                                         quote=True)
+                                                         reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -172,7 +173,7 @@ async def edge_curved(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -186,7 +187,7 @@ async def contrast(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "contrast.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -195,7 +196,7 @@ async def contrast(client, message):
             contrast.enhance(1.5).save(edit_img_loc)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -209,7 +210,7 @@ async def contrast(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -242,7 +243,7 @@ async def sepia_mode(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "sepia.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -251,7 +252,7 @@ async def sepia_mode(client, message):
             new_img.save(edit_img_loc)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -265,7 +266,7 @@ async def sepia_mode(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -283,7 +284,7 @@ async def pencil(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "pencil.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -297,7 +298,7 @@ async def pencil(client, message):
             cv2.imwrite(edit_img_loc, final_img)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -311,7 +312,7 @@ async def pencil(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -336,7 +337,7 @@ async def cartoon(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "kang.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -356,7 +357,7 @@ async def cartoon(client, message):
             cv2.imwrite(edit_img_loc, img_1)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -370,6 +371,6 @@ async def cartoon(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return

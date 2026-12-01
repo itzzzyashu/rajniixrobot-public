@@ -2,6 +2,7 @@ import os
 import shutil
 
 from PIL import Image, ImageOps
+from telegram import ReplyParameters
 
 
 async def black_border(client, message):
@@ -13,7 +14,7 @@ async def black_border(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "imaged-black-border.png"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -22,7 +23,7 @@ async def black_border(client, message):
             img_with_border.save(edit_img_loc)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -36,7 +37,7 @@ async def black_border(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -50,7 +51,7 @@ async def green_border(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "imaged-green-border.png"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -59,7 +60,7 @@ async def green_border(client, message):
             img_with_border.save(edit_img_loc)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -73,7 +74,7 @@ async def green_border(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -87,7 +88,7 @@ async def blue_border(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "imaged-blue-border.png"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -96,7 +97,7 @@ async def blue_border(client, message):
             img_with_border.save(edit_img_loc)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -110,7 +111,7 @@ async def blue_border(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -124,7 +125,7 @@ async def red_border(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "imaged-red-border.png"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -133,7 +134,7 @@ async def red_border(client, message):
             img_with_border.save(edit_img_loc)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -147,6 +148,6 @@ async def red_border(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return

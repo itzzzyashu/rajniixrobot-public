@@ -179,7 +179,7 @@ def get_readable_time(seconds: int) -> str:
     return ping_time
 
 
-def hpmanager(user):
+async def hpmanager(user):
     total_hp = (get_user_num_chats(user.id) + 10) * 10
 
     if not is_user_gbanned(user.id):
@@ -188,7 +188,7 @@ def hpmanager(user):
         if not user.username:
             new_hp -= no_by_per(total_hp, 25)
         try:
-            RAJNI_PTB.bot.get_user_profile_photos(user.id).photos[0][-1]
+            await RAJNI_PTB.bot.get_user_profile_photos(user.id).photos[0][-1]
         except IndexError:
             new_hp -= no_by_per(total_hp, 25)
         if not sql.get_user_me_info(user.id):
@@ -357,11 +357,11 @@ async def info(update: Update, context: CallbackContext) -> None:
 
         if INFOPIC:
             try:
-                profile = bot.getChat(user.id).photo
+                profile = await bot.get_chat(user.id).photo
                 _file = await bot.get_file(profile["big_file_id"])
                 _file.download(f"{user.id}.png")
 
-                delmsg = message.reply_document(
+                delmsg = await message.reply_document(
                     document=open(f"{user.id}.png", "rb"),
                     caption=(text),
                     parse_mode=ParseMode.HTML,
@@ -372,12 +372,12 @@ async def info(update: Update, context: CallbackContext) -> None:
                 delmsg = await message.reply_text(
                     text,
                     parse_mode=ParseMode.HTML,
-                    disable_web_page_preview=True)
+                    link_preview_options=LinkPreviewOptions(is_disabled=True))
 
         else:
             delmsg = await message.reply_text(text,
                                               parse_mode=ParseMode.HTML,
-                                              disable_web_page_preview=True)
+                                              link_preview_options=LinkPreviewOptions(is_disabled=True))
 
     else:
         text = (
@@ -399,7 +399,7 @@ async def info(update: Update, context: CallbackContext) -> None:
 
             if afk_st := is_user_afk(user.id):
                 text += _stext.format("AFK")
-            elif status := bot.get_chat_member(chat.id, user.id).status:
+            elif status := await bot.get_chat_member(chat.id, user.id).status:
                 if status == "left":
                     text += _stext.format("Not here")
                 if status == "kicked":
@@ -425,7 +425,7 @@ async def info(update: Update, context: CallbackContext) -> None:
             text += "\n\n➛ User level: <b>whitelist</b>"
 
         with contextlib.suppress(BadRequest):
-            user_member = chat.get_member(user.id)
+            user_member = await chat.get_member(user.id)
             if user_member.status == "administrator":
                 result = requests.post(
                     f"https://api.telegram.org/bot{TOKEN}/getChatMember?chat_id={chat.id}&user_id={user.id}"
@@ -447,12 +447,12 @@ async def info(update: Update, context: CallbackContext) -> None:
 
         if INFOPIC:
             try:
-                profile = context.bot.get_user_profile_photos(
+                profile = await context.bot.get_user_profile_photos(
                     user.id).photos[0][-1]
                 _file = await bot.get_file(profile["file_id"])
                 _file.download(f"{user.id}.png")
 
-                delmsg = message.reply_document(
+                delmsg = await message.reply_document(
                     document=open(f"{user.id}.png", "rb"),
                     caption=(text),
                     reply_markup=InlineKeyboardMarkup([
@@ -491,13 +491,13 @@ async def info(update: Update, context: CallbackContext) -> None:
                         ],
                     ]),
                     parse_mode=ParseMode.HTML,
-                    disable_web_page_preview=True,
+                    link_preview_options=LinkPreviewOptions(is_disabled=True),
                 )
 
         else:
             delmsg = await message.reply_text(text,
                                               parse_mode=ParseMode.HTML,
-                                              disable_web_page_preview=True)
+                                              link_preview_options=LinkPreviewOptions(is_disabled=True))
 
     rep.delete()
 
@@ -512,7 +512,7 @@ async def about_me(update: Update, context: CallbackContext) -> None:
         await message.reply_text(
             f"*{user.first_name}*:\n{escape_markdown(info)}",
             parse_mode=ParseMode.MARKDOWN,
-            disable_web_page_preview=True,
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
         )
     elif update.effective_message.reply_to_message:
         username = update.effective_message.reply_to_message.from_user.first_name
@@ -568,7 +568,7 @@ async def about_bio(update: Update,
         await message.reply_text(
             f"*{user.first_name}*:\n{escape_markdown(info)}",
             parse_mode=ParseMode.MARKDOWN,
-            disable_web_page_preview=True,
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
         )
 
     elif update.effective_message.reply_to_message:

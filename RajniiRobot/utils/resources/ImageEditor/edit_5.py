@@ -1,6 +1,7 @@
 import asyncio
 import os
 import shutil
+from telegram import ReplyParameters
 
 
 async def normalglitch_1(client, message):
@@ -12,7 +13,7 @@ async def normalglitch_1(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "normalglitch_1.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await client.download_media(message=message.reply_to_message,
                                         file_name=download_location)
             await msg.edit("Processing Image...")
@@ -26,7 +27,7 @@ async def normalglitch_1(client, message):
             await process.communicate()
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -40,7 +41,7 @@ async def normalglitch_1(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -54,7 +55,7 @@ async def normalglitch_2(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "normalglitch_2.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await client.download_media(message=message.reply_to_message,
                                         file_name=download_location)
             await msg.edit("Processing Image...")
@@ -68,7 +69,7 @@ async def normalglitch_2(client, message):
             await process.communicate()
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -82,7 +83,7 @@ async def normalglitch_2(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -96,7 +97,7 @@ async def normalglitch_3(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "normalglitch_3.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await client.download_media(message=message.reply_to_message,
                                         file_name=download_location)
             await msg.edit("Processing Image...")
@@ -110,7 +111,7 @@ async def normalglitch_3(client, message):
             await process.communicate()
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -124,7 +125,7 @@ async def normalglitch_3(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -138,7 +139,7 @@ async def normalglitch_4(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "normalglitch_4.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await client.download_media(message=message.reply_to_message,
                                         file_name=download_location)
             await msg.edit("Processing Image...")
@@ -152,7 +153,7 @@ async def normalglitch_4(client, message):
             await process.communicate()
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -166,7 +167,7 @@ async def normalglitch_4(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -180,7 +181,7 @@ async def normalglitch_5(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "normalglitch_5.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await client.download_media(message=message.reply_to_message,
                                         file_name=download_location)
             await msg.edit("Processing Image...")
@@ -194,7 +195,7 @@ async def normalglitch_5(client, message):
             await process.communicate()
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -208,7 +209,7 @@ async def normalglitch_5(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -222,7 +223,7 @@ async def scanlineglitch_1(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "scanlineglitch_1.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await client.download_media(message=message.reply_to_message,
                                         file_name=download_location)
             await msg.edit("Processing Image...")
@@ -237,7 +238,7 @@ async def scanlineglitch_1(client, message):
             await process.communicate()
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -251,7 +252,7 @@ async def scanlineglitch_1(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -265,7 +266,7 @@ async def scanlineglitch_2(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "scanlineglitch_2.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await client.download_media(message=message.reply_to_message,
                                         file_name=download_location)
             await msg.edit("Processing Image...")
@@ -280,7 +281,7 @@ async def scanlineglitch_2(client, message):
             await process.communicate()
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -294,7 +295,7 @@ async def scanlineglitch_2(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -308,7 +309,7 @@ async def scanlineglitch_3(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "scanlineglitch_3.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await client.download_media(message=message.reply_to_message,
                                         file_name=download_location)
             await msg.edit("Processing Image...")
@@ -323,7 +324,7 @@ async def scanlineglitch_3(client, message):
             await process.communicate()
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -337,7 +338,7 @@ async def scanlineglitch_3(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -351,7 +352,7 @@ async def scanlineglitch_4(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "scanlineglitch_4.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await client.download_media(message=message.reply_to_message,
                                         file_name=download_location)
             await msg.edit("Processing Image...")
@@ -366,7 +367,7 @@ async def scanlineglitch_4(client, message):
             await process.communicate()
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -380,7 +381,7 @@ async def scanlineglitch_4(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -394,7 +395,7 @@ async def scanlineglitch_5(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "scanlineglitch_5.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await client.download_media(message=message.reply_to_message,
                                         file_name=download_location)
             await msg.edit("Processing Image...")
@@ -409,7 +410,7 @@ async def scanlineglitch_5(client, message):
             await process.communicate()
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -423,6 +424,6 @@ async def scanlineglitch_5(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return

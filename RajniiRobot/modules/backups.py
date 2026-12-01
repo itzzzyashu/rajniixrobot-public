@@ -33,8 +33,8 @@ async def import_data(update: Update,
 
     conn = await connected(context.bot, update, chat, user.id, need_admin=True)
     if conn:
-        chat = RAJNI_PTB.bot.getChat(conn)
-        chat_name = RAJNI_PTB.bot.getChat(conn).title
+        chat = await RAJNI_PTB.bot.get_chat(conn)
+        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
     else:
         if update.effective_message.chat.type == ChatType.PRIVATE:
             await update.effective_message.reply_text(
@@ -128,7 +128,7 @@ async def export_data(update: Update,
     current_chat_id = update.effective_chat.id
     conn = await connected(context.bot, update, chat, user.id, need_admin=True)
     if conn:
-        chat = RAJNI_PTB.bot.getChat(conn)
+        chat = await RAJNI_PTB.bot.get_chat(conn)
         chat_id = conn
         # chat_name = RAJNI_PTB.bot.getChat(conn).title
     else:
@@ -141,7 +141,7 @@ async def export_data(update: Update,
 
     jam = time.time()
     new_jam = jam + 10800
-    checkchat = get_chat(chat_id, chat_data)
+    checkchat = await get_chat(chat_id, chat_data)
     if checkchat.get("status") and jam <= int(checkchat.get("value")):
         timeformatt = time.strftime(
             "%H:%M:%S %d/%m/%Y",
@@ -329,7 +329,7 @@ async def export_data(update: Update,
     await context.bot.sendChatAction(current_chat_id, "upload_document")
     tgl = time.strftime("%H:%M:%S - %d/%m/%Y", time.localtime(time.time()))
     with contextlib.suppress(BadRequest):
-        await context.bot.sendMessage(
+        await context.bot.send_message(
             JOIN_LOGGER,
             "*Successfully imported backup:*\nChat: `{}`\nChat ID: `{}`\nOn: `{}`"
             .format(
@@ -339,7 +339,7 @@ async def export_data(update: Update,
             ),
             parse_mode=ParseMode.MARKDOWN,
         )
-    await context.bot.sendDocument(
+    await context.bot.send_document(
         current_chat_id,
         document=open("RajniiRobot{}Backup".format(chat_id), "rb"),
         caption=
@@ -349,7 +349,7 @@ async def export_data(update: Update,
             chat_id,
             tgl,
         ),
-        timeout=360,
+        read_timeout=360,
         reply_to_message_id=msg.message_id,
         parse_mode=ParseMode.MARKDOWN,
     )

@@ -1,6 +1,6 @@
 import threading
 
-from RajniiRobot.modules.sql import BASE, SESSION
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 from sqlalchemy import Column, String, UnicodeText, distinct, func
 from sqlalchemy import BIGINT
 
@@ -17,7 +17,7 @@ class Rules(BASE):
         return "<Chat {} rules: {}>".format(self.chat_id, self.rules)
 
 
-Rules.__table__.create(checkfirst=True)
+Rules.__table__.create(bind=engine, checkfirst=True)
 
 INSERTION_LOCK = threading.RLock()
 
@@ -33,21 +33,21 @@ def set_rules(chat_id, rules_text):
         SESSION.commit()
 
 
-def get_rules(chat_id):
+async def get_rules(chat_id):
     rules = SESSION.query(Rules).get(str(chat_id))
     ret = ""
     if rules:
         ret = rules.rules
 
-    SESSION.close()
+    await SESSION.close()
     return ret
 
 
-def num_chats():
+async def num_chats():
     try:
         return SESSION.query(func.count(distinct(Rules.chat_id))).scalar()
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 
 def migrate_chat(old_chat_id, new_chat_id):

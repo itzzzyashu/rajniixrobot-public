@@ -20,6 +20,7 @@ from RajniiRobot.modules.sql.approve_sql import is_approved
 from RajniiRobot.modules.helper_funcs.admin_status import user_admin_check, bot_admin_check, AdminPerms, bot_is_admin, user_is_admin
 from RajniiRobot.modules.helper_funcs.chat_status import is_user_admin
 from telegram import (
+    ReplyParameters,
     Chat,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
@@ -75,7 +76,7 @@ async def warn(user: User,
                message: Message,
                warner: User = None) -> Optional[str]:  # sourcery no-metrics
     chat = update.effective_chat
-    if warn_immune(message=message, update=update, uid=user.id, warner=warner):
+    if await warn_immune(message=message, update=update, uid=user.id, warner=warner):
         return
 
     if warner:
@@ -88,14 +89,14 @@ async def warn(user: User,
     if num_warns >= limit:
         sql.reset_warns(user.id, chat.id)
         if soft_warn:  # kick
-            chat.unban_member(user.id)
+            await chat.unban_member(user.id)
             reply = (
                 f"<b>╔━「 Kick Event 」</b>\n"
                 f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
                 f"<b>➛ Count:</b> {limit}")
 
         else:  # ban
-            chat.ban_member(user.id)
+            await chat.ban_member(user.id)
             reply = (
                 f"<b>╔━「 Ban Event 」</b>\n"
                 f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
@@ -104,7 +105,7 @@ async def warn(user: User,
         for warn_reason in reasons:
             reply += f"\n - {html.escape(warn_reason)}"
 
-        message.bot.send_sticker(chat.id, BAN_STICKER)  # Saitama's sticker
+        await message.bot.send_sticker(chat.id, BAN_STICKER)  # Saitama's sticker
         keyboard = None
         log_reason = (
             f"<b>{html.escape(chat.title)}:</b>\n"
@@ -153,7 +154,7 @@ async def warn(user: User,
                 reply,
                 reply_markup=InlineKeyboardMarkup(keyboard),
                 parse_mode=ParseMode.HTML,
-                quote=False)
+                reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=True))
         else:
             raise
     return log_reason
@@ -168,7 +169,7 @@ async def swarn(
     dels,
     warner: User = None,
 ) -> str:  # sourcery no-metrics
-    if warn_immune(message=message, update=update, uid=user.id, warner=warner):
+    if await warn_immune(message=message, update=update, uid=user.id, warner=warner):
         return
     chat = update.effective_chat
 
@@ -182,14 +183,14 @@ async def swarn(
     if num_warns >= limit:
         sql.reset_warns(user.id, chat.id)
         if soft_warn:  # kick
-            chat.unban_member(user.id)
+            await chat.unban_member(user.id)
             reply = (
                 f"<b>╔━「Kick Event 」</b>\n"
                 f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
                 f"<b>➛ Count:</b> {limit}")
 
         else:  # ban
-            chat.ban_member(user.id)
+            await chat.ban_member(user.id)
             reply = (
                 f"><b>╔━「 Ban Event 」</b>\n"
                 f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
@@ -198,7 +199,7 @@ async def swarn(
         for warn_reason in reasons:
             reply += f"\n - {html.escape(warn_reason)}"
 
-        message.bot.send_sticker(chat.id, BAN_STICKER)  # Saitama's sticker
+        await message.bot.send_sticker(chat.id, BAN_STICKER)  # Saitama's sticker
         keyboard = None
         log_reason = (
             f"<b>{html.escape(chat.title)}:</b>\n"
@@ -255,7 +256,7 @@ async def swarn(
         await message.reply_text(reply,
                                  reply_markup=InlineKeyboardMarkup(keyboard),
                                  parse_mode=ParseMode.HTML,
-                                 quote=False)
+                                 reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=True))
         await message.delete()
     return log_reason
 
@@ -266,7 +267,7 @@ async def dwarn(user: User,
                 reason: str,
                 message: Message,
                 warner: User = None) -> str:  # sourcery no-metrics
-    if warn_immune(message=message, update=update, uid=user.id, warner=warner):
+    if await warn_immune(message=message, update=update, uid=user.id, warner=warner):
         return
     chat = update.effective_chat
     if warner:
@@ -279,13 +280,13 @@ async def dwarn(user: User,
     if num_warns >= limit:
         sql.reset_warns(user.id, chat.id)
         if soft_warn:  # kick
-            chat.unban_member(user.id)
+            await chat.unban_member(user.id)
             reply = (
                 f"<b>╔━「 Kick Event 」</b>\n"
                 f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
                 f"<b>➛ Count:</b> {limit}")
         else:  # ban
-            chat.ban_member(user.id)
+            await chat.ban_member(user.id)
             reply = (
                 f"><b>╔━「 Ban Event 」</b>\n"
                 f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
@@ -294,7 +295,7 @@ async def dwarn(user: User,
         for warn_reason in reasons:
             reply += f"\n - {html.escape(warn_reason)}"
 
-        message.bot.send_sticker(chat.id, BAN_STICKER)  # Saitama's sticker
+        await message.bot.send_sticker(chat.id, BAN_STICKER)  # Saitama's sticker
         keyboard = None
         log_reason = (
             f"<b>{html.escape(chat.title)}:</b>\n"
@@ -347,7 +348,7 @@ async def dwarn(user: User,
         await message.reply_text(reply,
                                  reply_markup=InlineKeyboardMarkup(keyboard),
                                  parse_mode=ParseMode.HTML,
-                                 quote=False)
+                                 reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=True))
     return log_reason
 
 
@@ -371,7 +372,7 @@ async def button(update: Update, _: CallbackContext) -> str:
                 f'Warn removed by {"anon admin" if is_anon(user, chat) else mention_html(user.id, user.first_name)}.',
                 parse_mode=ParseMode.HTML)
 
-            user_member = chat.get_member(user_id)
+            user_member = await chat.get_member(user_id)
             return (
                 f"<b>{html.escape(chat.title)}:</b>\n"
                 f"#UNWARN\n"
@@ -398,7 +399,7 @@ async def warn_user(update: Update, context: CallbackContext) -> str:
 
     if (message.reply_to_message
             and message.reply_to_message.sender_chat) or user_id < 0:
-        message.reply_text(
+        await message.reply_text(
             "This command can't be used on channels, however you can ban them instead."
         )
         return ""
@@ -429,7 +430,7 @@ async def warn_user(update: Update, context: CallbackContext) -> str:
         if user_id:
             if (message.reply_to_message
                     and message.reply_to_message.from_user.id == user_id):
-                return swarn(
+                return await swarn(
                     message.reply_to_message.from_user,
                     update,
                     reason,
@@ -437,8 +438,8 @@ async def warn_user(update: Update, context: CallbackContext) -> str:
                     dels,
                     warner,
                 )
-            return swarn(
-                chat.get_member(user_id).user, update, reason, message, dels,
+            return await swarn(
+                await chat.get_member(user_id).user, update, reason, message, dels,
                 warner)
         else:
             await message.reply_text(
@@ -446,15 +447,15 @@ async def warn_user(update: Update, context: CallbackContext) -> str:
     if not delsilent and delban and user_id:
         if (message.reply_to_message
                 and message.reply_to_message.from_user.id == user_id):
-            return dwarn(
+            return await dwarn(
                 message.reply_to_message.from_user,
                 update,
                 reason,
                 message,
                 warner,
             )
-        return dwarn(
-            chat.get_member(user_id).user, update, reason, message, warner)
+        return await dwarn(
+            await chat.get_member(user_id).user, update, reason, message, warner)
     elif not delsilent and delban or not delsilent and not user_id:
         await message.reply_text("NThat looks like an invalid User ID to me.")
     elif not delsilent:
@@ -468,13 +469,13 @@ async def warn_user(update: Update, context: CallbackContext) -> str:
                 warner,
             )
         return await warn(
-            chat.get_member(user_id).user, update, reason, message, warner)
+            await chat.get_member(user_id).user, update, reason, message, warner)
     else:
         dels = True
         if user_id:
             if (message.reply_to_message
                     and message.reply_to_message.from_user.id == user_id):
-                return swarn(
+                return await swarn(
                     message.reply_to_message.from_user,
                     update,
                     reason,
@@ -482,8 +483,8 @@ async def warn_user(update: Update, context: CallbackContext) -> str:
                     dels,
                     warner,
                 )
-            return swarn(
-                chat.get_member(user_id).user, update, reason, message, dels,
+            return await swarn(
+                await chat.get_member(user_id).user, update, reason, message, dels,
                 warner)
         else:
             await message.reply_text(

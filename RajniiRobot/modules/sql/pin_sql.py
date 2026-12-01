@@ -2,7 +2,7 @@ import threading
 
 from sqlalchemy import Column, String, Boolean
 
-from RajniiRobot.modules.sql import SESSION, BASE
+from RajniiRobot.modules.sql import SESSION, BASE, engine
 
 class CleanLinked(BASE):
     __tablename__ = "clean_linked"
@@ -22,19 +22,19 @@ class AntiChannelPin(BASE):
         self.chat_id = str(chat_id)
         self.status = status
 
-CleanLinked.__table__.create(checkfirst=True)
-AntiChannelPin.__table__.create(checkfirst=True)
+CleanLinked.__table__.create(bind=engine, checkfirst=True)
+AntiChannelPin.__table__.create(bind=engine, checkfirst=True)
 
 CLEANLINKED_LOCK = threading.RLock()
 ANTICHANNELPIN_LOCK = threading.RLock()
 
-def getCleanLinked(chat_id):
+async def getCleanLinked(chat_id):
     try:
         if resultObj := SESSION.query(CleanLinked).get(str(chat_id)):
             return resultObj.status
         return False #default
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 def setCleanLinked(chat_id, status):
     with CLEANLINKED_LOCK:
@@ -45,13 +45,13 @@ def setCleanLinked(chat_id, status):
         SESSION.commit()
 
 
-def getAntiChannelPin(chat_id):
+async def getAntiChannelPin(chat_id):
     try:
         if resultObj := SESSION.query(AntiChannelPin).get(str(chat_id)):
             return resultObj.status
         return False #default
     finally:
-        SESSION.close()
+        await SESSION.close()
 
 def setAntiChannelPin(chat_id, status):
     with ANTICHANNELPIN_LOCK:

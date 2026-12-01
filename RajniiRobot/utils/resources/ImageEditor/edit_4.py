@@ -8,6 +8,7 @@ import requests
 from PIL import Image, ImageDraw, ImageOps
 
 from RajniiRobot import REM_BG_API_KEY
+from telegram import ReplyParameters
 
 
 async def rotate_90(client, message):
@@ -19,7 +20,7 @@ async def rotate_90(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "rotate_90.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -28,7 +29,7 @@ async def rotate_90(client, message):
             cv2.imwrite(edit_img_loc, image)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -42,7 +43,7 @@ async def rotate_90(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -56,7 +57,7 @@ async def rotate_180(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "rotate_180.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -65,7 +66,7 @@ async def rotate_180(client, message):
             cv2.imwrite(edit_img_loc, image)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -79,7 +80,7 @@ async def rotate_180(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -93,7 +94,7 @@ async def rotate_270(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "rotate_270.jpg"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -102,7 +103,7 @@ async def rotate_270(client, message):
             cv2.imwrite(edit_img_loc, image)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -116,7 +117,7 @@ async def rotate_270(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -142,7 +143,7 @@ async def round_sticker(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "rounded.webp"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -158,7 +159,7 @@ async def round_sticker(client, message):
             Image.fromarray(npImage).save(edit_img_loc)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_sticker(edit_img_loc,
-                                                         quote=True)
+                                                         reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -172,7 +173,7 @@ async def round_sticker(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -186,7 +187,7 @@ async def inverted(client, message):
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "inverted.png"
         if not message.reply_to_message.empty:
             msg = await message.reply_to_message.reply_text(
-                "Downloading image", quote=True)
+                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             a = await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
             await msg.edit("Processing Image...")
@@ -195,7 +196,7 @@ async def inverted(client, message):
             inverted_image.save(edit_img_loc)
             await message.reply_chat_action("upload_photo")
             await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       quote=True)
+                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
             await msg.delete()
         else:
             await message.reply_text("Why did you delete that??")
@@ -209,7 +210,7 @@ async def inverted(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -224,7 +225,7 @@ async def removebg_plain(client, message):
             edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "nobgplain.png"
             if not message.reply_to_message.empty:
                 msg = await message.reply_to_message.reply_text(
-                    "Downloading image", quote=True)
+                    "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
                 await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
                 await msg.edit("Processing Image...")
@@ -240,12 +241,12 @@ async def removebg_plain(client, message):
                         out.write(response.content)
                 else:
                     await message.reply_to_message.reply_text(
-                        "Check if your api is correct", quote=True)
+                        "Check if your api is correct", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
                     return
 
                 await message.reply_chat_action("upload_document")
                 await message.reply_to_message.reply_document(edit_img_loc,
-                                                              quote=True)
+                                                              reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
                 await msg.delete()
             else:
                 await message.reply_text("Why did you delete that??")
@@ -256,8 +257,8 @@ async def removebg_plain(client, message):
         else:
             await message.reply_to_message.reply_text(
                 "Get the api from https://www.remove.bg/b/background-removal-api and add in Config Var",
-                quote=True,
-                disable_web_page_preview=True,
+                reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False),
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
             )
     except Exception as e:
         print("removebg_plain-error - " + str(e))
@@ -265,7 +266,7 @@ async def removebg_plain(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -280,7 +281,7 @@ async def removebg_white(client, message):
             edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "nobgwhite.png"
             if not message.reply_to_message.empty:
                 msg = await message.reply_to_message.reply_text(
-                    "Downloading image", quote=True)
+                    "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
                 await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
                 await msg.edit("Processing Image...")
@@ -296,12 +297,12 @@ async def removebg_white(client, message):
                         out.write(response.content)
                 else:
                     await message.reply_to_message.reply_text(
-                        "Check if your api is correct", quote=True)
+                        "Check if your api is correct", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
                     return
 
                 await message.reply_chat_action("upload_photo")
                 await message.reply_to_message.reply_photo(edit_img_loc,
-                                                           quote=True)
+                                                           reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
                 await msg.delete()
             else:
                 await message.reply_text("Why did you delete that??")
@@ -312,8 +313,8 @@ async def removebg_white(client, message):
         else:
             await message.reply_to_message.reply_text(
                 "Get the api from https://www.remove.bg/b/background-removal-api and add in Config Var",
-                quote=True,
-                disable_web_page_preview=True,
+                reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False),
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
             )
     except Exception as e:
         print("removebg_white-error - " + str(e))
@@ -321,7 +322,7 @@ async def removebg_white(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return
 
@@ -336,7 +337,7 @@ async def removebg_sticker(client, message):
             edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "nobgsticker.webp"
             if not message.reply_to_message.empty:
                 msg = await message.reply_to_message.reply_text(
-                    "Downloading image", quote=True)
+                    "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
                 await client.download_media(message=message.reply_to_message,
                                             file_name=download_location)
                 await msg.edit("Processing Image...")
@@ -352,12 +353,12 @@ async def removebg_sticker(client, message):
                         out.write(response.content)
                 else:
                     await message.reply_to_message.reply_text(
-                        "Check if your api is correct", quote=True)
+                        "Check if your api is correct", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
                     return
 
                 await message.reply_chat_action("upload_photo")
                 await message.reply_to_message.reply_sticker(edit_img_loc,
-                                                             quote=True)
+                                                             reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
                 await msg.delete()
             else:
                 await message.reply_text("Why did you delete that??")
@@ -368,8 +369,8 @@ async def removebg_sticker(client, message):
         else:
             await message.reply_to_message.reply_text(
                 "Get the api from https://www.remove.bg/b/background-removal-api and add in Config Var",
-                quote=True,
-                disable_web_page_preview=True,
+                reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False),
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
             )
     except Exception as e:
         print("removebg_sticker-error - " + str(e))
@@ -377,6 +378,6 @@ async def removebg_sticker(client, message):
             return
         try:
             await message.reply_to_message.reply_text("Something went wrong!",
-                                                      quote=True)
+                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
         except Exception:
             return

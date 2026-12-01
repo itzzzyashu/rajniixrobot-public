@@ -151,7 +151,7 @@ async def sanitize(update: Update, context: CallbackContext) -> None:
             if message.reply_to_message else message.from_user.first_name)
     reply_animation = (message.reply_to_message.reply_animation if
                        message.reply_to_message else message.reply_animation)
-    reply_animation(random.choice(fun_strings.GIFS),
+    await reply_animation(random.choice(fun_strings.GIFS),
                     caption=f"*Sanitizes {name}*")
 
 
@@ -174,7 +174,7 @@ async def slap(update: Update, context: CallbackContext) -> None:
         if isinstance(temp, list):
             if temp[2] == "tmute":
                 if await is_user_admin(update, message.from_user.id):
-                    reply_text(temp[1])
+                    await reply_text(temp[1])
                     return
 
                 mutetime = int(time.time() + 60)
@@ -184,9 +184,9 @@ async def slap(update: Update, context: CallbackContext) -> None:
                     until_date=mutetime,
                     permissions=ChatPermissions(can_send_messages=False),
                 )
-            reply_text(temp[0])
+            await reply_text(temp[0])
         else:
-            reply_text(temp)
+            await reply_text(temp)
         return
 
     if user_id:
@@ -213,7 +213,7 @@ async def slap(update: Update, context: CallbackContext) -> None:
                         hits=hit,
                         throws=throw)
 
-    reply_text(reply, parse_mode=ParseMode.HTML)
+    await reply_text(reply, parse_mode=ParseMode.HTML)
 
 
 
@@ -222,7 +222,7 @@ async def hug(update: Update, context: CallbackContext) -> None:
                        if update.effective_message.reply_to_message else
                        update.effective_message.reply_text)
     hug = requests.get('https://some-random-api.ml/animu/hug').json()
-    reply_animation(hug.get('link'))
+    await reply_animation(hug.get('link'))
 
 
 
@@ -231,7 +231,7 @@ async def pat(update: Update, context: CallbackContext) -> None:
                        if update.effective_message.reply_to_message else
                        update.effective_message.reply_text)
     pat = requests.get('https://some-random-api.ml/animu/pat').json()
-    reply_animation(pat.get('link'))
+    await reply_animation(pat.get('link'))
 
 
 
@@ -264,14 +264,14 @@ async def shrug(update: Update, context: CallbackContext) -> None:
     msg = update.effective_message
     reply_text = (msg.reply_to_message.reply_text
                   if msg.reply_to_message else msg.reply_text)
-    reply_text(r"¯\_(ツ)_/¯")
+    await reply_text(r"¯\_(ツ)_/¯")
 
 
 async def bluetext(update: Update, context: CallbackContext) -> None:
     msg = update.effective_message
     reply_text = (msg.reply_to_message.reply_text
                   if msg.reply_to_message else msg.reply_text)
-    reply_text(
+    await reply_text(
         "/BLUE /TEXT\n/MUST /CLICK\n/I /AM /A /STUPID /ANIMAL /THAT /IS /ATTRACTED /TO /COLORS",
     )
 
@@ -299,7 +299,7 @@ async def decide(update: Update, context: CallbackContext) -> None:
         return
     res = res.json()
     try:
-        context.bot.send_animation(chat.id,
+        await context.bot.send_animation(chat.id,
                                    animation=res.get("image"),
                                    caption=str(res.get("answer")).upper())
     except BadRequest:
@@ -312,14 +312,14 @@ async def eightball(update: Update,
     reply_text = (update.effective_message.reply_to_message.reply_text
                   if update.effective_message.reply_to_message else
                   update.effective_message.reply_text)
-    reply_text(random.choice(fun_strings.EIGHTBALL))
+    await reply_text(random.choice(fun_strings.EIGHTBALL))
 
 
 async def table(update: Update, context: CallbackContext) -> None:
     reply_text = (update.effective_message.reply_to_message.reply_text
                   if update.effective_message.reply_to_message else
                   update.effective_message.reply_text)
-    reply_text(random.choice(fun_strings.TABLE))
+    await reply_text(random.choice(fun_strings.TABLE))
 
 
 normiefont = [
@@ -416,7 +416,7 @@ async def gbun(update: Update, context: CallbackContext) -> None:
     if update.effective_message.chat.type == ChatType.PRIVATE:
         return
     if int(user.id) in SUDO_USERS or int(user.id) in SUPPORT_USERS:
-        await context.bot.sendMessage(chat.id,
+        await context.bot.send_message(chat.id,
                                       (random.choice(fun_strings.GBUN)))
 
 
@@ -446,7 +446,7 @@ async def gbam(update: Update, context: CallbackContext) -> None:
                             user2=user2,
                             chatid=chat.id,
                             reason=reason)
-        await context.bot.sendMessage(chat.id, gbam, parse_mode=ParseMode.HTML)
+        await context.bot.send_message(chat.id, gbam, parse_mode=ParseMode.HTML)
 
 
 
@@ -471,20 +471,20 @@ async def cuddle(update: Update, context: CallbackContext) -> None:
     if cuddle_type == "Gif":
         try:
             temp = random.choice(fun_strings.CUDDLE_GIF)
-            reply_to.reply_animation(temp)
+            await reply_to.reply_animation(temp)
         except BadRequest:
             cuddle_type = "Text"
 
     if cuddle_type == "Text":
         temp = random.choice(fun_strings.CUDDLE_TEMPLATES)
         reply = temp.format(user1=user1, user2=user2)
-        reply_to.reply_text(reply, parse_mode=ParseMode.HTML)
+        await reply_to.reply_text(reply, parse_mode=ParseMode.HTML)
 
 
 
 async def flirt(update: Update, context: CallbackContext) -> None:
     reply_text = update.effective_message.reply_to_message.reply_text if update.effective_message.reply_to_message else update.effective_message.reply_text
-    reply_text(random.choice(fun_strings.FLIRT_TEXT))
+    await reply_text(random.choice(fun_strings.FLIRT_TEXT))
 
 
 async def lewd(update: Update, context: CallbackContext) -> None:
@@ -508,21 +508,21 @@ async def lewd(update: Update, context: CallbackContext) -> None:
     if lewd_type == "Gif":
         try:
             temp = random.choice(fun_strings.LEWD_GIFS)
-            reply_to.reply_animation(temp)
+            await reply_to.reply_animation(temp)
         except BadRequest:
             lewd_type = "Text"
 
     if lewd_type == "Sticker":
         try:
             temp = random.choice(fun_strings.LEWD_STICKERS)
-            reply_to.reply_sticker(temp)
+            await reply_to.reply_sticker(temp)
         except BadRequest:
             lewd_type = "Text"
 
     if lewd_type == "Text":
         temp = random.choice(fun_strings.LEWD_TEMPLATES)
         reply = temp.format(user1=user1, user2=user2)
-        reply_to.reply_text(reply, parse_mode=ParseMode.HTML)
+        await reply_to.reply_text(reply, parse_mode=ParseMode.HTML)
 
 
 async def romance(update: Update, context: CallbackContext) -> None:
@@ -546,21 +546,21 @@ async def romance(update: Update, context: CallbackContext) -> None:
     if romance_type == "Gif":
         try:
             temp = random.choice(fun_strings.ROMANCE_GIFS)
-            reply_to.reply_animation(temp)
+            await reply_to.reply_animation(temp)
         except BadRequest:
             romance_type = "Text"
 
     if romance_type == "Sticker":
         try:
             temp = random.choice(fun_strings.ROMANCE_STICKERS)
-            reply_to.reply_sticker(temp)
+            await reply_to.reply_sticker(temp)
         except BadRequest:
             romance_type = "Text"
 
     if romance_type == "Text":
         temp = random.choice(fun_strings.ROMANCE_TEMPLATES)
         reply = temp.format(user1=user1, user2=user2)
-        reply_to.reply_text(reply, parse_mode=ParseMode.HTML)
+        await reply_to.reply_text(reply, parse_mode=ParseMode.HTML)
 
 
 
@@ -585,14 +585,14 @@ async def owo(update: Update, context: CallbackContext) -> None:
     if owo_type == "Gif":
         try:
             temp = random.choice(fun_strings.OWO_GIFS)
-            reply_to.reply_animation(temp)
+            await reply_to.reply_animation(temp)
         except BadRequest:
             owo_type = "Text"
 
     if owo_type == "Sticker":
         try:
             temp = random.choice(fun_strings.OWO_STICKERS)
-            reply_to.reply_sticker(temp)
+            await reply_to.reply_sticker(temp)
         except BadRequest:
             owo_type = "Text"
 
@@ -618,14 +618,14 @@ async def uwu(update: Update, context: CallbackContext) -> None:
     if uwu_type == "Gif":
         try:
             temp = random.choice(fun_strings.UWU_GIFS)
-            reply_to.reply_animation(temp)
+            await reply_to.reply_animation(temp)
         except BadRequest:
             uwu_type = "Text"
 
     if uwu_type == "Sticker":
         try:
             temp = random.choice(fun_strings.UWU_STICKERS)
-            reply_to.reply_sticker(temp)
+            await reply_to.reply_sticker(temp)
         except BadRequest:
             uwu_type = "Text"
 
@@ -635,9 +635,9 @@ async def blockanimation(update: Update,
     bot, args = context.bot, context.args
     msg = await update.effective_message.reply_text('⬜')
     for x in range(EDIT_TIMES):
-        msg.edit_text(block_chain[x % 18])
+        await msg.edit_text(block_chain[x % 18])
         await asyncio.sleep(EDIT_SLEEP)
-    msg.edit_text('🟥')
+    await msg.edit_text('🟥')
 
 
 async def clockanimation(update: Update,
@@ -646,9 +646,9 @@ async def clockanimation(update: Update,
     msg = update.effective_message
     reply_text = msg.reply_to_message.reply_text if msg.reply_to_message else msg.reply_text
     for x in range(EDIT_TIMES):
-        msg.edit_text(clock_ani[x % 11])
+        await msg.edit_text(clock_ani[x % 11])
         await asyncio.sleep(EDIT_SLEEP)
-    msg.edit_text('🕚')
+    await msg.edit_text('🕚')
 
 
 async def earthanimation(update: Update,
@@ -657,9 +657,9 @@ async def earthanimation(update: Update,
     msg = update.effective_message
     reply_text = msg.reply_to_message.reply_text if msg.reply_to_message else msg.reply_text
     for x in range(EDIT_TIMES):
-        msg.edit_text(earth_ani[x % 18])
+        await msg.edit_text(earth_ani[x % 18])
         await asyncio.sleep(EDIT_SLEEP)
-    msg.edit_text('🌍')
+    await msg.edit_text('🌍')
 
 
 async def moonanimation(update: Update,
@@ -667,9 +667,9 @@ async def moonanimation(update: Update,
     bot, args = context.bot, context.args
     msg = await update.effective_message.reply_text('🌚')
     for x in range(EDIT_TIMES):
-        msg.edit_text(moon_ani[x % 32])
+        await msg.edit_text(moon_ani[x % 32])
         await asyncio.sleep(EDIT_SLEEP)
-    msg.edit_text('🌙')
+    await msg.edit_text('🌙')
 
 
 async def bombs(bot: Bot, update: Update):
@@ -684,9 +684,9 @@ async def hack(update: Update, context: CallbackContext) -> None:
     bot, args = context.bot, context.args
     msg = await update.effective_message.reply_text('Target selected')
     for x in range(EDIT_TIMES):
-        msg.edit_text(hack_you[x % 5])
+        await msg.edit_text(hack_you[x % 5])
         await asyncio.sleep(EDIT_SLEEP)
-    msg.edit_text('successful hacked all data send on my Database')
+    await msg.edit_text('successful hacked all data send on my Database')
 
 
 
@@ -694,18 +694,18 @@ async def love(update: Update, context: CallbackContext) -> None:
     bot, args = context.bot, context.args
     msg = await update.effective_message.reply_text('❣️')
     for x in range(EDIT_TIMES):
-        msg.edit_text(love_siren[x % 5])
+        await msg.edit_text(love_siren[x % 5])
         await asyncio.sleep(EDIT_SLEEP)
-    msg.edit_text('True Love💞')
+    await msg.edit_text('True Love💞')
 
 
 async def kill(update: Update, context: CallbackContext) -> None:
     bot, args = context.bot, context.args
     msg = await update.effective_message.reply_text('🔫')
     for x in range(EDIT_TIMES):
-        msg.edit_text(kill_you[x % 12])
+        await msg.edit_text(kill_you[x % 12])
         await asyncio.sleep(EDIT_SLEEP)
-    msg.edit_text('⚰')
+    await msg.edit_text('⚰')
 
 
 __help__ = """

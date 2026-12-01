@@ -51,7 +51,7 @@ async def broadcast(update: Update,
         failed = 0
         for chat in chats_:
             try:
-                await context.bot.sendMessage(int(chat["chat_id"]), to_send[1])
+                await context.bot.send_message(int(chat["chat_id"]), to_send[1])
                 sleep(0.1)
             except TelegramError:
                 failed += 1
@@ -126,8 +126,8 @@ async def chats(update: Update, context: CallbackContext) -> None:
     P = 1
     for chat in all_chats:
         with contextlib.suppress(Exception):
-            curr_chat = await context.bot.getChat(chat.chat_id)
-            chat_members = curr_chat.get_member_count(context.bot.id)
+            curr_chat = await context.bot.get_chat(chat.chat_id)
+            chat_members = await curr_chat.get_member_count(context.bot.id)
             chatfile += f"{P}. {chat.chat_name} | {chat.chat_id} | {chat_members}\n"
             P += 1
     with BytesIO(str.encode(chatfile)) as output:

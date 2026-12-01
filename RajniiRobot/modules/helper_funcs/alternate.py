@@ -1,16 +1,16 @@
 from functools import wraps
-from telegram import error
+from telegram import error, ReplyParameters
 
 async def send_message(message, *args, **kwargs):
     try:
         return await message.reply_text(*args, **kwargs)
     except error.BadRequest as err:
         if str(err) == "Reply message not found":
-            return await message.reply_text(quote=False, *args, **kwargs)
+            return await message.reply_text(reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=True), *args, **kwargs)
 
-def send_action(action):
+async def send_action(action):
     """Sends `action` while processing func command."""
-    def decorator(func):
+    async def decorator(func):
         @wraps(func)
         async def command_func(update, context, *args, **kwargs):
             await context.bot.send_chat_action(

@@ -1,9 +1,10 @@
-import time
 import threading
+import time
 from typing import Union
 
-from sqlalchemy import Column, String, Boolean, UnicodeText, Integer, BIGINT
-from RajniiRobot.modules.sql import SESSION, BASE
+from sqlalchemy import BIGINT, Boolean, Column, Integer, String, UnicodeText
+
+from RajniiRobot.modules.sql import BASE, SESSION, engine
 
 
 class ChatAccessConnectionSettings(BASE):
@@ -13,11 +14,10 @@ class ChatAccessConnectionSettings(BASE):
 
     def __init__(self, chat_id, allow_connect_to_chat):
         self.chat_id = str(chat_id)
-        self.allow_connect_to_chat = str(allow_connect_to_chat)
+        self.allow_connect_to_chat = bool(allow_connect_to_chat)
 
     def __repr__(self):
-        return "<Chat access settings ({}) is {}>".format(
-            self.chat_id, self.allow_connect_to_chat)
+        return f"<Chat access settings ({self.chat_id}) is {self.allow_connect_to_chat}>"
 
 
 class Connection(BASE):
@@ -26,7 +26,7 @@ class Connection(BASE):
     chat_id = Column(String(14))
 
     def __init__(self, user_id, chat_id):
-        self.user_id = user_id
+        self.user_id = int(user_id)
         self.chat_id = str(chat_id)
 
 
@@ -38,19 +38,18 @@ class ConnectionHistory(BASE):
     conn_time = Column(Integer)
 
     def __init__(self, user_id, chat_id, chat_name, conn_time):
-        self.user_id = user_id
+        self.user_id = int(user_id)
         self.chat_id = str(chat_id)
         self.chat_name = str(chat_name)
         self.conn_time = int(conn_time)
 
     def __repr__(self):
-        return "<connection user {} history {}>".format(
-            self.user_id, self.chat_id)
+        return f"<connection user {self.user_id} history {self.chat_id}>"
 
 
-ChatAccessConnectionSettings.__table__.create(checkfirst=True)
-Connection.__table__.create(checkfirst=True)
-ConnectionHistory.__table__.create(checkfirst=True)
+ChatAccessConnectionSettings.__table__.create(bind=engine, checkfirst=True)
+Connection.__table__.create(bind=engine, checkfirst=True)
+ConnectionHistory.__table__.create(bind=engine, checkfirst=True)
 
 CHAT_ACCESS_LOCK = threading.RLock()
 CONNECTION_INSERTION_LOCK = threading.RLock()
@@ -61,10 +60,9 @@ HISTORY_CONNECT = {}
 
 def allow_connect_to_chat(chat_id: Union[str, int]) -> bool:
     try:
-        chat_setting = SESSION.query(ChatAccessConnectionSettings).get(
-            str(chat_id))
+        chat_setting = SESSION.query(ChatAccessConnectionSettings).get(str(chat_id))
         if chat_setting:
-            return chat_setting.allow_connect_to_chat
+            return bool(chat_setting.allow_connect_to_chat)
         return False
     finally:
         SESSION.close()
@@ -73,15 +71,15 @@ def allow_connect_to_chat(chat_id: Union[str, int]) -> bool:
 def set_allow_connect_to_chat(chat_id: Union[int, str], setting: bool):
     with CHAT_ACCESS_LOCK:
         try:
-            chat_setting = SESSION.query(ChatAccessConnectionSettings).get(
-                str(chat_id))
+            chat_key = str(chat_id)
+            chat_setting = SESSION.query(ChatAccessConnectionSettings).get(chat_key)
             if not chat_setting:
-                chat_setting = ChatAccessConnectionSettings(chat_id, setting)
+                chat_setting = ChatAccessConnectionSettings(chat_key, bool(setting))
+            else:
+                chat_setting.allow_connect_to_chat = bool(setting)
 
-            chat_setting.allow_connect_to_chat = setting
             SESSION.add(chat_setting)
             SESSION.commit()
-        # ✅ FIX: Guard transactional states to avoid hanging locked sockets
         finally:
             SESSION.close()
 
@@ -89,10 +87,11 @@ def set_allow_connect_to_chat(chat_id: Union[int, str], setting: bool):
 def connect(user_id, chat_id):
     with CONNECTION_INSERTION_LOCK:
         try:
-            prev = SESSION.query(Connection).get((int(user_id)))
+            uid = int(user_id)
+            prev = SESSION.query(Connection).get(uid)
             if prev:
                 SESSION.delete(prev)
-            connect_to_chat = Connection(int(user_id), chat_id)
+            connect_to_chat = Connection(uid, str(chat_id))
             SESSION.add(connect_to_chat)
             SESSION.commit()
             return True
@@ -102,14 +101,14 @@ def connect(user_id, chat_id):
 
 def get_connected_chat(user_id):
     try:
-        return SESSION.query(Connection).get((int(user_id)))
+        return SESSION.query(Connection).get(int(user_id))
     finally:
         SESSION.close()
 
 
 def curr_connection(chat_id):
     try:
-        return SESSION.query(Connection).get((str(chat_id)))
+        return SESSION.query(Connection).filter(Connection.chat_id == str(chat_id)).first()
     finally:
         SESSION.close()
 
@@ -117,13 +116,12 @@ def curr_connection(chat_id):
 def disconnect(user_id):
     with CONNECTION_INSERTION_LOCK:
         try:
-            disconnect = SESSION.query(Connection).get((int(user_id)))
-            if disconnect:
-                SESSION.delete(disconnect)
+            conn = SESSION.query(Connection).get(int(user_id))
+            if conn:
+                SESSION.delete(conn)
                 SESSION.commit()
                 return True
-            else:
-                return False
+            return False
         finally:
             SESSION.close()
 
@@ -131,84 +129,84 @@ def disconnect(user_id):
 def add_history_conn(user_id, chat_id, chat_name):
     with CONNECTION_HISTORY_LOCK:
         try:
+            uid = int(user_id)
+            cid = str(chat_id)
             conn_time = int(time.time())
-            if HISTORY_CONNECT.get(int(user_id)):
-                counting = (SESSION.query(ConnectionHistory.user_id).filter(
-                    ConnectionHistory.user_id == str(user_id)).count())
-                getchat_id = {}
-                for x in HISTORY_CONNECT[int(user_id)]:
-                    getchat_id[HISTORY_CONNECT[int(user_id)][x]["chat_id"]] = x
-                if chat_id in getchat_id:
-                    todeltime = getchat_id[str(chat_id)]
-                    delold = SESSION.query(ConnectionHistory).get(
-                        (int(user_id), str(chat_id)))
+
+            user_hist = HISTORY_CONNECT.setdefault(uid, {})
+            counting = (
+                SESSION.query(ConnectionHistory.user_id)
+                .filter(ConnectionHistory.user_id == uid)
+                .count()
+            )
+
+            existing_times = {
+                entry["chat_id"]: conn_key for conn_key, entry in user_hist.items()
+            }
+            if cid in existing_times:
+                old_time = existing_times[cid]
+                delold = SESSION.query(ConnectionHistory).get((uid, cid))
+                if delold:
+                    SESSION.delete(delold)
+                user_hist.pop(old_time, None)
+            elif counting >= 5:
+                todel = list(user_hist.keys())
+                todel.reverse()
+                for old_key in todel[4:]:
+                    old_cid = user_hist[old_key]["chat_id"]
+                    delold = SESSION.query(ConnectionHistory).get((uid, old_cid))
                     if delold:
                         SESSION.delete(delold)
-                        HISTORY_CONNECT[int(user_id)].pop(todeltime)
-                elif counting >= 5:
-                    todel = list(HISTORY_CONNECT[int(user_id)])
-                    todel.reverse()
-                    todel = todel[4:]
-                    for x in todel:
-                        chat_old = HISTORY_CONNECT[int(user_id)][x]["chat_id"]
-                        delold = SESSION.query(ConnectionHistory).get(
-                            (int(user_id), str(chat_old)))
-                        if delold:
-                            SESSION.delete(delold)
-                            HISTORY_CONNECT[int(user_id)].pop(x)
-            else:
-                HISTORY_CONNECT[int(user_id)] = {}
-            delold = SESSION.query(ConnectionHistory).get(
-                (int(user_id), str(chat_id)))
+                    user_hist.pop(old_key, None)
+
+            delold = SESSION.query(ConnectionHistory).get((uid, cid))
             if delold:
                 SESSION.delete(delold)
-            history = ConnectionHistory(int(user_id), str(chat_id), chat_name,
-                                        conn_time)
+
+            history = ConnectionHistory(uid, cid, chat_name, conn_time)
             SESSION.add(history)
             SESSION.commit()
-            HISTORY_CONNECT[int(user_id)][conn_time] = {
+
+            user_hist[conn_time] = {
                 "chat_name": chat_name,
-                "chat_id": str(chat_id),
+                "chat_id": cid,
             }
         finally:
             SESSION.close()
 
 
 def get_history_conn(user_id):
-    if not HISTORY_CONNECT.get(int(user_id)):
-        HISTORY_CONNECT[int(user_id)] = {}
-    return HISTORY_CONNECT[int(user_id)]
+    return HISTORY_CONNECT.setdefault(int(user_id), {})
 
 
 def clear_history_conn(user_id):
-    try:
-        todel = list(HISTORY_CONNECT[int(user_id)])
-        for x in todel:
-            chat_old = HISTORY_CONNECT[int(user_id)][x]["chat_id"]
-            delold = SESSION.query(ConnectionHistory).get(
-                (int(user_id), str(chat_old)))
-            if delold:
-                SESSION.delete(delold)
-                HISTORY_CONNECT[int(user_id)].pop(x)
-        SESSION.commit()
-        return True
-    finally:
-        SESSION.close()
+    with CONNECTION_HISTORY_LOCK:
+        try:
+            uid = int(user_id)
+            user_hist = HISTORY_CONNECT.get(uid, {})
+            for conn_key, entry in list(user_hist.items()):
+                old_cid = entry["chat_id"]
+                delold = SESSION.query(ConnectionHistory).get((uid, old_cid))
+                if delold:
+                    SESSION.delete(delold)
+                user_hist.pop(conn_key, None)
+            SESSION.commit()
+            return True
+        finally:
+            SESSION.close()
 
 
 def __load_user_history():
     global HISTORY_CONNECT
     try:
         qall = SESSION.query(ConnectionHistory).all()
-        HISTORY_CONNECT = {}
-        for x in qall:
-            check = HISTORY_CONNECT.get(x.user_id)
-            if check is None:
-                HISTORY_CONNECT[x.user_id] = {}
-            HISTORY_CONNECT[x.user_id][x.conn_time] = {
-                "chat_name": x.chat_name,
-                "chat_id": x.chat_id,
+        loaded = {}
+        for row in qall:
+            loaded.setdefault(row.user_id, {})[row.conn_time] = {
+                "chat_name": row.chat_name,
+                "chat_id": row.chat_id,
             }
+        HISTORY_CONNECT = loaded
     finally:
         SESSION.close()
 

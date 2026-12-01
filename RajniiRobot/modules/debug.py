@@ -53,10 +53,10 @@ support_chat = os.getenv("SUPPORT_CHAT")
 
 
 @dev_plus
-def logs(update: Update, context: CallbackContext) -> None:
+async def logs(update: Update, context: CallbackContext) -> None:
     user = update.effective_user
     with open("log.txt", "rb") as f:
-        context.bot.send_document(document=f, filename=f.name, chat_id=user.id)
+        await context.bot.send_document(document=f, filename=f.name, chat_id=user.id)
 
 
 RAJNI_PTB.add_handler(CommandHandler("logs", logs))

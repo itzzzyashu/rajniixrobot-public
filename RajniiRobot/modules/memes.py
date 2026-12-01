@@ -403,7 +403,7 @@ async def carbon_func(event):
     await m.edit("Uploading...")
     await telethn.send_file(event.chat_id, carbon, file_name="carbon.png")
     await m.delete()
-    carbon.close()
+    await carbon.close()
 
 
 @register(pattern="^/deepfry(?: |$)(.*)")

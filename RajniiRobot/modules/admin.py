@@ -422,7 +422,7 @@ async def promoteanon(update: Update, context: CallbackContext) -> Optional[str]
         rmsg = f"<b>{user_member.user.first_name or user_id}</b> is now anonymous"
         if title:
             rmsg += f" with title <code>{html.escape(title)}</code>"
-        await bot.sendMessage(
+        await bot.send_message(
             chat.id,
             rmsg,
             parse_mode=ParseMode.HTML,
@@ -459,7 +459,7 @@ async def promote(update: Update, context: CallbackContext) -> Optional[str]:
     chat = update.effective_chat
     user = update.effective_user
 
-    promoter = chat.get_member(user.id)
+    promoter = await chat.get_member(user.id)
 
     user_id, title = await extract_user_and_text(message, args)
 
@@ -514,7 +514,7 @@ async def promote(update: Update, context: CallbackContext) -> Optional[str]:
                 "An error occurred while promoting.")
         return
 
-    await bot.sendMessage(
+    await bot.send_message(
         chat.id,
         f"<b>╔━「 Promote in {chat.title}</b> \n"
         f"<b>➛ Admin:</b> {mention_html(user.id, user.first_name)} \n"
@@ -569,7 +569,7 @@ async def midpromote(update: Update,
     chat = update.effective_chat
     user = update.effective_user
 
-    promoter = chat.get_member(user.id)
+    promoter = await chat.get_member(user.id)
 
     user_id, title = await extract_user_and_text(message, args)
 
@@ -618,7 +618,7 @@ async def midpromote(update: Update,
                 "An error occured while midpromoting.")
         return
 
-    await bot.sendMessage(
+    await bot.send_message(
         chat.id,
         f"<b>╔━「 MidPromote in {chat.title}</b> \n"
         f"<b>➛ Admin:</b> {mention_html(user.id, user.first_name)} \n"
@@ -673,7 +673,7 @@ async def lowpromote(update: Update,
     chat = update.effective_chat
     user = update.effective_user
 
-    promoter = chat.get_member(user.id)
+    promoter = await chat.get_member(user.id)
 
     user_id, title = await extract_user_and_text(message, args)
 
@@ -721,7 +721,7 @@ async def lowpromote(update: Update,
                 "An error occured while lowpromoting.")
         return
 
-    await bot.sendMessage(
+    await bot.send_message(
         chat.id,
         f"<b>╔━「 LowPromote in {chat.title}</b> \n"
         f"<b>➛ Admin:</b> {mention_html(user.id, user.first_name)} \n"
@@ -776,7 +776,7 @@ async def fullpromote(update: Update,
     chat = update.effective_chat
     user = update.effective_user
 
-    promoter = chat.get_member(user.id)
+    promoter = await chat.get_member(user.id)
 
     user_id, title = await extract_user_and_text(message, args)
 
@@ -817,7 +817,7 @@ async def fullpromote(update: Update,
             "An error occurred while promoting.")
         return
 
-    await bot.sendMessage(
+    await bot.send_message(
         chat.id,
         f"<b>╔━「 FullPromote in {chat.title}</b> \n"
         f"<b>➛ Admin:</b> {mention_html(user.id, user.first_name)} \n"
@@ -879,7 +879,7 @@ async def middemote(update: Update,
         return
 
     try:
-        user_member = chat.get_member(user_id)
+        user_member = await chat.get_member(user_id)
     except:
         return
 
@@ -913,7 +913,7 @@ async def middemote(update: Update,
             #can_manage_video_chats=False
         )
 
-        await bot.sendMessage(
+        await bot.send_message(
             chat.id,
             f"<b>╔═━「 ⏬ MidDemote Event Of {chat.title}  」</b> \n"
             f"<b>➛ Admin:</b>  {mention_html(user.id, user.first_name)}\n"
@@ -960,7 +960,7 @@ async def demote(update: Update,
         return
 
     try:
-        user_member = chat.get_member(user_id)
+        user_member = await chat.get_member(user_id)
     except Exception as e:
         await message.reply_text(f"Error: {e}")
         return
@@ -994,7 +994,7 @@ async def demote(update: Update,
             can_manage_video_chats=False,
             is_anonymous=False,
         )
-        await bot.sendMessage(
+        await bot.send_message(
             chat.id,
             "<b>{}</b> was demoted{}.".format(
                 user_member.user.first_name or user_id,
@@ -1040,7 +1040,7 @@ async def demoteanon(update: Update,
         user_id = user.id
 
     try:
-        user_member = chat.get_member(user_id)
+        user_member = await chat.get_member(user_id)
     except Exception as e:
         await message.reply_text("Error:\n`{}`".format(e))
         return
@@ -1099,7 +1099,7 @@ async def demoteanon(update: Update,
         )
 
         rmsg = f"<b>{user_member.user.first_name or user_id}</b> is no longer anonymous"
-        await bot.sendMessage(
+        await bot.send_message(
             chat.id,
             rmsg,
             parse_mode=ParseMode.HTML,
@@ -1141,7 +1141,7 @@ async def set_title(update: Update,
 
     user_id, title = await extract_user_and_text(message, args)
     try:
-        user_member = chat.get_member(user_id)
+        user_member = await chat.get_member(user_id)
     except:
         return
 
@@ -1187,7 +1187,7 @@ async def set_title(update: Update,
         )
         return
 
-    await bot.sendMessage(
+    await bot.send_message(
         chat.id,
         f"Sucessfully set title for <code>{user_member.user.first_name or user_id}</code> "
         f"to <code>{html.escape(title[:16])}</code>!",
@@ -1240,7 +1240,7 @@ async def pin(update: Update, context: CallbackContext) -> str:
                                          callback_data="close2"),
                 ]]),
                 parse_mode=ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
             )
         except BadRequest as excp:
             if excp.message != "Chat_not_modified":
@@ -1264,7 +1264,7 @@ async def unpin(update: Update, context: CallbackContext) -> None:
     msg = update.effective_message
     bot = context.bot
     msg_id = msg.reply_to_message.message_id if msg.reply_to_message else msg.message_id
-    unpinner = chat.get_member(user.id)
+    unpinner = await chat.get_member(user.id)
 
     if (not (unpinner.can_pin_messages or unpinner.status == "creator")
             and user.id not in SUDO_USERS):
@@ -1290,7 +1290,7 @@ async def unpin(update: Update, context: CallbackContext) -> None:
             await msg.reply_text(
                 f"Unpinned <a href='{message_link}'>this message</a>.",
                 parse_mode=ParseMode.HTML,
-                disable_web_page_preview=True,
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
             )
         except BadRequest as excp:
             if excp.message != "Chat_not_modified":
@@ -1324,7 +1324,7 @@ async def pinned(update: Update, context: CallbackContext) -> str:
               if update.effective_message.reply_to_message else
               update.effective_message.message_id)
 
-    chat = bot.getChat(chat_id=msg.chat.id)
+    chat = await bot.get_chat(chat_id=msg.chat.id)
     if chat.pinned_message:
         pinned_id = chat.pinned_message.message_id
         if msg.chat.username:
@@ -1338,7 +1338,7 @@ async def pinned(update: Update, context: CallbackContext) -> str:
             f"📌 Pinned the message on {html.escape(chat.title)}.",
             reply_to_message_id=msg_id,
             parse_mode=ParseMode.HTML,
-            disable_web_page_preview=True,
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton(
                     text="Pinned Messages",
@@ -1364,8 +1364,8 @@ async def invite(update: Update, context: CallbackContext) -> None:
 
     if chat.username:
         await message.reply_text(f"https://telegram.dog/{chat.username}")
-    elif chat.type in [chat.SUPERGROUP, chat.CHANNEL]:
-        bot_member = chat.get_member(bot.id)
+    elif chat.type in [ChatType.SUPERGROUP, ChatType.CHANNEL]:
+        bot_member = await chat.get_member(bot.id)
         if bot_member.can_invite_users:
             invitelink = await bot.exportChatInviteLink(chat.id)
             await update.effective_message.reply_text(invitelink)
@@ -1488,7 +1488,7 @@ async def permapin(update: Update, context: CallbackContext) -> None:
             content,
             caption=text,
             parse_mode=ParseMode.MARKDOWN_V2,
-            disable_web_page_preview=True,
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
             reply_markup=InlineKeyboardMarkup(tombol))
     if sendingmsg is None:
         await context.bot.send_message(chat_id, "Specify what to pin!")
@@ -1513,9 +1513,9 @@ async def permanent_pin_set(update: Update,
 
     conn = await connected(context.bot, update, chat, user.id, need_admin=True)
     if conn:
-        chat = RAJNI_PTB.bot.getChat(conn)
+        chat = await RAJNI_PTB.bot.get_chat(conn)
         chat_id = conn
-        chat_name = RAJNI_PTB.bot.getChat(conn).title
+        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
         if not args:
             get_permapin = sql.get_permapin(chat_id)
             text_maker = f"Cleanlinked is currently set to: `{bool(int(get_permapin))}`"
@@ -1636,7 +1636,7 @@ async def permanent_pin(update: Update,
         if to_del:
             try:
                 LOGGER.debug(message.message_id)
-                context.bot.deleteMessage(chat.id, message.message_id)
+                await context.bot.delete_message(chat.id, message.message_id)
             except BadRequest:
                 await context.bot.send_message(
                     chat.id, "Cleanlinked error: cannot delete pinned msg")

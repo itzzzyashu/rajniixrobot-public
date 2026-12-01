@@ -221,7 +221,7 @@ async def disconnect_chat(update: Update, context: CallbackContext) -> None:
 async def connected(bot: Bot, update: Update, chat, user_id, need_admin=True):
     user = update.effective_user
 
-    if chat.type == chat.PRIVATE and sql.get_connected_chat(user_id):
+    if chat.type == ChatType.PRIVATE and sql.get_connected_chat(user_id):
         conn_id = sql.get_connected_chat(user_id).chat_id
         getstatusadmin = await bot.get_chat_member(
             conn_id, update.effective_message.from_user.id)
