@@ -2,7 +2,7 @@
 import html
 import contextlib
 import RajniiRobot.modules.sql.welcome_sql as sql
-
+from apscheduler.jobstores.base import JobLookupError
 from typing import Optional
 from datetime import timedelta
 
@@ -149,9 +149,9 @@ async def enable_raid_cb(update: Update, ctx: CallbackContext) -> Optional[str]:
         parse_mode=ParseMode.HTML)
     LOGGER.info("enabled raid mode in {} for {}".format(
         chat_id, readable_time))
-    with contextlib.suppress(KeyError):
+    with contextlib.suppress(KeyError, JobLookupError):
         oldRaid = RUNNING_RAIDS.pop(int(chat_id))
-#        j.scheduler.remove_job(oldRaid)  # check if there was an old job
+        ctx.job_queue.scheduler.remove_job(oldRaid)
 
     async def disable_raid(_):
         sql.setRaidStatus(chat_id, False, t, acttime)
@@ -159,8 +159,8 @@ async def enable_raid_cb(update: Update, ctx: CallbackContext) -> Optional[str]:
         await ctx.bot.send_message(chat_id,
                              "Raid mode has been automatically disabled!")
 
-#    raid = j.run_once(disable_raid, time)
-    RUNNING_RAIDS[int(chat_id)] = raid.job.id
+    raid_job = ctx.job_queue.run_once(disable_raid, time)
+    RUNNING_RAIDS[int(chat_id)] = raid_job.id
     return (f"<b>{html.escape(chat.title)}:</b>\n"
             f"#RAID\n"
             f"Enabled for {readable_time}\n"

@@ -15,8 +15,7 @@ from telegram.ext import (
     MessageHandler,
 )
 
-from telegram import (
-    Update, )
+from telegram import Update, LinkPreviewOptions
 from telegram.constants import ParseMode, MessageLimit
 
 

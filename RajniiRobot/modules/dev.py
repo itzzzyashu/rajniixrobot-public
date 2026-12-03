@@ -3,7 +3,7 @@ import os
 import subprocess
 import sys
 import asyncio
-
+import RajniiRobot
 from RajniiRobot import RAJNI_PTB, DEV_USERS, telethn, OWNER_ID
 from RajniiRobot.modules.helper_funcs.chat_status import dev_plus
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
@@ -34,19 +34,29 @@ async def leave_cb(update: Update, context: CallbackContext) -> None:
 async def allow_groups(update: Update,
                        context: CallbackContext) -> None:
     args = context.args
+
     if not args:
-        state = "off" if ALLOW_CHATS else "Lockdown is " + "on"
-        await update.effective_message.reply_text(f"Current state: {state}")
+        state = "off" if RajniiRobot.ALLOW_CHATS else "on"
+        await update.effective_message.reply_text(
+            f"Current lockdown state: {state}"
+        )
         return
+
     if args[0].lower() in ["off", "no"]:
-        ALLOW_CHATS = True
+        RajniiRobot.ALLOW_CHATS = True
+
     elif args[0].lower() in ["yes", "on"]:
-        ALLOW_CHATS = False
+        RajniiRobot.ALLOW_CHATS = False
+
     else:
         await update.effective_message.reply_text(
-            "Format: /lockdown Yes/No or Off/On")
+            "Format: /lockdown Yes/No or Off/On"
+        )
         return
-    await update.effective_message.reply_text("Done! Lockdown value toggled.")
+
+    await update.effective_message.reply_text(
+        "Done! Lockdown value toggled."
+    )
 
 
 class Store:

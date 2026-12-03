@@ -130,7 +130,7 @@ async def set_flood(update: Update, context: CallbackContext) -> str:
     else:
         if update.effective_message.chat.type == ChatType.PRIVATE:
             await send_message(
-                msg,
+                message,
                 "This command is meant to use in group not in PM",
             )
             return ""

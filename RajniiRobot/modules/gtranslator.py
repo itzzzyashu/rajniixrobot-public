@@ -4,7 +4,7 @@ import requests
 
 from gtts import gTTS
 from gpytranslate import SyncTranslator
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, LinkPreviewOptions
 from telegram.ext import CallbackContext
 from telegram.constants import ParseMode
 

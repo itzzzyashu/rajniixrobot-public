@@ -5,7 +5,7 @@ import platform
 import git
 import RajniiRobot.modules.sql.users_sql as sql
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, __version__ as ptbver
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, __version__ as ptbver, LinkPreviewOptions
 from telegram.constants import ParseMode
 from telegram.ext import CommandHandler, CallbackQueryHandler
 from telegram.helpers import escape_markdown

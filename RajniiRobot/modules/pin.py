@@ -2,9 +2,9 @@ from re import compile
 
 from telethon import events, Button
 from telethon.errors import ChatAdminRequiredError
-
+import telethon
 from RajniiRobot.utils.pluginhelp import member_permissions
-from RajniiRobot import telethn, db
+from RajniiRobot import telethn, db, motor
 
 BTN_URL_REGEX = compile(
     r"(\[([^\[]+?)\]\(buttonurl:(?:/{0,2})(.+?)(:same)?\))")
@@ -91,8 +91,8 @@ class MongoDB:
         return result.modified_count, new_document
 
     @staticmethod
-    async def close():
-        return await mongodb_client.close()
+    def close():
+        return motor.close()
 
 
 def __connect_first():

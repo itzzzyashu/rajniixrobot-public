@@ -71,7 +71,9 @@ if sys.version_info[0] < 3 or sys.version_info[1] < 9:
     sys.exit(1)
 
 
-ENV = bool(os.environ.get('ENV', False))
+ENV = os.getenv("ENV", "").strip().lower() in {
+    "1", "true", "yes", "on"
+}
 
 if ENV:
     TOKEN = os.environ.get("TOKEN")
@@ -113,7 +115,8 @@ if ENV:
         }
     except ValueError:
         raise Exception("Your scout users list does not contain valid integers.")
-
+    ARQ_API_URL = os.getenv("ARQ_API_URL")
+    ARQ_API_KEY = os.getenv("ARQ_API_KEY")
     INFOPIC = bool(os.environ.get("INFOPIC", False))  
     GLOBAL_LOGS = os.environ.get("GLOBAL_LOGS")  
     ERROR_LOGS = os.environ.get("ERROR_LOGS")  
@@ -277,6 +280,7 @@ try:
 except Exception as e:
     LOGGER.error(f"[{BOT_NAME}] | Initializing Telethon Client Failed\nError: {e}\n{traceback.format_exc()}")
 
+
 # Initializing RAJNII_PTB
 try:
     defaults = Defaults(block=False)
@@ -302,94 +306,139 @@ except Exception as e:
     )
     sys.exit(1)
 
-# Global Network Session Variables Placeholders
+
+# Global Network Session Variables
 aiohttpsession: ClientSession | None = None
 arq = None
 http: AsyncClient | None = None
 
 
-# Initialize aiohttp session (must be async)
+# Initialize aiohttp session
 async def init_aiohttp_session():
     global aiohttpsession
+
     try:
         if aiohttpsession is None or aiohttpsession.closed:
             aiohttpsession = ClientSession()
+
         LOGGER.info(f"[{BOT_NAME}] | Initialized aiohttp session.")
-        return {"status": True, "aiohttpsession": aiohttpsession}
+
+        return {
+            "status": True,
+            "aiohttpsession": aiohttpsession,
+        }
+
     except Exception as e:
-        LOGGER.error(f"[{BOT_NAME}] | Could not initialize aiohttp session. Error: {e}")
+        LOGGER.exception(
+            f"[{BOT_NAME}] | Could not initialize aiohttp session: {e}"
+        )
         return {"status": False}
 
 
 # Close aiohttp session
 async def close_aiohttp_session():
     global aiohttpsession
-    if aiohttpsession is not None:
-        try:
+
+    try:
+        if aiohttpsession is not None:
             if not aiohttpsession.closed:
                 await aiohttpsession.close()
-            LOGGER.info(f"[{BOT_NAME}] | Aiohttp session closed.")
-            return {"status": True}
-        except Exception as e:
-            LOGGER.error(f"[{BOT_NAME}] | Error closing aiohttp session: {e}")
-            return {"status": False}
-    LOGGER.warning(f"[{BOT_NAME}] | No aiohttp session to close.")
-    return {"status": True}
+
+            aiohttpsession = None
+            LOGGER.info(f"[{BOT_NAME}] | aiohttp session closed.")
+
+        return {"status": True}
+
+    except Exception as e:
+        LOGGER.exception(
+            f"[{BOT_NAME}] | Error closing aiohttp session: {e}"
+        )
+        return {"status": False}
 
 
-# Initialize HTTPX Client Cleanly inside the loop setup phase
+# Initialize HTTPX client
 async def init_http_client():
     global http
+
     try:
-        timeout = Timeout(20)
         if http is None or http.is_closed:
-            http = AsyncClient(http2=True, read_timeout=timeout)
-        LOGGER.info(
-            f"[{BOT_NAME}] | Initialized global HTTPX AsyncClient cleanly inside active loop context."
-        )
+            http = AsyncClient(
+                timeout=Timeout(20.0),
+                http2=False,
+            )
+
+        LOGGER.info(f"[{BOT_NAME}] | HTTPX client initialized.")
         return True
+
     except Exception as e:
-        LOGGER.error(
-            f"[{BOT_NAME}] | Initializing HTTPX Client Failed\nError: {e}\n{traceback.format_exc()}"
+        LOGGER.exception(
+            f"[{BOT_NAME}] | HTTPX initialization failed: {e}"
         )
         return False
 
 
-# Clear HTTPX closure function mapped for the termination handler
+# Close HTTPX client
 async def close_http_client():
     global http
-    if http is not None:
-        try:
+
+    try:
+        if http is not None:
             if not http.is_closed:
                 await http.aclose()
-            LOGGER.info(f"[{BOT_NAME}] | Global HTTPX AsyncClient closed cleanly.")
-        except Exception as e:
-            LOGGER.error(f"[{BOT_NAME}] | Error closing HTTPX Client: {e}")
+
+            http = None
+            LOGGER.info(f"[{BOT_NAME}] | HTTPX client closed.")
+
+    except Exception as e:
+        LOGGER.exception(
+            f"[{BOT_NAME}] | Error closing HTTPX client: {e}"
+        )
 
 
 # Initialize ARQ client
-async def init_arq_client(session: aiohttp.ClientSession):
+async def init_arq_client(session: ClientSession | None = None):
     global arq
-    if session is None:
-        raise RuntimeError("aiohttp session must be initialized first.")
+
+    if session is None or session.closed:
+        raise RuntimeError(
+            "A valid aiohttp session is required before initializing ARQ."
+        )
+
+    if not ARQ_API_URL or not ARQ_API_KEY:
+        raise RuntimeError(
+            "ARQ_API_URL or ARQ_API_KEY is missing from configuration."
+        )
+
     try:
         arq = ARQ(ARQ_API_URL, ARQ_API_KEY, session)
-        LOGGER.info(f"[{BOT_NAME}] | ARQ Client initialized successfully.")
+
+        LOGGER.info(f"[{BOT_NAME}] | ARQ client initialized successfully.")
+        return arq
+
     except Exception as e:
-        LOGGER.error(
-            f"[{BOT_NAME}] | Failed to initialize ARQ Client\n"
-            f"Error: {e}\n{traceback.format_exc()}"
+        LOGGER.exception(
+            f"[{BOT_NAME}] | ARQ initialization failed: {e}"
         )
-        raise RuntimeError("ARQ Client initialization failed") from e
+        arq = None
+        raise RuntimeError("ARQ initialization failed.") from e
+
 
 # Initializing Telethon Userbot Client
+ubot: TelegramClient | None = None
 try:
     ubot = TelegramClient(StringSession(STRING_SESSION), API_ID, API_HASH)
-    LOGGER.info(f"[{BOT_NAME}] | Connected to {BOT_NAME}\'s Userbot. (telegram.me/iKeshavVirmani)")
+    LOGGER.info(f"[{BOT_NAME}] | Connected to {BOT_NAME}'s Userbot. (telegram.me/iKeshavVirmani)")
 except Exception as e:
-    LOGGER.error(f"[{BOT_NAME}] | Connection to {BOT_NAME}\'s Userbot Failed. (telegram.me/iKeshavVirmani)\nError: {e}\n{traceback.format_exc()}")
+    LOGGER.error(
+        f"[{BOT_NAME}] | Connection to {BOT_NAME}'s Userbot Failed. (telegram.me/iKeshavVirmani)\n"
+        f"Error: {e}\n{traceback.format_exc()}"
+    )
 
-# Connecting to MongoDB Database 
+# Connecting to MongoDB Database
+mongodb = None
+motor = None
+db = None
+engine = None
 try:
     mongodb = MongoClient(MONGO_DB_URL, 27017)[MONGO_DB]
     motor = AsyncIOMotorClient(MONGO_DB_URL)
@@ -397,38 +446,45 @@ try:
     engine = AIOEngine(motor, MONGO_DB)
     LOGGER.info(f"[{BOT_NAME}] | Connected to Database • Asia/Mumbai • MongoDB Database (NOSQL)")
 except Exception as e:
-    LOGGER.error(f"[{BOT_NAME}] | Connection to Database • Asia/Mumbai • MongoDB Database (NOSQL)\nError: {e}\n{traceback.format_exc()}")
+    LOGGER.error(
+        f"[{BOT_NAME}] | Connection to Database Failed • Asia/Mumbai • MongoDB Database (NOSQL)\n"
+        f"Error: {e}\n{traceback.format_exc()}"
+    )
 
 # Connecting to Redis Database
-REDIS_URL = f"redis://:{REDIS_PASSWORD}@{REDIS_ENDPOINT}"
-REDIS = StrictRedis.from_url(REDIS_URL, decode_responses=True)
+REDIS = None
 try:
+    REDIS_URL = f"redis://:{REDIS_PASSWORD}@{REDIS_ENDPOINT}"
+    REDIS = StrictRedis.from_url(REDIS_URL, decode_responses=True)
     REDIS.ping()
     LOGGER.info(f"[{BOT_NAME}] | Connected to Database • Data Center • Asia/Mumbai • Redis Database")
 except Exception as e:
-    LOGGER.error(f"[{BOT_NAME}] | Connection to Database Failed • Data Center • Asia/Mumbai • Redis Database\nError: {e}\n{traceback.format_exc()}")
+    LOGGER.error(
+        f"[{BOT_NAME}] | Connection to Database Failed • Data Center • Asia/Mumbai • Redis Database\n"
+        f"Error: {e}\n{traceback.format_exc()}"
+    )
 
-LOGGER.info(f"""\n
-=======================================================
-[{BOT_NAME}] | TUU | Initialization Completed
-[{BOT_NAME}] | TUU | Visit @{UPDATES_LOGS} for Updates!!
-=======================================================\n\n\n""")
+LOGGER.info(
+    f"\n\n=======================================================\n"
+    f"[{BOT_NAME}] | TUU | Initialization Completed\n"
+    f"[{BOT_NAME}] | TUU | Visit @{UPDATES_LOGS} for Updates!!\n"
+    f"=======================================================\n\n\n"
+)
+
+apps = [client for client in (globals().get("telethn"), ubot) if client is not None]
 
 
 async def get_entity(client, entity):
-    from telethon.tl.types import User, Chat, Channel
-    from telethon.errors import PeerIdInvalidError, ChannelInvalidError
-    
+    from telethon.errors import ChannelInvalidError, PeerIdInvalidError
+    from telethon.tl.types import Channel, Chat, User
+
     entity_client = client
     if not isinstance(entity, (User, Chat, Channel)):
         try:
             entity = int(entity)
         except (ValueError, TypeError):
-            try:
-                entity = entity.id
-            except AttributeError:
-                pass
-                
+            entity = getattr(entity, "id", entity)
+
         try:
             entity = await client.get_entity(entity)
         except (PeerIdInvalidError, ChannelInvalidError, ValueError):
@@ -437,16 +493,17 @@ async def get_entity(client, entity):
                     try:
                         entity = await app_client.get_entity(entity)
                     except (PeerIdInvalidError, ChannelInvalidError, ValueError):
-                        pass
+                        continue
                     else:
                         entity_client = app_client
                         break
             else:
                 entity = await client.get_entity(entity)
                 entity_client = client
+
     return entity, entity_client
 
-apps = [telethn, ubot]
+
 SUDO_USERS = list(SUDO_USERS) + list(DEV_USERS)
 DEV_USERS = list(DEV_USERS)
 WHITELIST_USERS = list(WHITELIST_USERS)

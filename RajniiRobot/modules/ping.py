@@ -2,7 +2,7 @@ import time
 import requests
 
 from typing import List
-from telegram import Update
+from telegram import Update, LinkPreviewOptions
 from telegram.constants import ParseMode
 
 from RajniiRobot import StartTime, RAJNI_PTB

@@ -5,7 +5,7 @@ from typing import List
 from requests import get
 from RajniiRobot import TIME_API_KEY, RAJNI_PTB
 from RajniiRobot.modules.disable import DisableAbleCommandHandler
-from telegram import Update
+from telegram import Update, LinkPreviewOptions
 from telegram.constants import ParseMode
 from telegram.ext import CallbackContext
 

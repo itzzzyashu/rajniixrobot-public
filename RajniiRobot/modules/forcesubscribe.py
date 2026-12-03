@@ -1,6 +1,6 @@
 import logging
 import time
-
+import telethon
 from telethon import events, Button
 from telethon.tl.types import (
     ChannelParticipantsAdmins,

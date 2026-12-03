@@ -18,12 +18,12 @@ from telegram import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     LinkPreviewOptions,
-    Update,
+    Update, Chat, Message, User
 )
 from telegram.ext import (ContextTypes, filters, CallbackQueryHandler, MessageHandler)
 from telegram.error import (BadRequest, ChatMigrated, NetworkError, TelegramError, TimedOut, Forbidden)
 from telegram.helpers import escape_markdown
-from telegram.constants import ParseMode
+from telegram.constants import ParseMode, ChatType
 CallbackContext = ContextTypes.DEFAULT_TYPE
 
 from RajniiRobot.modules import ALL_MODULES
@@ -47,6 +47,7 @@ from RajniiRobot import (
     BOT_START_GIF,
     BOT_START_PIC,
     ERROR_LOGS,
+    GLOBAL_LOGS,
     RAJNI_PTB,
     SOURCE_CODE,
     StartTime,
@@ -131,25 +132,25 @@ if FAILED_PLUGINS:
     LOGGER.warning(f"\n\n-------------------------------\nFailed to load plugins: {FAILED_PLUGINS}\n\n")
 
 
-
 # Get Readable Time Format
-def get_readable_time(seconds: int) -> str:
+def get_readable_time(seconds: float | int) -> str:
+    seconds = max(0, int(seconds))
+    if seconds == 0:
+        return "0s"
+
     count = 0
     ping_time = ""
-    time_list = []
+    time_list: list[str] = []
     time_suffix_list = ["s", "m", "h", "days"]
 
     while count < 4:
         count += 1
-        remainder, result = divmod(seconds, 60) if count < 3 else divmod(
-            seconds, 24)
+        remainder, result = divmod(seconds, 60) if count < 3 else divmod(seconds, 24)
         if seconds == 0 and remainder == 0:
             break
-        time_list.append(int(result))
+        time_list.append(f"{int(result)}{time_suffix_list[count - 1]}")
         seconds = int(remainder)
 
-    for x in range(len(time_list)):
-        time_list[x] = str(time_list[x]) + time_suffix_list[x]
     if len(time_list) == 4:
         ping_time += f"{time_list.pop()}, "
 
@@ -159,93 +160,99 @@ def get_readable_time(seconds: int) -> str:
     return ping_time
 
 
-
 # Debugging handlers
-async def test(update: Update, context: CallbackContext):
+async def test(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    # LOGGER.debug(eval(str(update)))
+    # await update.effective_message.reply_text("Hola tester! _I_ *have* `markdown`", parse_mode=ParseMode.MARKDOWN)
     if update.effective_message:
         await update.effective_message.reply_text("This person edited a message")
         LOGGER.debug(update.effective_message)
 
 
-async def error_handler(update: Update, context: CallbackContext):
+async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
     """Log the error and send a telegram message to notify the developer."""
     LOGGER.error(msg="Exception while handling an update:", exc_info=context.error)
-    tb_list = traceback.format_exception(None, context.error, context.error.__traceback__)
-    tb = "".join(tb_list)
-    update_dict = update.to_dict() if update else {}
+    if context.error is not None:
+        tb_list = traceback.format_exception(
+            type(context.error), context.error, context.error.__traceback__
+        )
+        tb = "".join(tb_list)
+    else:
+        tb = "No exception traceback available."
+
+    update_dict = update.to_dict() if isinstance(update, Update) else {}
     message = (
-        "An exception was raised while handling an update\n"
+        f"An exception was raised while handling an update\n"
         f"<pre>update = {html.escape(json.dumps(update_dict, indent=2, ensure_ascii=False))}</pre>\n\n"
         f"<pre>{html.escape(tb)}</pre>"
     )
     if len(message) >= 4096:
         message = message[:4096]
+
     await context.bot.send_message(chat_id=OWNER_ID, text=message, parse_mode=ParseMode.HTML)
 
 
-# Error Callback
-async def error_callback(_, context: CallbackContext):
+# Error Callback (kept for direct invocation if needed; use Application.add_error_handler for PTB updates)
+async def error_callback(_: object, context: ContextTypes.DEFAULT_TYPE):
+    if context.error is None:
+        return
     try:
         raise context.error
-    except (BadRequest, TimedOut, NetworkError, ChatMigrated, TelegramError):
+    except BadRequest:
+        pass
+    except TimedOut:
+        pass
+    except NetworkError:
+        pass
+    except ChatMigrated:
+        pass
+    except TelegramError:
         pass
 
-async def _maybe_await(result):
-    if inspect.isawaitable(result):
-        return await result
-    return result
 
 # Start Handler
-async def start(update: Update, context: CallbackContext):
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     LOGGER.info("ok")
-    if not update.effective_message or not update.effective_chat:
-        return
-
     args = context.args or []
     uptime = get_readable_time(time.time() - StartTime)
 
-    if update.effective_chat.type == "private":
+    if update.effective_chat.type == ChatType.PRIVATE:
         if len(args) >= 1:
             arg_lower = args[0].lower()
             if arg_lower == "help":
-                await _maybe_await(await send_help(update.effective_chat.id, HELP_SECTION_STRING))
+                await send_help(context, update.effective_chat.id, HELP_SECTION_STRING)
             elif arg_lower.startswith("ghelp_"):
                 mod = arg_lower.split("_", 1)[1]
                 if not HELPABLE.get(mod, False):
                     return
-                await _maybe_await(
-                    await send_help(
-                        update.effective_chat.id,
-                        HELPABLE[mod].__help__,
-                        InlineKeyboardMarkup([
-                            [
-                                InlineKeyboardButton(text="☆ Back", callback_data="help_back"),
-                                InlineKeyboardButton(text="☆ Home", callback_data="rajni_back"),
-                            ]
-                        ]),
-                    )
+                await send_help(
+                    context,
+                    update.effective_chat.id,
+                    HELPABLE[mod].__help__,
+                    InlineKeyboardMarkup([
+                        [
+                            InlineKeyboardButton(text="☆ Back", callback_data="help_back"),
+                            InlineKeyboardButton(text="☆ Home", callback_data="rajni_back"),
+                        ]
+                    ]),
                 )
-            elif arg_lower == "markdownhelp" and "extras" in IMPORTED:
-                await _maybe_await(IMPORTED["extras"].markdown_help_sender(update))
-            elif arg_lower == "disasters" and "disasters" in IMPORTED:
-                await _maybe_await(IMPORTED["disasters"].send_disasters(update))
+            elif arg_lower == "markdownhelp":
+                await IMPORTED["extras"].markdown_help_sender(update, context)
+            elif arg_lower == "disasters":
+                await IMPORTED["disasters"].send_disasters(update, context)
             elif arg_lower.startswith("stngs_"):
                 match = re.match(r"stngs_(.*)", arg_lower)
-                if match and update.effective_user:
-                    chat = await RAJNI_PTB.bot.get_chat(match[1])
-                    is_admin = await _maybe_await(is_user_admin(chat, update.effective_user.id))
-                    await _maybe_await(
-                        send_settings(match[1], update.effective_user.id, not is_admin)
-                    )
+                chat = await context.bot.get_chat(match[1])
+                is_admin = await is_user_admin(chat, update.effective_user.id)
+                await send_settings(match.group(1), update.effective_user.id, user=not is_admin)
             elif args[0][1:].isdigit() and "rules" in IMPORTED:
-                await _maybe_await(IMPORTED["rules"].send_rules(update, args[0], from_pm=True))
+                await IMPORTED["rules"].send_rules(update, args[0], from_pm=True)
         else:
-            bot_first_name = context.bot.first_name or BOT_NAME
             await update.effective_message.reply_text(
                 START_SECTION_STRING.format(
-                    escape_markdown(bot_first_name),
+                    escape_markdown(context.bot.first_name, version=1),
                     BOT_START_PIC,
-                    escape_markdown(uptime),
+                    escape_markdown(uptime, version=1),
                     sql.num_users(),
                     sql.num_chats(),
                 ),
@@ -264,49 +271,33 @@ async def start(update: Update, context: CallbackContext):
                         InlineKeyboardButton(text="☆ Help", callback_data="help_back"),
                     ],
                     [
-                        InlineKeyboardButton(
-                            text="☆ Powered by Unix System ☆",
-                            url="https://telegram.me/TeamUnixSystem",
-                        )
+                        InlineKeyboardButton(text="☆ Powered by Unix System ☆", url="https://telegram.me/TeamUnixSystem")
                     ],
                 ]),
             )
     else:
-        support_handle = str(SUPPORT_CHAT or "").lstrip("@")
-        updates_handle = str(UPDATES_LOGS or "").lstrip("@")
-        global_handle = str(GLOBAL_LOGS or "").lstrip("@")
         await update.effective_message.reply_animation(
             BOT_START_GIF,
             caption=START_GROUP_STRING.format(uptime),
             parse_mode=ParseMode.HTML,
             reply_markup=InlineKeyboardMarkup([
                 [
-                    InlineKeyboardButton(
-                        text="➥ Support", url=f"https://telegram.me/{support_handle}"
-                    ),
-                    InlineKeyboardButton(
-                        text="➥ Updates", url=f"https://telegram.me/{updates_handle}"
-                    ),
-                    InlineKeyboardButton(
-                        text="➥ Global", url=f"https://telegram.me/{global_handle}"
-                    ),
+                    InlineKeyboardButton(text="➥ Support", url=f"https://telegram.me/{SUPPORT_CHAT}"),
+                    InlineKeyboardButton(text="➥ Updates", url=f"https://telegram.me/{UPDATES_LOGS}"),
+                    InlineKeyboardButton(text="➥ Global", url=f"https://telegram.me/{GLOBAL_LOGS}"),
                 ],
                 [
-                    InlineKeyboardButton(
-                        text="☆ Unix System ☆", url="https://telegram.me/TeamUnixSystem"
-                    )
+                    InlineKeyboardButton(text="☆ Unix System ☆", url="https://telegram.me/TeamUnixSystem")
                 ],
             ]),
         )
 
 
-
 # Help Handler
-async def send_help(chat_id, text, keyboard=None, context: Optional[CallbackContext] = None):
+async def send_help(context: ContextTypes.DEFAULT_TYPE, chat_id: int, text: str, keyboard=None):
     if not keyboard:
         keyboard = InlineKeyboardMarkup(paginate_modules(0, HELPABLE, "help"))
-    bot = context.bot if context else RAJNI_PTB.bot
-    await bot.send_message(
+    await context.bot.send_message(
         chat_id=chat_id,
         text=text,
         parse_mode=ParseMode.MARKDOWN,
@@ -316,10 +307,8 @@ async def send_help(chat_id, text, keyboard=None, context: Optional[CallbackCont
 
 
 # Help Buttons Callback
-async def help_button(update: Update, context: CallbackContext):
+async def help_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    if not query or not query.data or not query.message:
-        return
     mod_match = re.match(r"help_module\((.+?)\)", query.data)
     prev_match = re.match(r"help_prev\((.+?)\)", query.data)
     next_match = re.match(r"help_next\((.+?)\)", query.data)
@@ -327,10 +316,7 @@ async def help_button(update: Update, context: CallbackContext):
     try:
         if mod_match:
             module = mod_match.group(1)
-            text = (
-                f"Here is the help for *{HELPABLE[module].__mod_name__}* module:\n"
-                + HELPABLE[module].__help__
-            )
+            text = f"Here is the help for *{HELPABLE[module].__mod_name__}* module:\n" + HELPABLE[module].__help__
             await query.message.edit_text(
                 text=text,
                 parse_mode=ParseMode.MARKDOWN,
@@ -350,32 +336,20 @@ async def help_button(update: Update, context: CallbackContext):
         elif prev_match:
             curr_page = int(prev_match[1])
             await query.message.edit_text(
-                text=HELP_SECTION_STRING.format(
-                    context.bot.first_name,
-                    SUPPORT_CHAT,
-                    SUPPORT_CHAT,
-                ),
+                text=HELP_SECTION_STRING.format(context.bot.first_name, SUPPORT_CHAT, SUPPORT_CHAT),
                 parse_mode=ParseMode.MARKDOWN,
                 reply_markup=InlineKeyboardMarkup(paginate_modules(curr_page - 1, HELPABLE, "help")),
             )
         elif next_match:
             next_page = int(next_match[1])
             await query.message.edit_text(
-                text=HELP_SECTION_STRING.format(
-                    context.bot.first_name,
-                    SUPPORT_CHAT,
-                    SUPPORT_CHAT,
-                ),
+                text=HELP_SECTION_STRING.format(context.bot.first_name, SUPPORT_CHAT, SUPPORT_CHAT),
                 parse_mode=ParseMode.MARKDOWN,
                 reply_markup=InlineKeyboardMarkup(paginate_modules(next_page + 1, HELPABLE, "help")),
             )
         elif back_match:
             await query.message.edit_text(
-                text=HELP_SECTION_STRING.format(
-                    context.bot.first_name,
-                    SUPPORT_CHAT,
-                    SUPPORT_CHAT,
-                ),
+                text=HELP_SECTION_STRING.format(context.bot.first_name, SUPPORT_CHAT, SUPPORT_CHAT),
                 parse_mode=ParseMode.MARKDOWN,
                 reply_markup=InlineKeyboardMarkup(paginate_modules(0, HELPABLE, "help")),
             )
@@ -385,33 +359,25 @@ async def help_button(update: Update, context: CallbackContext):
 
 
 # get Help Callback
-async def get_help(update: Update, context: CallbackContext):
-    chat = update.effective_chat
-    msg = update.effective_message
-    if not chat or not msg:
-        return
-    args = (msg.text or "").split(None, 1)
+async def get_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat: Optional[Chat] = update.effective_chat
+    args = update.effective_message.text.split(None, 1)
     if chat.type != ChatType.PRIVATE:
-        await msg.reply_animation(
+        await update.effective_message.reply_animation(
             BOT_START_GIF,
             caption=HELP_GROUP_STRING,
             reply_markup=InlineKeyboardMarkup([
                 [
-                    InlineKeyboardButton(
-                        text="☆ Help",
-                        url=f"https://telegram.me/{context.bot.username}?start=help",
-                    )
+                    InlineKeyboardButton(text="☆ Help", url=f"https://telegram.me/{context.bot.username}?start=help")
                 ]
             ]),
         )
         return
-    if len(args) >= 2 and any(args[1].lower() == x for x in HELPABLE):
+    elif len(args) >= 2 and any(args[1].lower() == x for x in HELPABLE):
         module = args[1].lower()
-        text = (
-            f"Here is the available help for the *{HELPABLE[module].__mod_name__}* module:\n"
-            + HELPABLE[module].__help__
-        )
+        text = f"Here is the available help for the *{HELPABLE[module].__mod_name__}* module:\n" + HELPABLE[module].__help__
         await send_help(
+            context,
             chat.id,
             text,
             InlineKeyboardMarkup([
@@ -425,22 +391,14 @@ async def get_help(update: Update, context: CallbackContext):
                     InlineKeyboardButton(text="☆ Back", callback_data="help_back"),
                 ],
             ]),
-            context=context,
         )
     else:
-        await send_help(
-            chat.id,
-            HELP_SECTION_STRING.format(context.bot.first_name, SUPPORT_CHAT, SUPPORT_CHAT),
-            context=context,
-        )
-
+        await send_help(context, chat.id, HELP_SECTION_STRING.format(context.bot.first_name, SUPPORT_CHAT, SUPPORT_CHAT))
 
 
 # Help Sections
-async def about_callback_handler(update: Update, context: CallbackContext):
+async def about_callback_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    if not query or not query.message:
-        return
     if query.data == "about_section":
         await query.message.edit_text(
             text=ABOUT_SECTION_STRING.format(
@@ -464,7 +422,7 @@ async def about_callback_handler(update: Update, context: CallbackContext):
                     InlineKeyboardButton(text="➥ Manual", callback_data="manual_section"),
                 ],
                 [
-                    InlineKeyboardButton(text="➥ T & C", callback_data="tandc_section"),
+                    InlineKeyboardButton(text="➥ T & C", callback_data="tandc_section")
                 ],
                 [
                     InlineKeyboardButton(text="☆ Home", callback_data="rajni_back"),
@@ -476,9 +434,9 @@ async def about_callback_handler(update: Update, context: CallbackContext):
         uptime = get_readable_time(time.time() - StartTime)
         await query.message.edit_text(
             START_SECTION_STRING.format(
-                escape_markdown(context.bot.first_name or BOT_NAME),
+                escape_markdown(context.bot.first_name, version=1),
                 BOT_START_PIC,
-                escape_markdown(uptime),
+                escape_markdown(uptime, version=1),
                 sql.num_users(),
                 sql.num_chats(),
             ),
@@ -498,14 +456,10 @@ async def about_callback_handler(update: Update, context: CallbackContext):
             read_timeout=60,
             link_preview_options=LinkPreviewOptions(is_disabled=False),
         )
-    await query.answer()
 
 
-
-async def support_callback_handler(update: Update, context: CallbackContext):
+async def support_callback_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    if not query or not query.message:
-        return
     if query.data == "support_section":
         await query.message.edit_text(
             text=SUPPORT_SECTION_STRING.format(SUPPORT_CHAT, UPDATES_LOGS),
@@ -519,14 +473,10 @@ async def support_callback_handler(update: Update, context: CallbackContext):
                 ],
             ]),
         )
-    await query.answer()
 
 
-
-async def credits_callback_handler(update: Update, context: CallbackContext):
+async def credits_callback_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    if not query or not query.message:
-        return
     if query.data == "credits_section":
         await query.message.edit_text(
             text=CREDITS_SECTION_STRING.format(OWNER_USERNAME),
@@ -540,14 +490,10 @@ async def credits_callback_handler(update: Update, context: CallbackContext):
                 ],
             ]),
         )
-    await query.answer()
 
 
-
-async def term_condition_handler(update: Update, context: CallbackContext):
+async def term_condition_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    if not query or not query.message:
-        return
     if query.data == "tandc_section":
         await query.message.edit_text(
             text=TANDC_SECTION_STRING.format(
@@ -571,13 +517,10 @@ async def term_condition_handler(update: Update, context: CallbackContext):
                 ],
             ]),
         )
-    await query.answer()
 
 
-async def manual_callback_handler(update: Update, context: CallbackContext):
+async def manual_callback_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    if not query or not query.message:
-        return
     if query.data == "manual_section":
         await query.message.edit_text(
             text=MANUAL_SECTION_STRING.format(context.bot.first_name),
@@ -601,47 +544,183 @@ async def manual_callback_handler(update: Update, context: CallbackContext):
                 [InlineKeyboardButton(text="Back", callback_data="about_section")],
             ]),
         )
-    await query.answer()
 
 
-async def manual_callback_handler(update: Update, context: CallbackContext):
+async def admin_setup_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    if not query or not query.message:
-        return
-    if query.data == "manual_section":
+    if query.data == "admin_setup_section":
         await query.message.edit_text(
-            text=MANUAL_SECTION_STRING.format(context.bot.first_name),
+            text=ADMIN_SETUP_STRING.format(
+                context.bot.first_name,
+                context.bot.first_name,
+                context.bot.first_name,
+                context.bot.first_name,
+                context.bot.first_name,
+                context.bot.first_name,
+                context.bot.first_name,
+            ),
             parse_mode=ParseMode.MARKDOWN,
             link_preview_options=LinkPreviewOptions(is_disabled=True),
             reply_markup=InlineKeyboardMarkup([
                 [
-                    InlineKeyboardButton(
-                        text="Add Me",
-                        url=f"https://telegram.me/{BOT_USERNAME}?startgroup=true",
-                    )
-                ],
-                [
-                    InlineKeyboardButton(text="Admin Setup", callback_data="admin_setup_section"),
-                    InlineKeyboardButton(text="Anti-Spam Setup", callback_data="antispam_setup_section"),
+                    InlineKeyboardButton(text="Back", callback_data="manual_section"),
+                    InlineKeyboardButton(text="About", callback_data="about_section"),
                 ],
                 [
                     InlineKeyboardButton(text="☆ Home", callback_data="rajni_back"),
                     InlineKeyboardButton(text="☆ Help", callback_data="help_back"),
                 ],
-                [InlineKeyboardButton(text="Back", callback_data="about_section")],
             ]),
         )
-    await query.answer()
 
+
+async def antispam_setup_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    if query.data == "antispam_setup_section":
+        await query.message.edit_text(
+            text=ANTISPAM_SETUP_STRING,
+            parse_mode=ParseMode.MARKDOWN,
+            link_preview_options=LinkPreviewOptions(is_disabled=True),
+            reply_markup=InlineKeyboardMarkup([
+                [InlineKeyboardButton(text="About", callback_data="about_section")],
+                [
+                    InlineKeyboardButton(text="☆ Home", callback_data="rajni_back"),
+                    InlineKeyboardButton(text="☆ Help", callback_data="help_back"),
+                ],
+                [InlineKeyboardButton(text="Back", callback_data="manual_section")],
+            ]),
+        )
+
+
+# Send Settings Handler
+async def send_settings(chat_id: int, user_id: int, user: bool = False):
+    if user:
+        if USER_SETTINGS:
+            settings = "\n\n".join(
+                f"*{mod.__mod_name__}*:\n{mod.__user_settings__(user_id)}"
+                for mod in USER_SETTINGS.values()
+            )
+            await RAJNI_PTB.bot.send_message(
+                user_id,
+                "These are your current settings:\n\n" + settings,
+                parse_mode=ParseMode.MARKDOWN,
+            )
+        else:
+            await RAJNI_PTB.bot.send_message(
+                user_id,
+                "Seems like there aren't any user specific settings available.",
+                parse_mode=ParseMode.MARKDOWN,
+            )
+    else:
+        if CHAT_SETTINGS:
+            chat = await RAJNI_PTB.bot.get_chat(chat_id)
+            await RAJNI_PTB.bot.send_message(
+                user_id,
+                text=f"Which module would you like to check {chat.title}'s settings for?",
+                reply_markup=InlineKeyboardMarkup(paginate_modules(0, CHAT_SETTINGS, "stngs", chat=chat_id)),
+            )
+        else:
+            await RAJNI_PTB.bot.send_message(
+                user_id,
+                text=(
+                    "Seems like there aren't any chat settings available,\n"
+                    "Send this in a group chat you're admin in to find its current settings!"
+                ),
+                parse_mode=ParseMode.MARKDOWN,
+            )
+
+
+# Settings Button Callback
+async def settings_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    user = update.effective_user
+    bot = context.bot
+    mod_match = re.match(r"stngs_module\((.+?),(.+?)\)", query.data)
+    prev_match = re.match(r"stngs_prev\((.+?),(.+?)\)", query.data)
+    next_match = re.match(r"stngs_next\((.+?),(.+?)\)", query.data)
+    back_match = re.match(r"stngs_back\((.+?)\)", query.data)
+    try:
+        if mod_match:
+            chat_id = mod_match.group(1)
+            module = mod_match.group(2)
+            chat = await bot.get_chat(chat_id)
+            await query.message.reply_text(
+                text=(
+                    f"*{escape_markdown(chat.title, version=1)}* has the following settings for the "
+                    f"*{CHAT_SETTINGS[module].__mod_name__}* module:\n\n"
+                    + CHAT_SETTINGS[module].__chat_settings__(chat_id, user.id)
+                ),
+                parse_mode=ParseMode.MARKDOWN,
+                reply_markup=InlineKeyboardMarkup([
+                    [InlineKeyboardButton(text="Back", callback_data=f"stngs_back({chat_id})")]
+                ]),
+            )
+        elif prev_match:
+            chat_id = prev_match.group(1)
+            curr_page = int(prev_match.group(2))
+            chat = await bot.get_chat(chat_id)
+            await query.message.reply_text(
+                text=f"Hi there! There are quite a few settings for {chat.title} - go ahead and pick what you're interested in.",
+                reply_markup=InlineKeyboardMarkup(
+                    paginate_modules(curr_page - 1, CHAT_SETTINGS, "stngs", chat=chat_id)
+                ),
+            )
+        elif next_match:
+            chat_id = next_match.group(1)
+            next_page = int(next_match.group(2))
+            chat = await bot.get_chat(chat_id)
+            await query.message.reply_text(
+                text=f"Hi there! There are quite a few settings for {chat.title} - go ahead and pick what you're interested in.",
+                reply_markup=InlineKeyboardMarkup(
+                    paginate_modules(next_page + 1, CHAT_SETTINGS, "stngs", chat=chat_id)
+                ),
+            )
+        elif back_match:
+            chat_id = back_match.group(1)
+            chat = await bot.get_chat(chat_id)
+            await query.message.reply_text(
+                text=f"Hi there! There are quite a few settings for {escape_markdown(chat.title, version=1)} - go ahead and pick what you're interested in.",
+                parse_mode=ParseMode.MARKDOWN,
+                reply_markup=InlineKeyboardMarkup(paginate_modules(0, CHAT_SETTINGS, "stngs", chat=chat_id)),
+            )
+        await query.answer()
+        await query.message.delete()
+    except BadRequest as excp:
+        if excp.message in ("Message is not modified", "Query_id_invalid", "Message can't be deleted"):
+            pass
+        else:
+            LOGGER.exception("Exception in settings buttons. %s", str(query.data))
+
+
+async def get_settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat: Optional[Chat] = update.effective_chat
+    user: Optional[User] = update.effective_user
+    msg: Optional[Message] = update.effective_message
+
+    if chat.type != ChatType.PRIVATE:
+        if await is_user_admin(chat, user.id):
+            text = "Click here to get this chat's settings, as well as yours."
+        else:
+            text = "Click here to check your settings."
+        await msg.reply_text(
+            text=text,
+            reply_markup=InlineKeyboardMarkup([
+                [
+                    InlineKeyboardButton(
+                        text="☆ Settings",
+                        url=f"https://telegram.me/{context.bot.username}?start=stngs_{chat.id}",
+                    )
+                ]
+            ]),
+        )
+    else:
+        await send_settings(chat.id, user.id, user=True)
 
 
 # Donate Section Handler
-async def donate(update: Update, context: CallbackContext):
-    msg = update.effective_message
-    chat = update.effective_chat
-    if not msg or not chat:
-        return
-    user = msg.from_user or update.effective_user
+async def donate(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_message.from_user
+    chat: Optional[Chat] = update.effective_chat
     bot = context.bot
     donate_promotional_buttons = [
         [
@@ -650,10 +729,7 @@ async def donate(update: Update, context: CallbackContext):
             InlineKeyboardButton(text="Global", url=f"https://telegram.me/{GLOBAL_LOGS}"),
         ],
         [
-            InlineKeyboardButton(
-                text="Follow TeamUltraUnion (Github)",
-                url="https://github.com/TeamUltraUnion",
-            )
+            InlineKeyboardButton(text="Follow TeamUltraUnion (Github)", url="https://github.com/TeamUltraUnion")
         ],
         [
             InlineKeyboardButton(text="Team Unix", url="https://telegram.me/TeamUnixSystem"),
@@ -661,7 +737,7 @@ async def donate(update: Update, context: CallbackContext):
         ],
     ]
     if chat.type == ChatType.PRIVATE:
-        await msg.reply_text(
+        await update.effective_message.reply_text(
             text=DONATE_SECTION_STRING,
             parse_mode=ParseMode.MARKDOWN,
             link_preview_options=LinkPreviewOptions(is_disabled=False),
@@ -670,7 +746,7 @@ async def donate(update: Update, context: CallbackContext):
             ]),
         )
         if OWNER_ID != 254318997 and DONATION_LINK:
-            await msg.reply_text(
+            await update.effective_message.reply_text(
                 text="Thanks for supporting us! :D\nYou can join our Group & Channels instead too ;)",
                 link_preview_options=LinkPreviewOptions(is_disabled=True),
                 parse_mode=ParseMode.MARKDOWN,
@@ -678,26 +754,23 @@ async def donate(update: Update, context: CallbackContext):
             )
     else:
         try:
-            if user:
-                await bot.send_message(
-                    user.id,
-                    DONATE_SECTION_STRING,
-                    parse_mode=ParseMode.MARKDOWN,
-                    link_preview_options=LinkPreviewOptions(is_disabled=True),
-                )
-            await msg.reply_text(
+            await bot.send_message(
+                user.id,
+                DONATE_SECTION_STRING,
+                parse_mode=ParseMode.MARKDOWN,
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
+            )
+            await update.effective_message.reply_text(
                 text="I'm free for everyone❤️\njust donate by join updates channel & support chat as well.",
                 reply_markup=InlineKeyboardMarkup(donate_promotional_buttons),
             )
         except Forbidden:
-            await msg.reply_text("Contact me in PM first to get donation information.")
+            await update.effective_message.reply_text("Contact me in PM first to get donation information.")
 
 
 # Chats Migration
-async def migrate_chats(update: Update):
-    msg = update.effective_message
-    if not msg:
-        return
+async def migrate_chats(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    msg: Optional[Message] = update.effective_message
     if msg.migrate_to_chat_id:
         old_chat = update.effective_chat.id
         new_chat = msg.migrate_to_chat_id
@@ -710,7 +783,7 @@ async def migrate_chats(update: Update):
     LOGGER.info("Migrating from %s, to %s", old_chat, new_chat)
     for mod in MIGRATEABLE:
         with contextlib.suppress(KeyError, AttributeError):
-            mod.__migrate__(old_chat, new_chat)
+            await mod.__migrate__(old_chat, new_chat)
     LOGGER.info("Successfully migrated!")
 
 
@@ -766,8 +839,8 @@ async def userbot_safe_start(client, name):
 async def start_clients():
     LOGGER.info("Starting all Telegram clients concurrently...")
     results = await asyncio.gather(
-        await safe_telethon_start(),
-        await userbot_safe_start(ubot, "Userbot"),
+        safe_telethon_start(),
+        userbot_safe_start(ubot, "Userbot"),
         return_exceptions=True,
     )
     LOGGER.info(
@@ -855,17 +928,16 @@ async def shutdown():
 
     # 3. Final session cleanup
     try:
-        if "arq" in globals() and arq is not None:
-            arq_session = getattr(arq, "session", None)
-            if arq_session is not None and not arq_session.closed:
-                await arq_session.close()
-        if "close_http_client" in globals() and callable(close_http_client):
+        if callable(globals().get("close_http_client")):
             await close_http_client()
-        await close_aiohttp_session()
-        LOGGER.info(f"[{BOT_NAME}] | All network sessions closed cleanly.")
     except Exception as e:
-        LOGGER.error(f"Error closing HTTP sessions: {e}")
+        LOGGER.error(f"Error closing HTTPX client: {e}")
 
+    try:
+        await close_aiohttp_session()
+    except Exception as e:
+        LOGGER.error(f"Error closing aiohttp session: {e}")
+        LOGGER.info(f"[{BOT_NAME}] | Network session cleanup completed.")
     LOGGER.info(f"[{BOT_NAME}] | Shutdown complete.")
 
 
@@ -876,8 +948,10 @@ async def main():
         LOGGER.error(f"[{BOT_NAME}] | aiohttp session failed.")
         raise RuntimeError("aiohttp session initialization failed")
 
-    if "init_http_client" in globals() and callable(init_http_client):
-        await init_http_client()
+    http_status = await init_http_client()
+
+    if not http_status:
+        raise RuntimeError("HTTPX client initialization failed.")
 
     await init_arq_client(session_status["aiohttpsession"])
     await start_clients()

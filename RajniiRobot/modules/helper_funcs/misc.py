@@ -10,6 +10,8 @@ import base58
 import requests
 from Crypto import Hash, Protocol, Random
 from Crypto.Cipher import AES
+from Crypto.Hash import SHA256  # ensures Hash.SHA256 is loaded
+from Crypto.Protocol import KDF  # ensures Protocol.KDF is loaded
 from telegram import Bot, InlineKeyboardButton
 from telegram.constants import MessageLimit, ParseMode
 from telegram.error import TelegramError
@@ -151,8 +153,12 @@ def is_module_loaded(name: str) -> bool:
 def upload_text(data: str) -> Optional[str]:
     passphrase = Random.get_random_bytes(32)
     salt = Random.get_random_bytes(8)
-    key = Protocol.KDF.PBKDF2(
-        passphrase, salt, 32, 100000, hmac_hash_module=Hash.SHA256
+    key = KDF.PBKDF2(
+        passphrase,
+        salt,
+        dkLen=32,
+        count=100000,
+        hmac_hash_module=SHA256,
     )
     compress = zlib.compressobj(wbits=-15)
     paste_blob = (

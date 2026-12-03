@@ -1,0 +1,30 @@
+===================================
+[𝖗𝖆𝖏𝖓𝖎𝖎𝖝𝖗𝖔𝖇𝖔𝖙] | TUU | DEPLOYMENT CRITICAL FAILURE
+
+Error: An asyncio.Future, a coroutine or an awaitable is required
+Traceback (most recent call last):
+  File "C:\Users\Student\Documents\Yash Virmani itzzzyashu\Python\Telegram Bot Project\rajniixrobot\RajniiRobot\__main__.py", line 955, in <module>
+    loop.run_until_complete(main_task)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\Student\AppData\Local\Programs\Python\Python314\Lib\asyncio\base_events.py", line 720, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "C:\Users\Student\Documents\Yash Virmani itzzzyashu\Python\Telegram Bot Project\rajniixrobot\RajniiRobot\__main__.py", line 883, in main
+    await start_clients()
+  File "C:\Users\Student\Documents\Yash Virmani itzzzyashu\Python\Telegram Bot Project\rajniixrobot\RajniiRobot\__main__.py", line 768, in start_clients
+    results = await asyncio.gather(
+                    ~~~~~~~~~~~~~~^
+        await safe_telethon_start(),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        await userbot_safe_start(ubot, "Userbot"),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        return_exceptions=True,
+        ^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\Student\AppData\Local\Programs\Python\Python314\Lib\asyncio\tasks.py", line 891, in gather
+    fut = ensure_future(arg, loop=loop)
+  File "C:\Users\Student\AppData\Local\Programs\Python\Python314\Lib\asyncio\tasks.py", line 736, in ensure_future
+    raise TypeError('An asyncio.Future, a coroutine or an awaitable '
+                    'is required')
+TypeError: An asyncio.Future, a coroutine or an awaitable is required

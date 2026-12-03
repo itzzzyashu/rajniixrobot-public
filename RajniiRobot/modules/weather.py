@@ -4,7 +4,7 @@ import aiohttp
 
 from telethon.tl import functions
 from telethon.tl import types
-
+from telegram import LinkPreviewOptions
 from RajniiRobot.events import register
 from RajniiRobot import OPENWEATHERMAP_ID, RAJNI_PTB, telethn as tbot
 from RajniiRobot.modules.disable import DisableAbleCommandHandler

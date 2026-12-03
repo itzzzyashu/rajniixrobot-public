@@ -1,38 +1,56 @@
 import html
 import re
-import RajniiRobot.modules.sql.rules_sql as rules_sql
-
 from typing import Optional
 
-from RajniiRobot import BAN_STICKER, DEV_USERS, OWNER_ID, SUDO_USERS, WHITELIST_USERS, RAJNI_PTB
-from RajniiRobot.modules.disable import DisableAbleCommandHandler
+from telegram import (
+    CallbackQuery,
+    Chat,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    Message,
+    ReplyParameters,
+    Update,
+    User,
+)
+from telegram.constants import MessageLimit, ParseMode
+from telegram.error import BadRequest
+from telegram.ext import (
+    CallbackContext,
+    CallbackQueryHandler,
+    CommandHandler,
+    MessageHandler,
+    filters,
+)
+from telegram.helpers import mention_html
 
+import RajniiRobot.modules.sql.rules_sql as rules_sql
+from RajniiRobot import (
+    BAN_STICKER,
+    DEV_USERS,
+    OWNER_ID,
+    RAJNI_PTB,
+    SUDO_USERS,
+    WHITELIST_USERS,
+)
+from RajniiRobot.modules.helper_funcs.admin_status import (
+    AdminPerms,
+    bot_admin_check,
+    bot_is_admin,
+    user_admin_check,
+    user_is_admin,
+)
+from RajniiRobot.modules.sql.approve_sql import is_approved
+from RajniiRobot.modules.helper_funcs.chat_status import is_user_admin
+from RajniiRobot.modules.disable import DisableAbleCommandHandler
 from RajniiRobot.modules.helper_funcs.extraction import (
     extract_text,
     extract_user,
     extract_user_and_text,
 )
+from RajniiRobot.modules.log_channel import loggable
 from RajniiRobot.modules.helper_funcs.misc import split_message
 from RajniiRobot.modules.helper_funcs.string_handling import split_quotes
-from RajniiRobot.modules.log_channel import loggable
 from RajniiRobot.modules.sql import warns_sql as sql
-from RajniiRobot.modules.sql.approve_sql import is_approved
-from RajniiRobot.modules.helper_funcs.admin_status import user_admin_check, bot_admin_check, AdminPerms, bot_is_admin, user_is_admin
-from RajniiRobot.modules.helper_funcs.chat_status import is_user_admin
-from telegram import (
-    ReplyParameters,
-    Chat,
-    InlineKeyboardButton,
-    InlineKeyboardMarkup,
-    Message,
-    Update,
-    User,
-)
-from telegram.error import BadRequest
-from telegram.constants import ParseMode, MessageLimit
-from telegram.ext import (CallbackContext, filters, CallbackQueryHandler,
-                          CommandHandler, MessageHandler)
-from telegram.helpers import mention_html
 
 WARN_HANDLER_GROUP = 9
 CURRENT_WARNING_FILTER_STRING = "<b>Current warning filters in this chat:</b>\n"
@@ -40,289 +58,185 @@ WARNS_GROUP = 2
 MAX_MESSAGE_LENGTH = MessageLimit.MAX_TEXT_LENGTH
 
 
-async def warn_immune(message, update, uid, warner):
-
-    if user_is_admin(update, uid):
-        if uid is OWNER_ID:
-            await message.reply_text("NThis is my CREATOR, how dare you!")
+async def warn_immune(message: Message, update: Update, uid: int, warner: Optional[User]) -> bool:
+    if await user_is_admin(update, uid):
+        if uid == OWNER_ID:
+            await message.reply_text("This is my CREATOR, how dare you!")
             return True
         if uid in DEV_USERS:
-            await message.reply_text(
-                "NThis user is one of my Devs, go cry somewhere else.")
+            await message.reply_text("This user is one of my Devs, go cry somewhere else.")
             return True
         if uid in SUDO_USERS:
-            await message.reply_text(
-                "NThis user is a SUDO user, i'm not gonna warn him!")
+            await message.reply_text("This user is a SUDO user, I'm not gonna warn them!")
             return True
-        await message.reply_text("NDamn admins, They are too far to be warned!"
-                                 )
+        await message.reply_text("Damn admins, they are too far to be warned!")
         return True
 
     if uid not in WHITELIST_USERS:
         return False
     if warner:
-        await message.reply_text("NWhitelisted users are warn immune.")
+        await message.reply_text("Whitelisted users are warn immune.")
         return True
     await message.reply_text(
-        "A whitelisted user triggered an auto warn filter!\nI can't warn them users but they should avoid abusing this."
+        "A whitelisted user triggered an auto warn filter!\n"
+        "I can't warn them, but they should avoid abusing this."
     )
     return True
 
 
-# Not async
-async def warn(user: User,
-               update: Update,
-               reason: str,
-               message: Message,
-               warner: User = None) -> Optional[str]:  # sourcery no-metrics
+async def warn(
+    user: User,
+    update: Update,
+    reason: str,
+    message: Message,
+    warner: Optional[User] = None,
+) -> Optional[str]:
     chat = update.effective_chat
     if await warn_immune(message=message, update=update, uid=user.id, warner=warner):
-        return
+        return None
 
-    if warner:
-        warner_tag = mention_html(warner.id, warner.first_name)
-    else:
-        warner_tag = "Automated warn filter."
-
+    warner_tag = mention_html(warner.id, warner.first_name) if warner else "Automated warn filter."
     limit, soft_warn = sql.get_warn_setting(chat.id)
     num_warns, reasons = sql.warn_user(user.id, chat.id, reason)
+    keyboard = None
+
     if num_warns >= limit:
         sql.reset_warns(user.id, chat.id)
-        if soft_warn:  # kick
+        if soft_warn:
             await chat.unban_member(user.id)
             reply = (
                 f"<b>╔━「 Kick Event 」</b>\n"
                 f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
-                f"<b>➛ Count:</b> {limit}")
-
-        else:  # ban
+                f"<b>➛ Count:</b> {limit}"
+            )
+        else:
             await chat.ban_member(user.id)
             reply = (
                 f"<b>╔━「 Ban Event 」</b>\n"
                 f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
-                f"<b>➛ Count:</b> {limit}")
+                f"<b>➛ Count:</b> {limit}"
+            )
 
         for warn_reason in reasons:
             reply += f"\n - {html.escape(warn_reason)}"
 
-        await message.bot.send_sticker(chat.id, BAN_STICKER)  # Saitama's sticker
-        keyboard = None
+        await message.bot.send_sticker(chat.id, BAN_STICKER)
         log_reason = (
             f"<b>{html.escape(chat.title)}:</b>\n"
             f"#WARN_BAN\n"
             f"<b>Admin:</b> {warner_tag}\n"
             f"<b>User:</b> {mention_html(user.id, user.first_name)}\n"
-            f"<b>Reason:</b> {reason}\n"
-            f"<b>Counts:</b> <code>{num_warns}/{limit}</code>")
-
+            f"<b>Reason:</b> {html.escape(reason or '')}\n"
+            f"<b>Counts:</b> <code>{num_warns}/{limit}</code>"
+        )
     else:
         keyboard = [[
-            InlineKeyboardButton("🚨 Remove Warn",
-                                 callback_data=f"rm_warn({user.id})")
+            InlineKeyboardButton("🚨 Remove Warn", callback_data=f"rm_warn({user.id})")
         ]]
-
         if rules := rules_sql.get_rules(chat.id):
             keyboard[0].append(
-                InlineKeyboardButton(
-                    "📝 Rules",
-                    url=f"t.me/RajniiRobot?start={chat.id}",
-                ))
+                InlineKeyboardButton("📝 Rules", url=f"https://t.me/RajniiRobot?start={chat.id}")
+            )
 
-        reply = (f"<b>╔━「 Warn Event 」</b>\n"
-                 f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
-                 f"<b>➛ Count:</b> {num_warns}/{limit}")
+        reply = (
+            f"<b>╔━「 Warn Event 」</b>\n"
+            f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
+            f"<b>➛ Count:</b> {num_warns}/{limit}"
+        )
         if reason:
             reply += f"\n<b>➛ Reason:</b> {html.escape(reason)}"
-        reply += '\nPlease take some of your precious time to read the rules!'
+        reply += "\nPlease take some of your precious time to read the rules!"
 
         log_reason = (
             f"<b>{html.escape(chat.title)}:</b>\n"
             f"#WARN\n"
             f"<b>Admin:</b> {warner_tag}\n"
             f"<b>User:</b> {mention_html(user.id, user.first_name)}\n"
-            f"<b>Reason:</b> {reason}\n"
-            f"<b>Counts:</b> <code>{num_warns}/{limit}</code>")
+            f"<b>Reason:</b> {html.escape(reason or '')}\n"
+            f"<b>Counts:</b> <code>{num_warns}/{limit}</code>"
+        )
 
+    markup = InlineKeyboardMarkup(keyboard) if keyboard else None
     try:
-        await message.reply_text(reply,
-                                 reply_markup=InlineKeyboardMarkup(keyboard),
-                                 parse_mode=ParseMode.HTML)
+        await message.reply_text(reply, reply_markup=markup, parse_mode=ParseMode.HTML)
     except BadRequest as excp:
         if excp.message == "Reply message not found":
-            # Do not reply
             await message.reply_text(
                 reply,
-                reply_markup=InlineKeyboardMarkup(keyboard),
+                reply_markup=markup,
                 parse_mode=ParseMode.HTML,
-                reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=True))
+                reply_parameters=ReplyParameters(
+                    message_id=update.effective_message.message_id,
+                    allow_sending_without_reply=True,
+                ),
+            )
         else:
             raise
     return log_reason
 
 
-# Not async
 async def swarn(
     user: User,
     update: Update,
     reason: str,
     message: Message,
-    dels,
-    warner: User = None,
-) -> str:  # sourcery no-metrics
+    dels: bool,
+    warner: Optional[User] = None,
+) -> Optional[str]:
     if await warn_immune(message=message, update=update, uid=user.id, warner=warner):
-        return
+        return None
     chat = update.effective_chat
-
-    if warner:
-        warner_tag = mention_html(warner.id, warner.first_name)
-    else:
-        warner_tag = "Automated warn filter."
-
+    warner_tag = mention_html(warner.id, warner.first_name) if warner else "Automated warn filter."
     limit, soft_warn = sql.get_warn_setting(chat.id)
     num_warns, reasons = sql.warn_user(user.id, chat.id, reason)
+    keyboard = None
+
     if num_warns >= limit:
         sql.reset_warns(user.id, chat.id)
-        if soft_warn:  # kick
-            await chat.unban_member(user.id)
-            reply = (
-                f"<b>╔━「Kick Event 」</b>\n"
-                f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
-                f"<b>➛ Count:</b> {limit}")
-
-        else:  # ban
-            await chat.ban_member(user.id)
-            reply = (
-                f"><b>╔━「 Ban Event 」</b>\n"
-                f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
-                f"<b>➛ Count:</b> {limit}")
-
-        for warn_reason in reasons:
-            reply += f"\n - {html.escape(warn_reason)}"
-
-        await message.bot.send_sticker(chat.id, BAN_STICKER)  # Saitama's sticker
-        keyboard = None
-        log_reason = (
-            f"<b>{html.escape(chat.title)}:</b>\n"
-            f"#WARN_BAN\n"
-            f"<b>Admin:</b> {warner_tag}\n"
-            f"<b>User:</b> {mention_html(user.id, user.first_name)}\n"
-            f"<b>User ID:</b> <code>{user.id}</code>\n"
-            f"<b>Reason:</b> {reason}\n"
-            f"<b>Counts:</b> <code>{num_warns}/{limit}</code>")
-
-    else:
-        keyboard = [[
-            InlineKeyboardButton("🚨 Remove Warn",
-                                 callback_data=f"rm_warn({user.id})")
-        ]]
-
-        if rules := rules_sql.get_rules(chat.id):
-            keyboard[0].append(
-                InlineKeyboardButton(
-                    "📝 Rules",
-                    url=f"t.me/RajniiRobot?start={chat.id}",
-                ))
-
-        reply = (f"<b>╔━「 Warn Event 」</b>\n"
-                 f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
-                 f"<b>➛ Count:</b> {num_warns}/{limit}\n")
-        if reason:
-            reply += f"\n<code> </code><b>➛ Reason:</b> {html.escape(reason)}"
-
-        reply += "\nPlease take some of your precious time to read the rules!"
-
-        log_reason = (
-            f"<b>{html.escape(chat.title)}:</b>\n"
-            f"#WARN\n"
-            f"<b>Admin:</b> {warner_tag}\n"
-            f"<b>User:</b> {mention_html(user.id, user.first_name)}\n"
-            f"<b>User ID:</b> <code>{user.id}</code>\n"
-            f"<b>Reason:</b> {reason}\n"
-            f"<b>Counts:</b> <code>{num_warns}/{limit}</code>")
-
-    try:
-        if dels and message.reply_to_message:
-            await message.reply_to_message.delete()
-        await message.reply_text(reply,
-                                 InlineKeyboardMarkup(keyboard),
-                                 parse_mode=ParseMode.HTML)
-        await message.delete()
-    except BadRequest as excp:
-        if excp.message != "Reply message not found":
-            raise
-        # Do not reply
-        if message.reply_to_message:
-            await message.reply_to_message.delete()
-        await message.reply_text(reply,
-                                 reply_markup=InlineKeyboardMarkup(keyboard),
-                                 parse_mode=ParseMode.HTML,
-                                 reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=True))
-        await message.delete()
-    return log_reason
-
-
-# Not async
-async def dwarn(user: User,
-                update: Update,
-                reason: str,
-                message: Message,
-                warner: User = None) -> str:  # sourcery no-metrics
-    if await warn_immune(message=message, update=update, uid=user.id, warner=warner):
-        return
-    chat = update.effective_chat
-    if warner:
-        warner_tag = mention_html(warner.id, warner.first_name)
-    else:
-        warner_tag = "Automated warn filter."
-
-    limit, soft_warn = sql.get_warn_setting(chat.id)
-    num_warns, reasons = sql.warn_user(user.id, chat.id, reason)
-    if num_warns >= limit:
-        sql.reset_warns(user.id, chat.id)
-        if soft_warn:  # kick
+        if soft_warn:
             await chat.unban_member(user.id)
             reply = (
                 f"<b>╔━「 Kick Event 」</b>\n"
                 f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
-                f"<b>➛ Count:</b> {limit}")
-        else:  # ban
+                f"<b>➛ Count:</b> {limit}"
+            )
+        else:
             await chat.ban_member(user.id)
             reply = (
-                f"><b>╔━「 Ban Event 」</b>\n"
+                f"<b>╔━「 Ban Event 」</b>\n"
                 f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
-                f"<b>➛ Count:</b> {limit}")
+                f"<b>➛ Count:</b> {limit}"
+            )
 
         for warn_reason in reasons:
             reply += f"\n - {html.escape(warn_reason)}"
 
-        await message.bot.send_sticker(chat.id, BAN_STICKER)  # Saitama's sticker
-        keyboard = None
+        await message.bot.send_sticker(chat.id, BAN_STICKER)
         log_reason = (
             f"<b>{html.escape(chat.title)}:</b>\n"
             f"#WARN_BAN\n"
             f"<b>Admin:</b> {warner_tag}\n"
             f"<b>User:</b> {mention_html(user.id, user.first_name)}\n"
-            f"<b>Reason:</b> {reason}\n"
-            f"<b>Counts:</b> <code>{num_warns}/{limit}</code>")
-
+            f"<b>User ID:</b> <code>{user.id}</code>\n"
+            f"<b>Reason:</b> {html.escape(reason or '')}\n"
+            f"<b>Counts:</b> <code>{num_warns}/{limit}</code>"
+        )
     else:
         keyboard = [[
-            InlineKeyboardButton("🚨 Remove Warn",
-                                 callback_data=f"rm_warn({user.id})")
+            InlineKeyboardButton("🚨 Remove Warn", callback_data=f"rm_warn({user.id})")
         ]]
-
         if rules := rules_sql.get_rules(chat.id):
             keyboard[0].append(
-                InlineKeyboardButton(
-                    "📝 Rules",
-                    url=f"t.me/RajniiRobot?start={chat.id}",
-                ))
+                InlineKeyboardButton("📝 Rules", url=f"https://t.me/RajniiRobot?start={chat.id}")
+            )
 
-        reply = (f"<b>╔━「 Warn Event 」</b>\n"
-                 f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
-                 f"<b>➛ Count:</b> {num_warns}/{limit}")
+        reply = (
+            f"<b>╔━「 Warn Event 」</b>\n"
+            f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
+            f"<b>➛ Count:</b> {num_warns}/{limit}"
+        )
         if reason:
-            reply += f"\n<code> </code><b>➛ Reason:</b> {html.escape(reason)}"
+            reply += f"\n<b>➛ Reason:</b> {html.escape(reason)}"
         reply += "\nPlease take some of your precious time to read the rules!"
 
         log_reason = (
@@ -330,25 +244,125 @@ async def dwarn(user: User,
             f"#WARN\n"
             f"<b>Admin:</b> {warner_tag}\n"
             f"<b>User:</b> {mention_html(user.id, user.first_name)}\n"
-            f"<b>Reason:</b> {reason}\n"
-            f"<b>Counts:</b> <code>{num_warns}/{limit}</code>")
+            f"<b>User ID:</b> <code>{user.id}</code>\n"
+            f"<b>Reason:</b> {html.escape(reason or '')}\n"
+            f"<b>Counts:</b> <code>{num_warns}/{limit}</code>"
+        )
 
+    markup = InlineKeyboardMarkup(keyboard) if keyboard else None
     try:
-        if message.reply_to_message:
+        if dels and message.reply_to_message:
             await message.reply_to_message.delete()
-        await message.reply_text(reply,
-                                 reply_markup=InlineKeyboardMarkup(keyboard),
-                                 parse_mode=ParseMode.HTML)
+        await message.reply_text(reply, reply_markup=markup, parse_mode=ParseMode.HTML)
+        await message.delete()
     except BadRequest as excp:
         if excp.message != "Reply message not found":
             raise
-        # Do not reply
         if message.reply_to_message:
             await message.reply_to_message.delete()
-        await message.reply_text(reply,
-                                 reply_markup=InlineKeyboardMarkup(keyboard),
-                                 parse_mode=ParseMode.HTML,
-                                 reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=True))
+        await message.reply_text(
+            reply,
+            reply_markup=markup,
+            parse_mode=ParseMode.HTML,
+            reply_parameters=ReplyParameters(
+                message_id=update.effective_message.message_id,
+                allow_sending_without_reply=True,
+            ),
+        )
+        await message.delete()
+    return log_reason
+
+
+async def dwarn(
+    user: User,
+    update: Update,
+    reason: str,
+    message: Message,
+    warner: Optional[User] = None,
+) -> Optional[str]:
+    if await warn_immune(message=message, update=update, uid=user.id, warner=warner):
+        return None
+    chat = update.effective_chat
+    warner_tag = mention_html(warner.id, warner.first_name) if warner else "Automated warn filter."
+    limit, soft_warn = sql.get_warn_setting(chat.id)
+    num_warns, reasons = sql.warn_user(user.id, chat.id, reason)
+    keyboard = None
+
+    if num_warns >= limit:
+        sql.reset_warns(user.id, chat.id)
+        if soft_warn:
+            await chat.unban_member(user.id)
+            reply = (
+                f"<b>╔━「 Kick Event 」</b>\n"
+                f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
+                f"<b>➛ Count:</b> {limit}"
+            )
+        else:
+            await chat.ban_member(user.id)
+            reply = (
+                f"<b>╔━「 Ban Event 」</b>\n"
+                f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
+                f"<b>➛ Count:</b> {limit}"
+            )
+
+        for warn_reason in reasons:
+            reply += f"\n - {html.escape(warn_reason)}"
+
+        await message.bot.send_sticker(chat.id, BAN_STICKER)
+        log_reason = (
+            f"<b>{html.escape(chat.title)}:</b>\n"
+            f"#WARN_BAN\n"
+            f"<b>Admin:</b> {warner_tag}\n"
+            f"<b>User:</b> {mention_html(user.id, user.first_name)}\n"
+            f"<b>Reason:</b> {html.escape(reason or '')}\n"
+            f"<b>Counts:</b> <code>{num_warns}/{limit}</code>"
+        )
+    else:
+        keyboard = [[
+            InlineKeyboardButton("🚨 Remove Warn", callback_data=f"rm_warn({user.id})")
+        ]]
+        if rules := rules_sql.get_rules(chat.id):
+            keyboard[0].append(
+                InlineKeyboardButton("📝 Rules", url=f"https://t.me/RajniiRobot?start={chat.id}")
+            )
+
+        reply = (
+            f"<b>╔━「 Warn Event 」</b>\n"
+            f"<b>➛ User:</b> {mention_html(user.id, user.first_name)}\n"
+            f"<b>➛ Count:</b> {num_warns}/{limit}"
+        )
+        if reason:
+            reply += f"\n<b>➛ Reason:</b> {html.escape(reason)}"
+        reply += "\nPlease take some of your precious time to read the rules!"
+
+        log_reason = (
+            f"<b>{html.escape(chat.title)}:</b>\n"
+            f"#WARN\n"
+            f"<b>Admin:</b> {warner_tag}\n"
+            f"<b>User:</b> {mention_html(user.id, user.first_name)}\n"
+            f"<b>Reason:</b> {html.escape(reason or '')}\n"
+            f"<b>Counts:</b> <code>{num_warns}/{limit}</code>"
+        )
+
+    markup = InlineKeyboardMarkup(keyboard) if keyboard else None
+    try:
+        if message.reply_to_message:
+            await message.reply_to_message.delete()
+        await message.reply_text(reply, reply_markup=markup, parse_mode=ParseMode.HTML)
+    except BadRequest as excp:
+        if excp.message != "Reply message not found":
+            raise
+        if message.reply_to_message:
+            await message.reply_to_message.delete()
+        await message.reply_text(
+            reply,
+            reply_markup=markup,
+            parse_mode=ParseMode.HTML,
+            reply_parameters=ReplyParameters(
+                message_id=update.effective_message.message_id,
+                allow_sending_without_reply=True,
+            ),
+        )
     return log_reason
 
 
@@ -358,31 +372,31 @@ async def dwarn(user: User,
 async def button(update: Update, _: CallbackContext) -> str:
     query: Optional[CallbackQuery] = update.callback_query
     user: Optional[User] = update.effective_user
-    if match := re.match(r"rm_warn\((.+?)\)", query.data):
+    if query and user and (match := re.match(r"rm_warn\((.+?)\)", query.data or "")):
         user_id = match[1]
         chat: Optional[Chat] = update.effective_chat
-        if not is_user_admin(update, int(user.id)):
+        if not await is_user_admin(update, int(user.id)):
             await query.answer(
-                text=
-                "You are not authorized to remove this warn! Only administrators may remove warns.",
-                show_alert=True)
+                text="You are not authorized to remove this warn! Only administrators may remove warns.",
+                show_alert=True,
+            )
             return ""
-        if res := sql.remove_warn(user_id, chat.id):
+        if sql.remove_warn(user_id, chat.id):
             await update.effective_message.edit_text(
-                f'Warn removed by {"anon admin" if is_anon(user, chat) else mention_html(user.id, user.first_name)}.',
-                parse_mode=ParseMode.HTML)
-
+                f"Warn removed by {mention_html(user.id, user.first_name)}.",
+                parse_mode=ParseMode.HTML,
+            )
             user_member = await chat.get_member(user_id)
             return (
                 f"<b>{html.escape(chat.title)}:</b>\n"
                 f"#UNWARN\n"
                 f"<b>Admin:</b> {mention_html(user.id, user.first_name)}\n"
                 f"<b>User:</b> {mention_html(user_member.user.id, user_member.user.first_name)}\n"
-                f"<b>User ID:</b> <code>{user_member.user.id}</code>")
-        else:
-            await update.effective_message.edit_text(
-                "User already has no warns.", parse_mode=ParseMode.HTML)
-
+                f"<b>User ID:</b> <code>{user_member.user.id}</code>"
+            )
+        await update.effective_message.edit_text(
+            "User already has no warns.", parse_mode=ParseMode.HTML
+        )
     return ""
 
 
@@ -397,120 +411,62 @@ async def warn_user(update: Update, context: CallbackContext) -> str:
 
     user_id, reason = await extract_user_and_text(message, args)
 
-    if (message.reply_to_message
-            and message.reply_to_message.sender_chat) or user_id < 0:
+    if (message.reply_to_message and message.reply_to_message.sender_chat) or (
+        user_id is not None and user_id < 0
+    ):
         await message.reply_text(
             "This command can't be used on channels, however you can ban them instead."
         )
         return ""
 
-    if message.text.startswith('/s') or message.text.startswith(
-            '!s') or message.text.startswith('>s'):
-        silent = True
-        if not bot_is_admin(chat, AdminPerms.CAN_DELETE_MESSAGES):
-            return ""
-    else:
-        silent = False
-    if message.text.startswith('/d') or message.text.startswith(
-            '!d') or message.text.startswith('>d'):
-        delban = True
-        if not bot_is_admin(chat, AdminPerms.CAN_DELETE_MESSAGES):
-            return ""
-    else:
-        delban = False
-    if message.text.startswith('/ds') or message.text.startswith(
-            '!ds') or message.text.startswith('>ds'):
-        delsilent = True
-        if not bot_is_admin(chat, AdminPerms.CAN_DELETE_MESSAGES):
-            return ""
-    else:
-        delsilent = False
+    silent = message.text.startswith(("/s", "!s", ">s"))
+    delban = message.text.startswith(("/d", "!d", ">d"))
+    delsilent = message.text.startswith(("/ds", "!ds", ">ds"))
+
+    if (silent or delban or delsilent) and not await bot_is_admin(chat, AdminPerms.CAN_DELETE_MESSAGES):
+        return ""
+
+    if not user_id:
+        await message.reply_text("That looks like an invalid User ID to me.")
+        return ""
+
+    target_user = (
+        message.reply_to_message.from_user
+        if message.reply_to_message
+        and message.reply_to_message.from_user
+        and message.reply_to_message.from_user.id == user_id
+        else (await chat.get_member(user_id)).user
+    )
+
     if silent:
-        dels = False
-        if user_id:
-            if (message.reply_to_message
-                    and message.reply_to_message.from_user.id == user_id):
-                return await swarn(
-                    message.reply_to_message.from_user,
-                    update,
-                    reason,
-                    message,
-                    dels,
-                    warner,
-                )
-            return await swarn(
-                await chat.get_member(user_id).user, update, reason, message, dels,
-                warner)
-        else:
-            await message.reply_text(
-                "NThat looks like an invalid User ID to me.")
-    if not delsilent and delban and user_id:
-        if (message.reply_to_message
-                and message.reply_to_message.from_user.id == user_id):
-            return await dwarn(
-                message.reply_to_message.from_user,
-                update,
-                reason,
-                message,
-                warner,
-            )
-        return await dwarn(
-            await chat.get_member(user_id).user, update, reason, message, warner)
-    elif not delsilent and delban or not delsilent and not user_id:
-        await message.reply_text("NThat looks like an invalid User ID to me.")
-    elif not delsilent:
-        if (message.reply_to_message
-                and message.reply_to_message.from_user.id == user_id):
-            return await warn(
-                message.reply_to_message.from_user,
-                update,
-                reason,
-                message.reply_to_message,
-                warner,
-            )
-        return await warn(
-            await chat.get_member(user_id).user, update, reason, message, warner)
-    else:
-        dels = True
-        if user_id:
-            if (message.reply_to_message
-                    and message.reply_to_message.from_user.id == user_id):
-                return await swarn(
-                    message.reply_to_message.from_user,
-                    update,
-                    reason,
-                    message,
-                    dels,
-                    warner,
-                )
-            return await swarn(
-                await chat.get_member(user_id).user, update, reason, message, dels,
-                warner)
-        else:
-            await message.reply_text(
-                "NThat looks like an invalid User ID to me.")
-    return ""
+        return await swarn(target_user, update, reason, message, False, warner)
+    if delsilent:
+        return await swarn(target_user, update, reason, message, True, warner)
+    if delban:
+        return await dwarn(target_user, update, reason, message, warner)
+    return await warn(target_user, update, reason, message, warner)
 
 
 @bot_admin_check(AdminPerms.CAN_RESTRICT_MEMBERS)
 @user_admin_check(AdminPerms.CAN_RESTRICT_MEMBERS)
 @loggable
-async def reset_warns(update: Update,
-                      context: CallbackContext) -> str:
+async def reset_warns(update: Update, context: CallbackContext) -> str:
     args = context.args
     message: Optional[Message] = update.effective_message
     chat: Optional[Chat] = update.effective_chat
     user: Optional[User] = update.effective_user
 
-    if user_id := extract_user(message, args):
+    if user_id := await extract_user(message, args):
         sql.reset_warns(user_id, chat.id)
-        await message.reply_text("NWarns have been reset!")
-        warned = await chat.get_member(user_id).user
-        return (f"<b>{html.escape(chat.title)}:</b>\n"
-                f"#RESETWARNS\n"
-                f"<b>Admin:</b> {mention_html(user.id, user.first_name)}\n"
-                f"<b>User:</b> {mention_html(warned.id, warned.first_name)}\n"
-                f"<b>User ID:</b> <code>{warned.id}</code>")
+        await message.reply_text("Warns have been reset!")
+        warned = (await chat.get_member(user_id)).user
+        return (
+            f"<b>{html.escape(chat.title)}:</b>\n"
+            f"#RESETWARNS\n"
+            f"<b>Admin:</b> {mention_html(user.id, user.first_name)}\n"
+            f"<b>User:</b> {mention_html(warned.id, warned.first_name)}\n"
+            f"<b>User ID:</b> <code>{warned.id}</code>"
+        )
     await message.reply_text("⚠️ No user has been designated!")
     return ""
 
@@ -519,90 +475,68 @@ async def warns(update: Update, context: CallbackContext) -> None:
     args = context.args
     message: Optional[Message] = update.effective_message
     chat: Optional[Chat] = update.effective_chat
-    user_id = extract_user(message, args) or update.effective_user.id
+    user_id = await extract_user(message, args) or update.effective_user.id
     result = sql.get_warns(user_id, chat.id)
 
     if result and result[0] != 0:
         num_warns, reasons = result
-        limit, soft_warn = sql.get_warn_setting(chat.id)
+        limit, _ = sql.get_warn_setting(chat.id)
 
         if reasons:
-            text = (
-                f"This user has {num_warns}/{limit} warns, for the following reasons:"
-            )
+            text = f"This user has {num_warns}/{limit} warns, for the following reasons:"
             for reason in reasons:
                 text += f"\n ➛ {reason}"
 
-            msgs = split_message(text)
-            for msg in msgs:
+            for msg in split_message(text):
                 await update.effective_message.reply_text(msg)
         else:
             await update.effective_message.reply_text(
                 f"User has {num_warns}/{limit} warns, but no reasons for any of them."
             )
     else:
-        await update.effective_message.reply_text(
-            "This user doesn't have any warns!")
+        await update.effective_message.reply_text("This user doesn't have any warns!")
 
 
 @bot_admin_check(AdminPerms.CAN_RESTRICT_MEMBERS)
-# RAJNI_PTB handler stop - do not async
 @user_admin_check(AdminPerms.CAN_CHANGE_INFO)
-async def add_warn_filter(update: Update,
-                          context: CallbackContext) -> None:
+async def add_warn_filter(update: Update, context: CallbackContext) -> None:
     chat: Optional[Chat] = update.effective_chat
     msg: Optional[Message] = update.effective_message
-    user = update.effective_user
 
-    args = msg.text.split(
-        None,
-        1)  # use python's maxsplit to separate Cmd, keyword, and reply_text
-
+    args = msg.text.split(None, 1)
     if len(args) < 2:
         return
 
     extracted = split_quotes(args[1])
-
     if len(extracted) < 2:
         return
 
-    # set trigger -> lower, so as to avoid adding duplicate filters with different cases
     keyword = extracted[0].lower()
     content = extracted[1]
 
-    # Note: perhaps handlers can be removed somehow using sql.get_chat_filters
-    for handler in RAJNI_PTB.handlers.get(WARN_HANDLER_GROUP, []):
-        if handler.filters == (keyword, chat.id):
+    for handler in list(RAJNI_PTB.handlers.get(WARN_HANDLER_GROUP, [])):
+        if getattr(handler, "filters", None) == (keyword, chat.id):
             RAJNI_PTB.remove_handler(handler, WARN_HANDLER_GROUP)
 
     sql.add_warn_filter(chat.id, keyword, content)
-
-    await update.effective_message.reply_text(
-        f"Warn handler added for '{keyword}'!")
+    await update.effective_message.reply_text(f"Warn handler added for '{keyword}'!")
 
 
 @bot_admin_check(AdminPerms.CAN_RESTRICT_MEMBERS)
 @user_admin_check(AdminPerms.CAN_CHANGE_INFO)
-async def remove_warn_filter(update: Update,
-                             context: CallbackContext) -> None:
+async def remove_warn_filter(update: Update, context: CallbackContext) -> None:
     chat: Optional[Chat] = update.effective_chat
     msg: Optional[Message] = update.effective_message
-    user = update.effective_user
 
-    args = msg.text.split(
-        None,
-        1)  # use python's maxsplit to separate Cmd, keyword, and reply_text
-
+    args = msg.text.split(None, 1)
     if len(args) < 2:
         return
 
     extracted = split_quotes(args[1])
-
     if len(extracted) < 1:
         return
 
     to_remove = extracted[0]
-
     chat_filters = sql.get_chat_warn_triggers(chat.id)
 
     if not chat_filters:
@@ -613,51 +547,42 @@ async def remove_warn_filter(update: Update,
         if filt == to_remove:
             sql.remove_warn_filter(chat.id, to_remove)
             await msg.reply_text("Okay, I'll stop warning people for that.")
+            return
 
     await msg.reply_text(
         "That's not a current warning filter - run /warnlist for all active warning filters."
     )
 
 
-async def list_warn_filters(update: Update,
-                            context: CallbackContext) -> None:
+async def list_warn_filters(update: Update, context: CallbackContext) -> None:
     chat: Optional[Chat] = update.effective_chat
     all_handlers = sql.get_chat_warn_triggers(chat.id)
 
     if not all_handlers:
-        await update.effective_message.reply_text(
-            "No warning filters are active here!")
+        await update.effective_message.reply_text("No warning filters are active here!")
         return
 
     filter_list = CURRENT_WARNING_FILTER_STRING
     for keyword in all_handlers:
         entry = f" - {html.escape(keyword)}\n"
         if len(entry) + len(filter_list) > MAX_MESSAGE_LENGTH:
-            await update.effective_message.reply_text(
-                filter_list, parse_mode=ParseMode.HTML)
+            await update.effective_message.reply_text(filter_list, parse_mode=ParseMode.HTML)
             filter_list = entry
         else:
             filter_list += entry
 
     if filter_list != CURRENT_WARNING_FILTER_STRING:
-        await update.effective_message.reply_text(filter_list,
-                                                  parse_mode=ParseMode.HTML)
+        await update.effective_message.reply_text(filter_list, parse_mode=ParseMode.HTML)
 
 
 @loggable
-async def reply_filter(update: Update,
-                       context: CallbackContext) -> Optional[str]:
+async def reply_filter(update: Update, context: CallbackContext) -> Optional[str]:
     chat: Optional[Chat] = update.effective_chat
     message: Optional[Message] = update.effective_message
     user: Optional[User] = update.effective_user
 
-    if not user:  # Ignore channel
-        return
-
-    if user.id == 777000:
-        return
-    if is_approved(chat.id, user.id):
-        return
+    if not user or user.id == 777000 or is_approved(chat.id, user.id):
+        return None
 
     chat_warn_filters = sql.get_chat_warn_triggers(chat.id)
     to_match = extract_text(message)
@@ -667,7 +592,6 @@ async def reply_filter(update: Update,
     for keyword in chat_warn_filters:
         pattern = r"( |^|[^\w])" + re.escape(keyword) + r"( |$|[^\w])"
         if re.search(pattern, to_match, flags=re.IGNORECASE):
-            user: Optional[User] = update.effective_user
             warn_filter = sql.get_warn_filter(chat.id, keyword)
             return await warn(user, update, warn_filter.reply, message)
     return ""
@@ -675,8 +599,7 @@ async def reply_filter(update: Update,
 
 @user_admin_check(AdminPerms.CAN_CHANGE_INFO)
 @loggable
-async def set_warn_limit(update: Update,
-                         context: CallbackContext) -> str:
+async def set_warn_limit(update: Update, context: CallbackContext) -> str:
     args = context.args
     chat: Optional[Chat] = update.effective_chat
     user = update.effective_user
@@ -692,19 +615,18 @@ async def set_warn_limit(update: Update,
                     f"<b>{html.escape(chat.title)}:</b>\n"
                     f"#SET_WARN_LIMIT\n"
                     f"<b>Admin:</b> {mention_html(user.id, user.first_name)}\n"
-                    f"Set the warn limit to <code>{args[0]}</code>")
+                    f"Set the warn limit to <code>{args[0]}</code>"
+                )
         else:
             await msg.reply_text("Give me a number as an arg!")
     else:
         limit, _ = sql.get_warn_setting(chat.id)
-
         await msg.reply_text(f"The current warn limit is {limit}")
     return ""
 
 
 @user_admin_check(AdminPerms.CAN_CHANGE_INFO)
-async def set_warn_strength(update: Update,
-                            context: CallbackContext) -> None:
+async def set_warn_strength(update: Update, context: CallbackContext) -> str:
     args = context.args
     chat: Optional[Chat] = update.effective_chat
     user: Optional[User] = update.effective_user
@@ -714,31 +636,30 @@ async def set_warn_strength(update: Update,
         if args[0].lower() in ("on", "yes"):
             sql.set_warn_strength(chat.id, False)
             await msg.reply_text("Too many warns will now result in a Ban!")
-            return (f"<b>{html.escape(chat.title)}:</b>\n"
-                    f"<b>Admin:</b> {mention_html(user.id, user.first_name)}\n"
-                    f"Has enabled strong warns. Users will be banned")
+            return (
+                f"<b>{html.escape(chat.title)}:</b>\n"
+                f"<b>Admin:</b> {mention_html(user.id, user.first_name)}\n"
+                f"Has enabled strong warns. Users will be banned"
+            )
 
         if args[0].lower() in ("off", "no"):
             sql.set_warn_strength(chat.id, True)
             await msg.reply_text(
                 "Too many warns will now result in a kick! Users will be able to join again after."
             )
-            return (f"<b>{html.escape(chat.title)}:</b>\n"
-                    f"<b>Admin:</b> {mention_html(user.id, user.first_name)}\n"
-                    f"Has disabled bans. I will just kick users.")
+            return (
+                f"<b>{html.escape(chat.title)}:</b>\n"
+                f"<b>Admin:</b> {mention_html(user.id, user.first_name)}\n"
+                f"Has disabled bans. I will just kick users."
+            )
         await msg.reply_text("I only understand on/yes/no/off!")
     else:
-        limit, soft_warn = sql.get_warn_setting(chat.id)
-        if soft_warn:
-            await msg.reply_text(
-                "Warns are currently set to *kick* users when they exceed the limits.",
-                parse_mode=ParseMode.MARKDOWN,
-            )
-        else:
-            await msg.reply_text(
-                "Warns are currently set to *Ban* users when they exceed the limits.",
-                parse_mode=ParseMode.MARKDOWN,
-            )
+        _, soft_warn = sql.get_warn_setting(chat.id)
+        mode = "kick" if soft_warn else "Ban"
+        await msg.reply_text(
+            f"Warns are currently set to *{mode}* users when they exceed the limits.",
+            parse_mode=ParseMode.MARKDOWN,
+        )
     return ""
 
 
@@ -783,46 +704,13 @@ be a sentence, encompass it with quotes, as such*:* `/addwarn "very angry" This 
 
 __mod_name__ = "Warnings"
 
-RAJNI_PTB.add_handler(
-    CommandHandler(["swarn", "dwarn", "dswarn", "warn"],
-                   warn_user,
-                   filters=filters.ChatType.GROUPS,
-                   ))
-RAJNI_PTB.add_handler(
-    CommandHandler(["resetwarn", "resetwarns"],
-                   reset_warns,
-                   filters=filters.ChatType.GROUPS,
-                   ))
-#RAJNI_PTB.add_handler(CommandHandler(["rmwarn", "unwarn"], remove_warns, filters=filters.ChatType.GROUPS)
+RAJNI_PTB.add_handler(CommandHandler(["swarn", "dwarn", "dswarn", "warn"], warn_user, filters=filters.ChatType.GROUPS))
+RAJNI_PTB.add_handler(CommandHandler(["resetwarn", "resetwarns"], reset_warns, filters=filters.ChatType.GROUPS))
 RAJNI_PTB.add_handler(CallbackQueryHandler(button, pattern=r"rm_warn"))
-RAJNI_PTB.add_handler(
-    DisableAbleCommandHandler("warns", warns, filters=filters.ChatType.GROUPS))
-RAJNI_PTB.add_handler(
-    CommandHandler("addwarn",
-                   add_warn_filter,
-                   filters=filters.ChatType.GROUPS,
-                   ))
-RAJNI_PTB.add_handler(
-    CommandHandler(["nowarn", "stopwarn"],
-                   remove_warn_filter,
-                   filters=filters.ChatType.GROUPS,
-                   ))
-RAJNI_PTB.add_handler(
-    DisableAbleCommandHandler(["warnlist", "warnfilters"],
-                              list_warn_filters,
-                              filters=filters.ChatType.GROUPS,
-                              admin_ok=True))
-RAJNI_PTB.add_handler(
-    MessageHandler(
-        filters.TEXT & filters.ChatType.GROUPS &
-        (~filters.UpdateType.EDITED_MESSAGE), reply_filter))
-RAJNI_PTB.add_handler(
-    CommandHandler("warnlimit",
-                   set_warn_limit,
-                   filters=filters.ChatType.GROUPS,
-                   ))
-RAJNI_PTB.add_handler(
-    CommandHandler("strongwarn",
-                   set_warn_strength,
-                   filters=filters.ChatType.GROUPS,
-                   ))
+RAJNI_PTB.add_handler(DisableAbleCommandHandler("warns", warns, filters=filters.ChatType.GROUPS))
+RAJNI_PTB.add_handler(CommandHandler("addwarn", add_warn_filter, filters=filters.ChatType.GROUPS))
+RAJNI_PTB.add_handler(CommandHandler(["nowarn", "stopwarn"], remove_warn_filter, filters=filters.ChatType.GROUPS))
+RAJNI_PTB.add_handler(DisableAbleCommandHandler(["warnlist", "warnfilters"], list_warn_filters, filters=filters.ChatType.GROUPS, admin_ok=True))
+RAJNI_PTB.add_handler(MessageHandler(filters.TEXT & filters.ChatType.GROUPS & (~filters.UpdateType.EDITED_MESSAGE), reply_filter))
+RAJNI_PTB.add_handler(CommandHandler("warnlimit", set_warn_limit, filters=filters.ChatType.GROUPS))
+RAJNI_PTB.add_handler(CommandHandler("strongwarn", set_warn_strength, filters=filters.ChatType.GROUPS))

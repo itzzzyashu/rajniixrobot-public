@@ -17,7 +17,7 @@ from RajniiRobot.__main__ import GDPR
 
 from bs4 import BeautifulSoup
 from datetime import datetime
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, __version__ as ptbver, ReplyParameters
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, __version__ as ptbver, ReplyParameters, LinkPreviewOptions
 from telegram.constants import ParseMode, ChatAction
 from telegram.error import BadRequest
 from telegram.ext import filters as PTB_RajniiRobot_Filters, CommandHandler, CallbackQueryHandler, CallbackContext

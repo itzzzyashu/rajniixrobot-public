@@ -9,7 +9,7 @@ from telegram.ext import (CommandHandler, CallbackQueryHandler, CallbackContext)
 import RajniiRobot.modules.sql.connection_sql as sql
 from RajniiRobot import RAJNI_PTB, SUDO_USERS, DEV_USERS
 from RajniiRobot.modules.helper_funcs import admin_status
-
+from telegram.constants import ChatType
 from RajniiRobot.modules.helper_funcs.alternate import send_message
 
 AdminPerms = admin_status.AdminPerms

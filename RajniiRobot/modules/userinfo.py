@@ -4,12 +4,12 @@ import requests
 import datetime
 import asyncio
 import contextlib
-
+import telethon
 from telethon import events
 from telethon.tl.functions.channels import GetFullChannelRequest
 from telethon.tl.types import ChannelParticipantsAdmins, InputMessagesFilterContacts, InputMessagesFilterDocument, InputMessagesFilterGeo, InputMessagesFilterGif, InputMessagesFilterMusic, InputMessagesFilterPhotos, InputMessagesFilterRoundVideo, InputMessagesFilterUrl, InputMessagesFilterVideo
 
-from telegram import Update, MessageEntity, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import Update, MessageEntity, InlineKeyboardButton, InlineKeyboardMarkup, LinkPreviewOptions
 from telegram.constants import ParseMode, MessageLimit, ChatType
 from telegram.ext import CallbackContext
 from telegram.error import BadRequest

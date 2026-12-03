@@ -1,8 +1,7 @@
 import re
 from html import escape
 
-import telegram
-from telegram import InlineKeyboardMarkup, InlineKeyboardButton, Update
+from telegram import InlineKeyboardMarkup, InlineKeyboardButton, Update, LinkPreviewOptions
 from telegram.error import BadRequest
 from telegram.constants import MessageLimit, ParseMode
 from telegram.ext import (

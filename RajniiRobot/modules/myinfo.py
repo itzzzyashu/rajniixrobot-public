@@ -40,12 +40,6 @@ async def proboyx(event):
                                  buttons=button)
 
     await asyncio.sleep(edit_time)
-    ok7 = await bot.edit_message(event.chat_id,
-                                 ok6,
-                                 file=file4,
-                                 buttons=button)
-
-    await asyncio.sleep(edit_time)
     ok4 = await bot.edit_message(event.chat_id,
                                  ok3,
                                  file=file2,

@@ -1,24 +1,26 @@
 import os
 import shutil
 
+from telethon.tl.types import DocumentAttributeSticker, InputStickerSetEmpty
+
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance
-from telegram import ReplyParameters
 
 
 async def circle_with_bg(client, message):
     try:
-        userid = str(message.chat.id)
+        reply = await message.get_reply_message()
+        userid = str(message.chat_id)
         if not os.path.isdir(f"./DOWNLOADS/{userid}"):
             os.makedirs(f"./DOWNLOADS/{userid}")
         download_location = "./DOWNLOADS" + "/" + userid + "/" + userid + ".jpg"
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "circle.png"
-        if not message.reply_to_message.empty:
-            msg = await message.reply_to_message.reply_text(
-                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
-            a = await client.download_media(message=message.reply_to_message,
-                                            file_name=download_location)
+        if reply is not None:
+            msg = await _send_reply_text(client, message, reply, 
+                "Downloading image")
+            a = await client.download_media(reply,
+                                            file=download_location)
             await msg.edit("Processing Image...")
             img = Image.open(a).convert("RGB")
             npImage = np.array(img)
@@ -29,12 +31,10 @@ async def circle_with_bg(client, message):
             npAlpha = np.array(alpha)
             npImage = np.dstack((npImage, npAlpha))
             Image.fromarray(npImage).save(edit_img_loc)
-            await message.reply_chat_action("upload_photo")
-            await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
+            await _send_file(client, message, edit_img_loc, reply_to=reply, kind="photo")
             await msg.delete()
         else:
-            await message.reply_text("Why did you delete that??")
+            await _send_text(client, message, "Why did you delete that??")
         try:
             shutil.rmtree(f"./DOWNLOADS/{userid}")
         except Exception:
@@ -44,24 +44,24 @@ async def circle_with_bg(client, message):
         if "USER_IS_BLOCKED" in str(e):
             return
         try:
-            await message.reply_to_message.reply_text("Something went wrong!",
-                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
+            await _send_reply_text(client, message, reply, "Something went wrong!")
         except Exception:
             return
 
 
 async def circle_without_bg(client, message):
     try:
-        userid = str(message.chat.id)
+        reply = await message.get_reply_message()
+        userid = str(message.chat_id)
         if not os.path.isdir(f"./DOWNLOADS/{userid}"):
             os.makedirs(f"./DOWNLOADS/{userid}")
         download_location = "./DOWNLOADS" + "/" + userid + "/" + userid + ".jpg"
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "circle.png"
-        if not message.reply_to_message.empty:
-            msg = await message.reply_to_message.reply_text(
-                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
-            a = await client.download_media(message=message.reply_to_message,
-                                            file_name=download_location)
+        if reply is not None:
+            msg = await _send_reply_text(client, message, reply, 
+                "Downloading image")
+            a = await client.download_media(reply,
+                                            file=download_location)
             await msg.edit("Processing Image...")
             img = Image.open(a).convert("RGB")
             npImage = np.array(img)
@@ -72,12 +72,10 @@ async def circle_without_bg(client, message):
             npAlpha = np.array(alpha)
             npImage = np.dstack((npImage, npAlpha))
             Image.fromarray(npImage).save(edit_img_loc)
-            await message.reply_chat_action("upload_document")
-            await message.reply_to_message.reply_document(edit_img_loc,
-                                                          reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
+            await _send_file(client, message, edit_img_loc, reply_to=reply, kind="document")
             await msg.delete()
         else:
-            await message.reply_text("Why did you delete that??")
+            await _send_text(client, message, "Why did you delete that??")
         try:
             shutil.rmtree(f"./DOWNLOADS/{userid}")
         except Exception:
@@ -87,31 +85,30 @@ async def circle_without_bg(client, message):
         if "USER_IS_BLOCKED" in str(e):
             return
         try:
-            await message.reply_to_message.reply_text("Something went wrong!",
-                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
+            await _send_reply_text(client, message, reply, "Something went wrong!")
         except Exception:
             return
 
 
 async def sticker(client, message):
     try:
-        userid = str(message.chat.id)
+        reply = await message.get_reply_message()
+        userid = str(message.chat_id)
         if not os.path.isdir(f"./DOWNLOADS/{userid}"):
             os.makedirs(f"./DOWNLOADS/{userid}")
         download_location = "./DOWNLOADS" + "/" + userid + "/" + userid + ".jpg"
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "sticker.webp"
-        if not message.reply_to_message.empty:
-            msg = await message.reply_to_message.reply_text(
-                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
-            a = await client.download_media(message=message.reply_to_message,
-                                            file_name=download_location)
+        if reply is not None:
+            msg = await _send_reply_text(client, message, reply, 
+                "Downloading image")
+            a = await client.download_media(reply,
+                                            file=download_location)
             await msg.edit("Processing Image...")
             os.rename(a, edit_img_loc)
-            await message.reply_to_message.reply_sticker(edit_img_loc,
-                                                         reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
+            await _send_file(client, message, edit_img_loc, reply_to=reply, kind="sticker")
             await msg.delete()
         else:
-            await message.reply_text("Why did you delete that??")
+            await _send_text(client, message, "Why did you delete that??")
         try:
             shutil.rmtree(f"./DOWNLOADS/{userid}")
         except Exception:
@@ -121,8 +118,7 @@ async def sticker(client, message):
         if "USER_IS_BLOCKED" in str(e):
             return
         try:
-            await message.reply_to_message.reply_text("Something went wrong!",
-                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
+            await _send_reply_text(client, message, reply, "Something went wrong!")
         except Exception:
             return
 
@@ -143,26 +139,25 @@ def add_corners(im, rad):
 
 async def edge_curved(client, message):
     try:
-        userid = str(message.chat.id)
+        reply = await message.get_reply_message()
+        userid = str(message.chat_id)
         if not os.path.isdir(f"./DOWNLOADS/{userid}"):
             os.makedirs(f"./DOWNLOADS/{userid}")
         download_location = "./DOWNLOADS" + "/" + userid + "/" + userid + ".jpg"
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "edge_curved.webp"
-        if not message.reply_to_message.empty:
-            msg = await message.reply_to_message.reply_text(
-                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
-            a = await client.download_media(message=message.reply_to_message,
-                                            file_name=download_location)
+        if reply is not None:
+            msg = await _send_reply_text(client, message, reply, 
+                "Downloading image")
+            a = await client.download_media(reply,
+                                            file=download_location)
             await msg.edit("Processing Image...")
             im = Image.open(a)
             im = add_corners(im, 100)
             im.save(edit_img_loc)
-            await message.reply_chat_action("upload_photo")
-            await message.reply_to_message.reply_sticker(edit_img_loc,
-                                                         reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
+            await _send_file(client, message, edit_img_loc, reply_to=reply, kind="sticker")
             await msg.delete()
         else:
-            await message.reply_text("Why did you delete that??")
+            await _send_text(client, message, "Why did you delete that??")
         try:
             shutil.rmtree(f"./DOWNLOADS/{userid}")
         except Exception:
@@ -172,34 +167,32 @@ async def edge_curved(client, message):
         if "USER_IS_BLOCKED" in str(e):
             return
         try:
-            await message.reply_to_message.reply_text("Something went wrong!",
-                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
+            await _send_reply_text(client, message, reply, "Something went wrong!")
         except Exception:
             return
 
 
 async def contrast(client, message):
     try:
-        userid = str(message.chat.id)
+        reply = await message.get_reply_message()
+        userid = str(message.chat_id)
         if not os.path.isdir(f"./DOWNLOADS/{userid}"):
             os.makedirs(f"./DOWNLOADS/{userid}")
         download_location = "./DOWNLOADS" + "/" + userid + "/" + userid + ".jpg"
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "contrast.jpg"
-        if not message.reply_to_message.empty:
-            msg = await message.reply_to_message.reply_text(
-                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
-            a = await client.download_media(message=message.reply_to_message,
-                                            file_name=download_location)
+        if reply is not None:
+            msg = await _send_reply_text(client, message, reply, 
+                "Downloading image")
+            a = await client.download_media(reply,
+                                            file=download_location)
             await msg.edit("Processing Image...")
             image = Image.open(a)
             contrast = ImageEnhance.Contrast(image)
             contrast.enhance(1.5).save(edit_img_loc)
-            await message.reply_chat_action("upload_photo")
-            await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
+            await _send_file(client, message, edit_img_loc, reply_to=reply, kind="photo")
             await msg.delete()
         else:
-            await message.reply_text("Why did you delete that??")
+            await _send_text(client, message, "Why did you delete that??")
         try:
             shutil.rmtree(f"./DOWNLOADS/{userid}")
         except Exception:
@@ -209,8 +202,7 @@ async def contrast(client, message):
         if "USER_IS_BLOCKED" in str(e):
             return
         try:
-            await message.reply_to_message.reply_text("Something went wrong!",
-                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
+            await _send_reply_text(client, message, reply, "Something went wrong!")
         except Exception:
             return
 
@@ -236,26 +228,25 @@ def sepia(img):
 
 async def sepia_mode(client, message):
     try:
-        userid = str(message.chat.id)
+        reply = await message.get_reply_message()
+        userid = str(message.chat_id)
         if not os.path.isdir(f"./DOWNLOADS/{userid}"):
             os.makedirs(f"./DOWNLOADS/{userid}")
         download_location = "./DOWNLOADS" + "/" + userid + "/" + userid + ".jpg"
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "sepia.jpg"
-        if not message.reply_to_message.empty:
-            msg = await message.reply_to_message.reply_text(
-                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
-            a = await client.download_media(message=message.reply_to_message,
-                                            file_name=download_location)
+        if reply is not None:
+            msg = await _send_reply_text(client, message, reply, 
+                "Downloading image")
+            a = await client.download_media(reply,
+                                            file=download_location)
             await msg.edit("Processing Image...")
             image = Image.open(a)
             new_img = sepia(image)
             new_img.save(edit_img_loc)
-            await message.reply_chat_action("upload_photo")
-            await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
+            await _send_file(client, message, edit_img_loc, reply_to=reply, kind="photo")
             await msg.delete()
         else:
-            await message.reply_text("Why did you delete that??")
+            await _send_text(client, message, "Why did you delete that??")
         try:
             shutil.rmtree(f"./DOWNLOADS/{userid}")
         except Exception:
@@ -265,8 +256,7 @@ async def sepia_mode(client, message):
         if "USER_IS_BLOCKED" in str(e):
             return
         try:
-            await message.reply_to_message.reply_text("Something went wrong!",
-                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
+            await _send_reply_text(client, message, reply, "Something went wrong!")
         except Exception:
             return
 
@@ -277,16 +267,17 @@ def dodgeV2(x, y):
 
 async def pencil(client, message):
     try:
-        userid = str(message.chat.id)
+        reply = await message.get_reply_message()
+        userid = str(message.chat_id)
         if not os.path.isdir(f"./DOWNLOADS/{userid}"):
             os.makedirs(f"./DOWNLOADS/{userid}")
         download_location = "./DOWNLOADS" + "/" + userid + "/" + userid + ".jpg"
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "pencil.jpg"
-        if not message.reply_to_message.empty:
-            msg = await message.reply_to_message.reply_text(
-                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
-            a = await client.download_media(message=message.reply_to_message,
-                                            file_name=download_location)
+        if reply is not None:
+            msg = await _send_reply_text(client, message, reply, 
+                "Downloading image")
+            a = await client.download_media(reply,
+                                            file=download_location)
             await msg.edit("Processing Image...")
             img = cv2.imread(a)
             img_gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
@@ -296,12 +287,10 @@ async def pencil(client, message):
                                              sigmaY=0)
             final_img = dodgeV2(img_gray, img_smoothing)
             cv2.imwrite(edit_img_loc, final_img)
-            await message.reply_chat_action("upload_photo")
-            await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
+            await _send_file(client, message, edit_img_loc, reply_to=reply, kind="photo")
             await msg.delete()
         else:
-            await message.reply_text("Why did you delete that??")
+            await _send_text(client, message, "Why did you delete that??")
         try:
             shutil.rmtree(f"./DOWNLOADS/{userid}")
         except Exception:
@@ -311,8 +300,7 @@ async def pencil(client, message):
         if "USER_IS_BLOCKED" in str(e):
             return
         try:
-            await message.reply_to_message.reply_text("Something went wrong!",
-                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
+            await _send_reply_text(client, message, reply, "Something went wrong!")
         except Exception:
             return
 
@@ -330,16 +318,17 @@ def color_quantization(img, k):
 
 async def cartoon(client, message):
     try:
-        userid = str(message.chat.id)
+        reply = await message.get_reply_message()
+        userid = str(message.chat_id)
         if not os.path.isdir(f"./DOWNLOADS/{userid}"):
             os.makedirs(f"./DOWNLOADS/{userid}")
         download_location = "./DOWNLOADS" + "/" + userid + "/" + userid + ".jpg"
         edit_img_loc = "./DOWNLOADS" + "/" + userid + "/" + "kang.jpg"
-        if not message.reply_to_message.empty:
-            msg = await message.reply_to_message.reply_text(
-                "Downloading image", reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
-            a = await client.download_media(message=message.reply_to_message,
-                                            file_name=download_location)
+        if reply is not None:
+            msg = await _send_reply_text(client, message, reply, 
+                "Downloading image")
+            a = await client.download_media(reply,
+                                            file=download_location)
             await msg.edit("Processing Image...")
             img = cv2.imread(a)
             edges = cv2.Canny(img, 100, 200)
@@ -355,12 +344,10 @@ async def cartoon(client, message):
             cv2.bitwise_and(color, color, mask=edges)
             img_1 = color_quantization(img, 7)
             cv2.imwrite(edit_img_loc, img_1)
-            await message.reply_chat_action("upload_photo")
-            await message.reply_to_message.reply_photo(edit_img_loc,
-                                                       reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
+            await _send_file(client, message, edit_img_loc, reply_to=reply, kind="photo")
             await msg.delete()
         else:
-            await message.reply_text("Why did you delete that??")
+            await _send_text(client, message, "Why did you delete that??")
         try:
             shutil.rmtree(f"./DOWNLOADS/{userid}")
         except Exception:
@@ -370,7 +357,26 @@ async def cartoon(client, message):
         if "USER_IS_BLOCKED" in str(e):
             return
         try:
-            await message.reply_to_message.reply_text("Something went wrong!",
-                                                      reply_parameters=ReplyParameters(message_id=update.effective_message.message_id, allow_sending_without_reply=False))
+            await _send_reply_text(client, message, reply, "Something went wrong!")
         except Exception:
             return
+
+
+# Telethon helper functions
+async def _send_text(client, message, text, reply_to=None, **kwargs):
+    target_id = reply_to.id if reply_to is not None else message.id
+    kwargs.pop("link_preview_options", None)
+    return await client.send_message(message.chat_id, text, reply_to=target_id, **kwargs)
+
+async def _send_reply_text(client, message, reply, text, **kwargs):
+    return await _send_text(client, message, text, reply_to=reply, **kwargs)
+
+async def _send_file(client, message, file, reply_to=None, kind="photo", **kwargs):
+    target_id = reply_to.id if reply_to is not None else message.id
+    if kind == "document":
+        kwargs["force_document"] = True
+    elif kind == "sticker":
+        kwargs["force_document"] = False
+        kwargs["attributes"] = [DocumentAttributeSticker(alt="🙂", stickerset=InputStickerSetEmpty())]
+    async with client.action(message.chat_id, "document" if kind == "document" else "photo"):
+        return await client.send_file(message.chat_id, file, reply_to=target_id, **kwargs)

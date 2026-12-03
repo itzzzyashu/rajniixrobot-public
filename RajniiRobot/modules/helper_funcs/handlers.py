@@ -1,4 +1,5 @@
 from typing import Optional
+
 import telegram.ext as tg
 from telegram import Update
 from pyrate_limiter import Duration, InMemoryBucket, Limiter, Rate
@@ -14,6 +15,8 @@ from RajniiRobot import (
 )
 import RajniiRobot.modules.sql.blacklistusers_sql as sql
 
+
+# Used by other modules, including disable.py.
 CMD_STARTERS = ("/", "?", ".", "~", "+") if ALLOW_EXCL else ("/", "?", ".", "+")
 
 
@@ -27,25 +30,20 @@ class AntiSpam:
             + (TIGER_USERS or [])
         )
 
-        Duration.CUSTOM = 15  # Custom duration: 15 seconds
-        self.sec_limit = Rate(6, Duration.CUSTOM)  # 6 per 15 seconds
-        self.min_limit = Rate(20, Duration.MINUTE)  # 20 per minute
-        self.hour_limit = Rate(100, Duration.HOUR)  # 100 per hour
-        self.daily_limit = Rate(1000, Duration.DAY)  # 1000 per day
+        Duration.CUSTOM = 15
+        self.sec_limit = Rate(6, Duration.CUSTOM)
+        self.min_limit = Rate(20, Duration.MINUTE)
+        self.hour_limit = Rate(100, Duration.HOUR)
+        self.daily_limit = Rate(1000, Duration.DAY)
 
         bucket = InMemoryBucket(
-            [
-                self.sec_limit,
-                self.min_limit,
-                self.hour_limit,
-                self.daily_limit,
-            ]
+            [self.sec_limit, self.min_limit, self.hour_limit, self.daily_limit]
         )
         self.limiter = Limiter(bucket)
 
     @staticmethod
     def check_user(user: Optional[int]) -> bool:
-        """Return True if user is to be ignored, else False."""
+        """Return True if the user is blacklisted and should be ignored."""
         if user is None:
             return False
         return bool(sql.is_user_blacklisted(user))
@@ -56,61 +54,58 @@ MessageHandlerChecker = AntiSpam()
 
 
 class CustomCommandHandler(tg.CommandHandler):
+    """CommandHandler supporting the project's configured command prefixes."""
+
     def __init__(self, command, callback, **kwargs):
+        # Keep compatibility with legacy modules passing this extra argument.
         kwargs.pop("admin_ok", None)
         super().__init__(command, callback, **kwargs)
 
-    async def check_update(self, update: object):
+    def check_update(self, update: object):
+        """Match commands synchronously, as PTB expects."""
         if not isinstance(update, Update) or not update.effective_message:
             return None
 
         message = update.effective_message
-        user_id = update.effective_user.id if update.effective_user else None
+        if not message.text:
+            return None
 
-        if message.text and len(message.text) > 1:
-            fst_word = message.text.split(None, 1)[0]
-            if len(fst_word) > 1 and any(
-                fst_word.startswith(start) for start in CMD_STARTERS
-            ):
-                args = message.text.split()[1:]
-                command_parts = fst_word[1:].split("@", 1)
+        parts = message.text.split()
+        if not parts:
+            return None
 
-                bot_username = RAJNI_PTB.bot.username
-                if not bot_username:
-                    me = await RAJNI_PTB.bot.get_me()
-                    bot_username = me.username
-                if not bot_username:
-                    return None
+        first_word = parts[0]
+        if len(first_word) < 2 or not first_word.startswith(CMD_STARTERS):
+            return None
 
-                target_bot = (
-                    command_parts[1].lower()
-                    if len(command_parts) > 1
-                    else bot_username.lower()
-                )
-                cmd_name = command_parts[0].lower()
+        command_parts = first_word[1:].split("@", 1)
+        command_name = command_parts[0].lower()
 
-                if (
-                    frozenset({cmd_name}) not in self.commands
-                    or target_bot != bot_username.lower()
-                ):
-                    return None
+        if not command_name or frozenset({command_name}) not in self.commands:
+            return None
 
-                if SpamChecker.check_user(user_id):
-                    return None
+        # Never make an async/network request while PTB is checking handlers.
+        # Explicit @botname addressing is accepted only when our username is known.
+        if len(command_parts) == 2:
+            bot_username = getattr(RAJNI_PTB.bot, "username", None)
+            if not bot_username or command_parts[1].lower() != bot_username.lower():
+                return None
 
-                if self.filters:
-                    filter_result = await self.filters.check_update(update)
-                else:
-                    filter_result = True
+        user = update.effective_user
+        user_id = user.id if user else None
+        if SpamChecker.check_user(user_id):
+            return None
 
-                if filter_result:
-                    return args, filter_result
-                return False
-        return None
+        filter_result = self.filters.check_update(update) if self.filters else True
+        if not filter_result:
+            return False
+
+        return parts[1:], filter_result
 
     def collect_additional_context(self, context, update, application, check_result):
         if isinstance(check_result, bool):
-            context.args = update.effective_message.text.split()[1:]
+            message = update.effective_message
+            context.args = message.text.split()[1:] if message and message.text else []
         elif isinstance(check_result, (tuple, list)):
             context.args = check_result[0]
             if len(check_result) > 1 and isinstance(check_result[1], dict):

@@ -4,7 +4,7 @@ from json import JSONDecodeError
 
 from telegram.constants import ParseMode
 from telegram.ext import CallbackContext, CommandHandler, CallbackQueryHandler
-from telegram import Update, InlineKeyboardMarkup, InlineKeyboardButton
+from telegram import Update, InlineKeyboardMarkup, InlineKeyboardButton, LinkPreviewOptions
 
 from RajniiRobot import RAJNI_PTB
 
