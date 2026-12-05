@@ -826,7 +826,9 @@ async def userbot_safe_start(client, name):
                 return False
 
             await client.start()
-            LOGGER.info(f"{name} started successfully.")
+            me = await client.get_me()
+            username = f"@{me.username}" if me.username else me.first_name
+            LOGGER.info(f"[{BOT_NAME}] | Connected to Userbot: {username} (ID: {me.id})")
             return True
         except FloodWaitError as e:
             wait = int(e.seconds) + 10
