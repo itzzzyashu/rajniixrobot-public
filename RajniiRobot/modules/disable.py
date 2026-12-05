@@ -1,6 +1,4 @@
-import asyncio
 from typing import Union
-from telegram.ext import filters
 from future.utils import string_types
 from telegram import Update
 from telegram.constants import ParseMode, ChatType
@@ -30,14 +28,17 @@ if is_module_loaded(FILENAME):
 
     class DisableAbleCommandHandler(CommandHandler):
 
-        def __init__(self,
-                     command,
-                     callback, 
-                     block=False,
-                     admin_ok=False,
-                     **kwargs):
-            super().__init__(command, callback, **kwargs)
+        def __init__(
+            self,
+            command,
+            callback,
+            block=False,
+            admin_ok=False,
+            **kwargs,
+        ):
+            super().__init__(command, callback, block=block, **kwargs)
             self.admin_ok = admin_ok
+
             if isinstance(command, string_types):
                 DISABLE_CMDS.append(command)
                 if admin_ok:
@@ -72,8 +73,13 @@ if is_module_loaded(FILENAME):
                     if filter_result:
                         chat = update.effective_chat
                         if chat and sql.is_command_disabled(chat.id, cmd_name):
-                            admin_cmds_lower = {c.lower() for c in ADMIN_CMDS}
-                            return None if cmd_name in admin_cmds_lower else (args, filter_result)
+                            if not self.admin_ok:
+                                return None
+
+                            user = update.effective_user
+                            if not user or not is_user_admin(chat, user.id):
+                                return None
+
                         return args, filter_result
                     return False
 
