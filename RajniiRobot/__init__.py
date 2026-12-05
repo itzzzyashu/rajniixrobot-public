@@ -273,13 +273,26 @@ if not ACCESS_TOKEN:
             f"[{BOT_NAME}] | Telegraph account init failed\nError: {e}\n{traceback.format_exc()}"
         )
 
-# Initializing Telethon Client 
+# Initializing Telethon Bot Client 
 try:
-    telethn = TelegramClient(StringSession(STRING_SESSION), API_ID, API_HASH)
+    telethn = TelegramClient('rajniixrobot', API_ID, API_HASH)
     LOGGER.info(f"[{BOT_NAME}] | Initialized Telethon Client.")
 except Exception as e:
     LOGGER.error(f"[{BOT_NAME}] | Initializing Telethon Client Failed\nError: {e}\n{traceback.format_exc()}")
 
+# Initializing Telethon Userbot Client
+ubot: TelegramClient | None = None
+try:
+    ubot = TelegramClient(
+        StringSession(STRING_SESSION),
+        API_ID,
+        API_HASH
+    )
+except Exception as e:
+    LOGGER.error(
+        f"[{BOT_NAME}] | Failed to initialize Userbot.\n"
+        f"Error: {e}\n{traceback.format_exc()}"
+    )
 
 # Initializing RAJNII_PTB
 try:
@@ -430,18 +443,6 @@ async def init_arq_client(session: ClientSession | None = None):
         )
         arq = None
         raise RuntimeError("ARQ initialization failed.") from e
-
-
-# Initializing Telethon Userbot Client
-ubot: TelegramClient | None = None
-try:
-    ubot = TelegramClient(StringSession(STRING_SESSION), API_ID, API_HASH)
-    LOGGER.info(f"[{BOT_NAME}] | Connected to {BOT_NAME}'s Userbot. (telegram.me/iKeshavVirmani)")
-except Exception as e:
-    LOGGER.error(
-        f"[{BOT_NAME}] | Connection to {BOT_NAME}'s Userbot Failed. (telegram.me/iKeshavVirmani)\n"
-        f"Error: {e}\n{traceback.format_exc()}"
-    )
 
 # Connecting to MongoDB Database
 mongodb = None
