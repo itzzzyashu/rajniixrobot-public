@@ -974,14 +974,16 @@ async def main():
 
     setup_handlers()
 
+    await RAJNI_PTB.start()
+    LOGGER.info(f"[{BOT_NAME}] | PTB initialized and polling successfully.")
+
     if RAJNI_PTB.updater:
         await RAJNI_PTB.updater.start_polling(
             allowed_updates=Update.ALL_TYPES,
             drop_pending_updates=True,
         )
-    await RAJNI_PTB.start()
-    LOGGER.info(f"[{BOT_NAME}] | PTB initialized and polling successfully.")
-
+        LOGGER.info(f"[{BOT_NAME}] | PTB Polling started successfully.")
+    
     log_chat = _normalize_chat_id(ERROR_LOGS)
     if log_chat is not None:
         try:
