@@ -16,8 +16,7 @@ FILENAME = __name__.rsplit(".", 1)[-1]
 
 # If module is due to be loaded, then setup all the magical handlers
 if is_module_loaded(FILENAME):
-    from RajniiRobot.modules.helper_funcs.chat_status import (
-        is_user_admin, )
+    from RajniiRobot.modules.helper_funcs.admin_status import user_is_admin
     from RajniiRobot.modules.helper_funcs.anonymous import user_admin
 
     from RajniiRobot.modules.sql import disable_sql as sql
@@ -77,7 +76,7 @@ if is_module_loaded(FILENAME):
                                 return None
 
                             user = update.effective_user
-                            if not user or not is_user_admin(chat, user.id):
+                            if not user or not user_is_admin(update, user.id):
                                 return None
 
                         return args, filter_result
