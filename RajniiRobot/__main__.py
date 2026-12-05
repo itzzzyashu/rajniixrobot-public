@@ -24,7 +24,6 @@ from telegram.ext import (ContextTypes, filters, CallbackQueryHandler, MessageHa
 from telegram.error import (BadRequest, ChatMigrated, NetworkError, TelegramError, TimedOut, Forbidden)
 from telegram.helpers import escape_markdown
 from telegram.constants import ParseMode, ChatType
-CallbackContext = ContextTypes.DEFAULT_TYPE
 
 from RajniiRobot.modules import ALL_MODULES
 import RajniiRobot.modules.sql.users_sql as sql
