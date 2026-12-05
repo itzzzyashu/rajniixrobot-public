@@ -1,6 +1,6 @@
 import asyncio
 from typing import Union
-
+from telegram.ext import filters
 from future.utils import string_types
 from telegram import Update
 from telegram.constants import ParseMode, ChatType
@@ -47,8 +47,7 @@ if is_module_loaded(FILENAME):
                 if admin_ok:
                     ADMIN_CMDS.extend(command)
 
-        # ✅ CRITICAL FIX: In PTB v21, check_update MUST be async!
-        async def check_update(self, update: object):
+        def check_update(self, update: object):
             if not isinstance(update, Update) or not update.effective_message:
                 return None
             message = update.effective_message
@@ -58,32 +57,26 @@ if is_module_loaded(FILENAME):
                 if len(fst_word) > 1 and any(
                         fst_word.startswith(start) for start in CMD_STARTERS):
                     args = message.text.split()[1:]
-                    command = fst_word[1:].split("@")
-                    
-                    # Modern username extraction safely protected
-                    bot_username = (await RAJNI_PTB.bot.get_me()).username
-                    command.append(bot_username)
+                    command = fst_word[1:].split("@", 1)
+                    cmd_name = command[0].lower()
 
-                    if not (frozenset({command[0].lower()}) in self.commands
-                            and command[1].lower() == bot_username.lower()):
+                    if len(command) == 2:
+                        bot_username = getattr(RAJNI_PTB.bot, "username", None)
+                        if not bot_username or command[1].lower() != bot_username.lower():
+                            return None
+
+                    if cmd_name not in self.commands:
                         return None
 
-                    # ✅ FIX: Explicitly await evaluation filters inside active coroutine context
-                    filter_result = self.filters.check_update(update)
-                    if asyncio.iscoroutine(filter_result):
-                        filter_result = await filter_result
-
+                    filter_result = self.filters.check_update(update) if self.filters else True
                     if filter_result:
                         chat = update.effective_chat
-                        user = update.effective_user
-                        
-                        if sql.is_command_disabled(chat.id, command[0].lower()):
-                            # ✅ FIX: Properly await the admin validation status cleanly
-                            is_ad = await is_user_admin(update, user.id)
-                            is_disabled = command[0] in ADMIN_CMDS and is_ad
-                            return (args, filter_result) if is_disabled else None
+                        if chat and sql.is_command_disabled(chat.id, cmd_name):
+                            admin_cmds_lower = {c.lower() for c in ADMIN_CMDS}
+                            return None if cmd_name in admin_cmds_lower else (args, filter_result)
                         return args, filter_result
                     return False
+
 
     class DisableAbleMessageHandler(MessageHandler):
 
@@ -97,16 +90,14 @@ if is_module_loaded(FILENAME):
             DISABLE_OTHER.append(friendly or pattern)
             self.friendly = friendly or pattern
 
-        # ✅ CRITICAL FIX: check_update updated to match async loop requirements
-        async def check_update(self, update: object):
+        def check_update(self, update: object):
             if isinstance(update, Update) and update.effective_message:
                 chat = update.effective_chat
-                
-                filter_result = self.filters.check_update(update)
-                if asyncio.iscoroutine(filter_result):
-                    filter_result = await filter_result
-                    
-                return filter_result and not sql.is_command_disabled(chat.id, self.friendly)
+                filter_result = self.filters.check_update(update) if self.filters else True
+                return bool(filter_result) and not (
+                    chat and sql.is_command_disabled(chat.id, self.friendly)
+                )
+            return None
 
     @user_admin
     async def disable(update: Update,

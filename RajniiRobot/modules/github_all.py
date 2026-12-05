@@ -1,5 +1,5 @@
 from typing import Optional, List
-
+from telegram.ext import filters
 import RajniiRobot.modules.helper_funcs.git_api as api
 import RajniiRobot.modules.sql.github_sql as sql
 
@@ -272,4 +272,4 @@ RAJNI_PTB.add_handler(
     DisableAbleCommandHandler("gitver", getVer, admin_ok=True))
 RAJNI_PTB.add_handler(
     DisableAbleCommandHandler("changelog", changelog, admin_ok=True))
-RAJNI_PTB.add_handler(MessageHandler(r"^&[^\s]+", hashFetch))
+RAJNI_PTB.add_handler(MessageHandler(filters.Regex(r"^&[^\s]+"), hashFetch))

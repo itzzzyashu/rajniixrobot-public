@@ -21,7 +21,7 @@ async def allow_connections(update, context) -> str:
     chat = update.effective_chat
     args = context.args
 
-    if chat.type == chat.user_admin_check:
+    if chat.type == ChatType.PRIVATE:
         await send_message(update.effective_message, "This command is for group only. Not in PM!")
 
     elif len(args) >= 1:

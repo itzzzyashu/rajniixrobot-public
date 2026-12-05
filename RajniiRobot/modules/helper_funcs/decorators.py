@@ -60,16 +60,24 @@ class Rajnii_TG_Handler:
         group: Optional[int] = 60,
         friendly=None,
     ):
+        resolved_filter: BaseFilter
+        if isinstance(pattern, str):
+            resolved_filter = filters.Regex(pattern)
+        elif pattern is None:
+            resolved_filter = filters.ALL
+        else:
+            resolved_filter = pattern
+
         def _message(func):
             if can_disable:
                 handler = DisableAbleMessageHandler(
-                    pattern, func, friendly=friendly
+                    resolved_filter, func, friendly=friendly
                 )
             else:
-                handler = MessageHandler(pattern, func, block=block)
+                handler = MessageHandler(resolved_filter, func, block=block)
             self._add_to_group(handler, group)
             LOGGER.debug(
-                f"[{BOT_NAME} MSG] Loaded filter pattern {pattern} for function "
+                f"[{BOT_NAME} MSG] Loaded filter pattern {resolved_filter} for function "
                 f"{func.__name__} in group {group}"
             )
             return func

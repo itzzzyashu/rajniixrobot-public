@@ -81,7 +81,7 @@ class CustomCommandHandler(tg.CommandHandler):
         command_parts = first_word[1:].split("@", 1)
         command_name = command_parts[0].lower()
 
-        if not command_name or frozenset({command_name}) not in self.commands:
+        if not command_name or command_name not in self.commands:
             return None
 
         # Never make an async/network request while PTB is checking handlers.

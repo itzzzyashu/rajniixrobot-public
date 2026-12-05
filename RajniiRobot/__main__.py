@@ -216,7 +216,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     args = context.args or []
     uptime = get_readable_time(time.time() - StartTime)
 
-    if update.effective_chat.type == ChatType.PRIVATE:
+    if update.effective_chat and update.effective_chat.type == ChatType.PRIVATE:
         if len(args) >= 1:
             arg_lower = args[0].lower()
             if arg_lower == "help":
@@ -242,9 +242,11 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 await IMPORTED["disasters"].send_disasters(update, context)
             elif arg_lower.startswith("stngs_"):
                 match = re.match(r"stngs_(.*)", arg_lower)
-                chat = await context.bot.get_chat(match[1])
-                is_admin = await is_user_admin(chat, update.effective_user.id)
-                await send_settings(match.group(1), update.effective_user.id, user=not is_admin)
+                if match:
+                    chat_id = int(match.group(1))
+                    chat = await context.bot.get_chat(chat_id)
+                    is_admin = await is_user_admin(chat, update.effective_user.id)
+                    await send_settings(chat_id, update.effective_user.id, user=not is_admin)
             elif args[0][1:].isdigit() and "rules" in IMPORTED:
                 await IMPORTED["rules"].send_rules(update, args[0], from_pm=True)
         else:
@@ -881,7 +883,7 @@ def setup_handlers():
     )
 
     RAJNI_PTB.add_handler(MessageHandler(filters.StatusUpdate.MIGRATE, migrate_chats))
-    RAJNI_PTB.add_error_handler(error_callback)
+    RAJNI_PTB.add_error_handler(error_handler)
 
 
 SHUTTING_DOWN = False
@@ -935,9 +937,9 @@ async def shutdown():
 
     try:
         await close_aiohttp_session()
+        LOGGER.info(f"[{BOT_NAME}] | Network session cleanup completed.")
     except Exception as e:
         LOGGER.error(f"Error closing aiohttp session: {e}")
-        LOGGER.info(f"[{BOT_NAME}] | Network session cleanup completed.")
     LOGGER.info(f"[{BOT_NAME}] | Shutdown complete.")
 
 

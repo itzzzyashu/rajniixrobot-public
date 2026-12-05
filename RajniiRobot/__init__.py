@@ -289,11 +289,20 @@ try:
         read_timeout=30,
         write_timeout=30,
         pool_timeout=30,
+        connection_pool_size=256,
     )
+    get_updates_request = HTTPXRequest(
+        connect_timeout=30,
+        read_timeout=40,
+        write_timeout=30,
+        pool_timeout=30,
+    )
+
     RAJNI_PTB = (
         Application.builder()
         .token(TOKEN)
         .request(request)
+        .get_updates_request(get_updates_request)
         .defaults(defaults)
         .concurrent_updates(True)
         .build()

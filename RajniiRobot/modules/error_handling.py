@@ -40,7 +40,11 @@ async def error_callback(update: Update,
     if e.find(TOKEN) != -1:
         e = e.replace(TOKEN, "TOKEN")
 
-    if update.effective_chat.type != "channel":
+    if (
+        update is not None
+        and update.effective_chat is not None
+        and update.effective_chat.type != "channel"
+    ):
         try:
             await context.bot.send_message(
                 update.effective_chat.id,
