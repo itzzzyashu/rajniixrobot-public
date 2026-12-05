@@ -1,312 +1,424 @@
-[![ʀᴀᴊɴɪ](https://telegra.ph/file/59036da914a6411640989.jpg)](https://telegram.me/rajniirobot)
-
-# [ʀᴀᴊɴɪ](https://telegram.me/rajniirobot)
-
-
-[![GPLv3 license](https://img.shields.io/badge/License-GPLv3-blue.svg)](http://perso.crans.org/besson/LICENSE.html)
-[![DeepSource](https://static.deepsource.io/deepsource-badge-light-mini.svg)](https://deepsource.io/gh/itzzzyashu/rajniixrobot)
-[![Join Support!](https://img.shields.io/badge/Support%20Chat-!-red)](https://telegram.dog/rajniixsupport)
-[![Open Source Love](https://badges.frapsoft.com/os/v2/open-source.png?v=103)](https://github.com/ellerbrock/open-source-badges/)
-[![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://GitHub.com/Naereen/StrapDown.js/graphs/commit-activity)
-[![GitHub contributors](https://img.shields.io/github/contributors/Naereen/StrapDown.js.svg)](https://GitHub.com/itzzzyashu/rajniixrobot/graphs/contributors/)
 
 <p align="center">
-<a href="https://github.com/itzzzyashu/rajniixrobot" alt="GitHub closed issues"> <img src="https://img.shields.io/github/issues-closed-raw/itzzzyashu/rajniixrobot?style=flat&logo=github&color=success" /> </a>
-<a href="https://github.com/itzzzyashu/rajniixrobot" alt="GitHub commit activity"> <img src="https://img.shields.io/github/commit-activity/m/itzzzyashu/rajniixrobot" /> </a>
-<a href="https://github.com/itzzzyashu/rajniixrobot/graphs/contributors" alt="GitHub contributors"> <img src="https://img.shields.io/github/contributors/itzzzyashu/rajniixrobot?style=flat&logo=github" /> </a>
-<a href="https://github.com/itzzzyashu/rajniixrobot/network/members" alt="GitHub forks"> <img src="https://img.shields.io/github/forks/itzzzyashu/rajniixrobot?label=Forks&logo=github" /> </a>
-<a href="https://github.com/itzzzyashu/rajniixrobot" alt="GitHub closed pull requests"> <img src="https://img.shields.io/github/issues-pr-closed-raw/itzzzyashu/rajniixrobot?color=success" /> </a>
-<a href="https://github.com/itzzzyashu/rajniixrobot" alt="GitHub issues"> <img src="https://img.shields.io/github/issues-raw/itzzzyashu/rajniixrobot?style=flat&logo=github&color=yellow" /> </a>
+  <a href="https://telegram.me/rajniixrobot">
+    <img src="https://telegra.ph/file/59036da914a6411640989.jpg" width="180" alt="𝖗𝖆𝖏𝖓𝖎𝖎𝖝𝖗𝖔𝖇𝖔𝖙">
+  </a>
+</p><p align="center">
+  <a href="https://telegram.me/rajniixrobot"><b> 𝖗𝖆𝖏𝖓𝖎𝖎𝖝𝖗𝖔𝖇𝖔𝖙 </b></a>
+</p><p align="center">
+  An advanced, modular Telegram group management bot built with Python.
+  <br>
+  Designed to simplify group administration with powerful moderation,
+  management and utility modules.
+</p><p align="center">
+  <a href="https://github.com/itzzzyashu/rajniixrobot-public">
+    <img src="https://img.shields.io/github/stars/itzzzyashu/rajniixrobot-public?style=flat&logo=github" alt="GitHub Stars">
+  </a>
+  <a href="https://github.com/itzzzyashu/rajniixrobot-public/network/members">
+    <img src="https://img.shields.io/github/forks/itzzzyashu/rajniixrobot-public?style=flat&logo=github" alt="GitHub Forks">
+  </a>
+  <a href="https://github.com/itzzzyashu/rajniixrobot-public/issues">
+    <img src="https://img.shields.io/github/issues/itzzzyashu/rajniixrobot-public?style=flat&logo=github" alt="Issues">
+  </a>
+  <a href="https://github.com/itzzzyashu/rajniixrobot-public/pulls">
+    <img src="https://img.shields.io/github/issues-pr/itzzzyashu/rajniixrobot-public?style=flat&logo=github" alt="Pull Requests">
+  </a>
+  <a href="https://github.com/itzzzyashu/rajniixrobot-public/graphs/contributors">
+    <img src="https://img.shields.io/github/contributors/itzzzyashu/rajniixrobot-public?style=flat&logo=github" alt="Contributors">
+  </a>
+  <a href="https://github.com/itzzzyashu/rajniixrobot-public">
+    <img src="https://img.shields.io/github/repo-size/itzzzyashu/rajniixrobot-public?style=flat" alt="Repository Size">
+  </a>
+</p><p align="center">
+  <a href="https://www.python.org/">
+    <img src="https://img.shields.io/badge/Made%20with-Python-blue?style=flat&logo=python" alt="Python">
+  </a>
+  <a href="https://github.com/itzzzyashu/rajniixrobot-public">
+    <img src="https://img.shields.io/github/last-commit/itzzzyashu/rajniixrobot-public?style=flat&logo=github" alt="Last Commit">
+  </a>
+  <a href="https://github.com/itzzzyashu/rajniixrobot-public/blob/main/LICENSE">
+    <img src="https://img.shields.io/github/license/itzzzyashu/rajniixrobot-public?style=flat" alt="License">
+  </a>
+  <a href="https://t.me/rajniixsupport">
+    <img src="https://img.shields.io/badge/Support-Group-red?style=flat&logo=telegram" alt="Support Group">
+  </a>
 </p>
+
+---
+
+✦ Features
+
+Rajnii Robot is designed to provide Telegram group administrators with a comprehensive collection of management tools.
+
+- Advanced group moderation and administration.
+- Modular architecture for easy customization.
+- Configurable module loading and unloading.
+- Custom commands and utilities.
+- Database-backed modules.
+- User and chat management.
+- Logging and administrative tools.
+- Support for local machines and VPS deployment.
+- Environment-variable-based configuration.
+- Open-source and customizable.
+
+✦ Project Status
+
+| Feature | Status |
+| --- | --- |
+Open Source | Available
+Modular Architecture | Available
+Group Management | Available
+Support Group | Available
+Custom Modules | Supported
+Database Integration | Supported
+Local Deployment | Supported
+VPS Deployment | Supported
+Docker Deployment | Check repository configuration
+
+✦ Find 𝖗𝖆𝖏𝖓𝖎𝖎𝖝𝖗𝖔𝖇𝖔𝖙 on Telegram
 
 <p align="center">
-<a href="https://github.com/itzzzyashu/rajniixrobot" alt="GitHub release (latest by date including pre-releases)"> <img src="https://img.shields.io/github/v/release/itzzzyashu/rajniixrobot?include_prereleases?style=flat&logo=github" /> </a>
-<a href="https://www.python.org/" alt="made-with-python"> <img src="https://img.shields.io/badge/Made%20with-Python-1f425f.svg?style=flat&logo=python&color=blue" /> </a>
-<a href="https://github.com/itzzzyashu/rajniixrobot" alt="Docker!"> <img src="https://aleen42.github.io/badges/src/docker.svg" /> </a>
-<a href="https://github.com/itzzzyashu/rajniixrobot" alt="GitHub repo size"> <img src="https://img.shields.io/github/repo-size/itzzzyashu/rajniixrobot" /> </a>
-<a href="https://github.com/itzzzyashu/rajniixrobot/blob/rajniixrobot/LICENSE" alt="GPLv3 license"> <img src="https://img.shields.io/badge/License-GPLv3-blue.svg" /> </a>
+  <a href="https://telegram.me/rajniixrobot">
+    <img src="https://img.shields.io/badge/Telegram-Rajnii%20Robot-blue?style=for-the-badge&logo=telegram" alt="Rajnii Robot">
+  </a>
+  <a href="https://telegram.dog/rajniixsupport">
+    <img src="https://img.shields.io/badge/Support-Rajnii%20Support-red?style=for-the-badge&logo=telegram" alt="Support Group">
+  </a>
 </p>
 
-<p align="center">
-<a href="https://telegram.me/rajniixrobot" alt="Updates"> <img src="https://aleen42.github.io/badges/src/telegram.svg" /> </a>
-<a href="https://github.com/TeamUltraUnion" alt="TeamUltraUnion"> <img src="https://img.shields.io/badge/Built%20by%20TUU" /> </a>
-<a href="https://makeapullrequest.com" alt="PRs Welcome"> <img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square" /> </a>
-</p>
+---
 
-An Advanced Modular Telegram Python Group Management bot running on python3.8.6.
-Build For Mainly Group Maintaining & Help Admins With Amazing Advanced Modules.
+✦ Credits and Acknowledgements
 
-###  ╔═━「 Status 」
+RajniiRobot is based on the original work of [PaulSonOfLars](https://github.com/PaulSonOfLars).
 
-+ [x] Maintained
-+ [x] Support Group Included
-+ [x] Free
-+ [x] OpenSourced
-+ [x] Working Instance Available
-+ [x] Clean Code
-+ [x] Heroku Deploy
-+ [x] Docker/Local Machine
+This project was developed and customized to provide an anime-centric Telegram community with an advanced group management bot.
 
-### ╘═━「 Can be found on telegram as [𝔯𝔞𝔧𝔫𝔦𝔦 × 𝔯𝔬𝔟𝔬𝔱](https://telegram.me/rajniixrobot) 」
+We acknowledge the developers whose original work, modules and contributions helped make this project possible.
 
-#
+Contributors and Original Authors
 
-### ╔═━「 Creator Info/Credits 」
-The bot is based of on the original work done by [PaulSonOfLars](https://github.com/PaulSonOfLars) This repo was just reamped to suit an Anime-centric community. All original credits go to Paul and his dedication, Without his efforts, this fork would not have been possible!
-  
-* ➢ [itzzzyashu](https://github.com/itzzzyashu) • Main Developer and code owned from [itzzzyashu/rajniixrobot](https://github.com/itzzzyashu/rajniixrobot).
-  
-* ➢ [Yash Rajput](https://github.com/flashokillerify) • Edited Modules and some module copied from [flashokillerify/nohaX](https://github.com/flashokillerify/nohaX).
-  
-* ➢ [Paul Larson](https://github.com/PaulSonOfLars) • Main Base Code forked from [PaulSonOfLars/tgbot](https://github.com/PaulSonOfLars/tgbot).
-  
-* ➢ [TsunayoshiSawada](https://github.com/TsunayoshiSawada) • Useful Module copied from [AnimeKaizoku/SaitamaRobot](https://github.com/AnimeKaizoku/SaitamaRobot).
-  
-* ➢ [Rajkumar](https://github.com/Awesome-RJ) • Advanced module copied from [Awesome-RJ/CutiepiiRobot](https://github.com/Awesome-RJ/CutiepiiRobot).
+- [itzzzyashu](https://github.com/itzzzyashu) — Main developer and maintainer of RajniiRobot.
+- [Yash Rajput](https://github.com/flashokillerify) — Edited modules and additional module contributions from [nohaX](https://github.com/flashokillerify/nohaX).
+- [PaulSonOfLars](https://github.com/PaulSonOfLars) — Original base project from [tgbot](https://github.com/PaulSonOfLars/tgbot).
+- [TsunayoshiSawada](https://github.com/TsunayoshiSawada) — Module contributions from [SaitamaRobot](https://github.com/AnimeKaizoku/SaitamaRobot).
+- [Rajkumar](https://github.com/Awesome-RJ) — Additional modules from [CutiepiiRobot](https://github.com/Awesome-RJ/CutiepiiRobot).
 
-### ╘═━「 Any other authorship/credits can be seen through the commits. 」
+Additional authorship and contributions can be found in the repository's commit history.
 
-#
+---
 
-### How to deploy code.
+✦ Deployment
 
-<details>
-	<summary>Deploy using Heroku Website</summary>
-		
-Go to `https://dashboard.heroku.com/apps/(app-name)/resources` (Replace (app-name) with your app name.)
-Now send the bot `/start`, If it doesn't respond go to `https://dashboard.heroku.com/apps/(app-name)/settings` and remove webhook and port.
+There are different ways to deploy 𝖗𝖆𝖏𝖓𝖎𝖎𝖝𝖗𝖔𝖇𝖔𝖙. Choose the method that best suits your environment.
 
->  Step 1 - Read [`config1.py`](https://github.com/TeamUltraUnion/rajniixrobot/blob/rajniixrobot/RajniiRobot/config1.py) in [`RajniiRobot`](https://github.com/TeamUltraUnion/rajniixrobot/tree/rajniixrobot/RajniiRobot) folder.
-		
->  Step 2 - Get all required values by given urls and hit `Deploy to Heroku` button, Heroku website will open.
-		
->  Step 3 - Enter all *required* values and can fill other values as well if you have, in input feilds and hit `Deploy` button.
-		
->  Step 4 - Wait for deployment to finish, after that click `Manage App` button just below the logs area.
-		
->  Step 5 - Go to `resources` tab and turn off web dyno. turn on worker dyno, wait for sometime, bot will notify in support chat.
-		
-[![Deploy](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/TeamUltraUnion/rajniixrobot-v5.git)
-		
-</details>
+### 1. Local Machine / VPS Deployment
 
-	
-<details>
-	<summary>Deploy using Heroku CLI.</summary>
+Before deploying, make sure you have:
 
-#
-### Install the requirement applications.
+- Python compatible with the project's dependencies.
+- Git.
+- pip.
+- A Telegram bot token from [@BotFather](https://t.me/BotFather).
+- Telegram API credentials from [my.telegram.org](https://my.telegram.org/).
+- A PostgreSQL database if you intend to use database-dependent modules.
 
-> Install [Heroku CLI](https://devcenter.heroku.com/articles/heroku-cli#install-the-heroku-cli)
-	
-> Install [GIT](https://git-scm.com/downloads)
-	
-> Install [NodeJS](https://nodejs.org/en/download)
+* Step 1 — Clone the repository
 
-#
-### Initialising Accounts.
-
-> Create a Account on Heroku website ([Click here to SignUp](https://signup.heroku.com/))
-
-#
-### Open terminal
-
-* Download Repo by using git.
-```
-git clone https://github.com/TeamUltraUnion/rajniixrobot.git
+```shell
+git clone https://github.com/itzzzyashu/rajniixrobot-public.git
 ```
 
-* Login in CLI by entering the following command.
-```
-heroku login
-```
+* Step 2 — Navigate to the project directory
 
-> Hit Enter.
-
-> Click Login in webpage(browser will open login page automatically)
-
-* Navigate to Downloaded Reposiratory.
-```
-cd repository-path
+```shell
+cd rajniixrobot-public
 ```
 
-* Initialise Reposiratory as git reposiratory by following command.
-```
-git init
-```
+* Step 3 — Install dependencies
 
-* Make a Git Initial Commit in Repo by entering the following commands respectively.
-```
-git add .
-```
-```
-git commit -m "Initial commit"
+```shell
+pip install -r requirements.txt
 ```
 
-* Create an app on heroku by [this page](https://dashboard.heroku.com/new-app) or by following command (Should be Unique, can use hyphen/numbers).
-```
-heroku create rajniixrobot-v5
-```
+* Step 4 — Configure the bot
 
-Set Git remote to your Heroku app (if you have created heroku app by heroku website, you need to initialise it like this).
-```
-heroku git:remote -a rajniixrobot-v5
+𝖗𝖆𝖏𝖓𝖎𝖎𝖝𝖗𝖔𝖇𝖔𝖙 uses a `.env` file to manage its configuration and environment variables. Before starting the bot, create a file named `.env` in the project's root directory, alongside the "RajniiRobot" package.
+
+```shell
+touch .env
 ```
 
-* Push changes to your heroku app by following command.
+_Open the file and add the required environment variables._
+
+*Environment Variables*
+The `.env` file follows the `NAME=value` format. Each variable must be declared on a separate line.
+
+*The variables are organized into the following categories:*
+
+- *Bot Configuration [V-PTB]*
+
+| Variable | Description |
+| --- | --- |
+TOKEN | Telegram bot token obtained from @BotFather.
+BOT_NAME | Display name of the bot.
+BOT_ID | Telegram bot ID.
+BOT_USERNAME | Telegram bot username.
+BOT_START_PIC | Image displayed on the start message.
+BOT_START_GIF | GIF displayed on the start message.
+SOURCE_CODE_PLATFORM | Source code hosting platform.
+SOURCE_CODE_URL | Source code platform URL.
+SOURCE_CODE_OWNER | Repository owner's username.
+SOURCE_CODE_REPO | Repository name.
+INFOPIC | Enable or disable information pictures.
+STRICT_GMUTE | Enable strict global mute enforcement.
+STRICT_GBAN | Enable strict global ban enforcement.
+ALLOW_EXCL| Allow commands with exclamation mark prefixes.
+ALLOW_CHATS| Allow bot commands in chats.
+DEL_CMDS| Enable command deletion.
+DONATION_LINK| Donation link.
+BAN_STICKER | Sticker used for ban-related messages.
+LOAD | Modules to load explicitly.
+NO_LOAD | Modules excluded from loading.
+
+- *Channels, Chats & Logs [C/S-U/I]*
+
+| Variable | Description |
+| --- | --- |
+SUPPORT_CHAT | Support group username or ID.
+UPDATES_LOGS | Updates channel username
+JOIN_LOGGER | Chat ID used for join logging.
+ERROR_LOGS | Chat ID for error logging.
+GLOBAL_LOGS| Chat ID or Username for global logs.
+SPAMWATCH_SUPPORT_CHAT | SpamWatch support chat.
+BL_CHATS | Blacklisted chat IDs.
+
+- *Sudo & Support Users [V-SU]*
+
+| Variable | Description |
+| --- | --- |
+OWNER_ID | Telegram user ID of the bot owner.
+OWNER_USERNAME | Telegram username of the bot owner.
+DEV_USERS | Developer user IDs.
+SUDO_USERS | Sudo user IDs.
+SUPPORT_USERS | Support user IDs.
+TIGER_USERS | Tiger user IDs.
+WHITELIST_USERS | Whitelisted user IDs.
+
+- *Database & Cloud Configuration [V-D/C]*
+
+| Variable | Description |
+| --- | --- |
+LOGGER | Enable or disable logging.
+WORKERS | Number of worker processes or threads.
+SQL_DATABASE | SQL database connection string.
+REDIS_PASSWORD | Redis authentication password.
+REDIS_ENDPOINT | Redis server endpoint.
+HEROKU_DEPLOY | Enable or disable Heroku deployment mode.
+HEROKU_APP_NAME | Heroku application name.
+HEROKU_API_KEY | Heroku API key.
+URL | Application URL.
+WEBHOOK | Webhook configuration.
+MONGO_DB | MongoDB database name.
+MONGO_PORT | MongoDB server port.
+MONGO_DB_URL | MongoDB connection URI.
+ARQ_API_URL | ARQ API endpoint.
+BACKUP_PASS | Backup password.
+
+- *IDs, APIs & Keys [V-IAK]*
+
+| Variable | Description |
+| --- | --- |
+API_ID | Telegram API ID from my.telegram.org.
+API_HASH | Telegram API hash.
+OPENWEATHERMAP_ID | OpenWeatherMap API key.
+REM_BG_API_KEY | Remove.bg API key.
+TELEGRAPH_ACCESS_TOKEN | Telegraph access token.
+CASH_API_KEY | Cash API key.
+TIME_API_KEY | Time API key.
+AI_API_URL | AI service API endpoint.
+AI_API_KEY | AI service API key.
+STRING_SESSION | Telethon userbot session string.
+ARQ_API_KEY | ARQ API key.
+WALL_API | Wall API configuration.
+SPAMWATCH_API | SpamWatch API key.
+
+*Important Configuration Notes*
+
+- Keep the `.env` file in the project's root directory.
+- Use the exact environment variable names shown above.
+- Each variable must occupy its own line.
+- Use `NAME=value` format without additional separators.
+- Quote values containing spaces or "#" characters.
+- Boolean values should use the expected format, such as "True" or "False".
+- For list-based variables such as "LOAD", "NO_LOAD", "DEV_USERS" and "SUDO_USERS", follow the parsing format expected by the project.
+- Leave optional variables empty if you do not use the corresponding functionality.
+- Do not share your `.env` file publicly or commit it to GitHub. It contains sensitive credentials and API keys.
+
+*Important:* _If any line in the ".env" file is invalid, none of its environment variables are applied. Check the formatting carefully before starting the bot._
+
+* Step 5 — Start the bot
+
+Once your ".env" file is configured and dependencies are installed, start the bot:
+
+```shell
+python -m RajniiRobot
 ```
-git push heroku master
+
+The bot will load its environment configuration during initialization.
+
+---
+
+### 2. Database Configuration
+
+Some modules require a database to store persistent information.
+
+Examples include:
+
+- Locks
+- Notes
+- User information
+- Filters
+- Welcome messages
+- User and chat records
+
+PostgreSQL is recommended for compatibility with this project.
+
+Installing PostgreSQL on Debian / Ubuntu
+
+Update your package lists:
+```shell
+sudo apt-get update
 ```
-
-</details>
-	
-
-<details>
-	<summary>Steps to deploy on local machine or virtual private server (vps).</summary>
-
-  ### Setting up the bot (Read this before trying to use!):
-Please make sure to use python 3.6, as I cannot guarantee everything will work as expected on older Python versions!
-This is because markdown parsing is done by iterating through a dict, which is ordered by default in 3.6.
-
-  ### Configuration
-
-There are two possible ways of configuring your bot: a config.py file, or ENV variables.
-
-The preferred version is to use a `config.py` file, as it makes it easier to see all your settings grouped together.
-This file should be placed in your `SaitamaRobot` folder, alongside the `__main__.py` file. 
-This is where your bot token will be loaded from, as well as your database URI (if you're using a database), and most of
-your other settings.
-
-It is recommended to import sample_config and extend the Config class, as this will ensure your config contains all
-defaults set in the sample_config, hence making it easier to upgrade.
-
-An example `config1.py` file could be:
+Install PostgreSQL:
+```shell
+sudo apt-get install postgresql
 ```
-from RajniiRobot.sample_config import Config
+* Create a database user
 
-class Development(Config):
-    OWNER_ID = 254318997  # your telegram ID
-    OWNER_USERNAME = "SonOfLars"  # your telegram username
-    API_KEY = "your bot api key"  # your api key, as provided by the @botfather
-    SQLALCHEMY_DATABASE_URI = 'postgresql://username:password@localhost:5432/database'  # sample db credentials
-    JOIN_LOGGER = '-1234567890' # some group chat that your bot is a member of
-    USE_JOIN_LOGGER = True
-    DRAGONS = [18673980, 83489514]  # List of id's for users which have sudo access to the bot.
-    LOAD = []
-    NO_LOAD = ['translation']
+*Switch to the PostgreSQL user:*
+```shell
+sudo -u postgres -i
 ```
-
-If you can't have a config.py file (EG on Heroku), it is also possible to use environment variables.
-So just go and read the config sample file. 
-
-### Python dependencies
-
-Install the necessary Python dependencies by moving to the project directory and running:
-```
-pip3 install -r requirements.txt
-```
-
-This will install all the necessary python packages.
-
-### Database
-
-If you wish to use a database-dependent module (eg: locks, notes, userinfo, users, filters, welcomes),
-you'll need to have a database installed on your system. I use Postgres, so I recommend using it for optimal compatibility.
-
-In the case of Postgres, this is how you would set up a database on a Debian/ubuntu system. Other distributions may vary.
-
-- install postgresql:
-```
-sudo apt-get update && sudo apt-get install postgresql
-```
-
-- change to the Postgres user:
-```
-sudo su - postgres
-```
-
-- create a new database user (change YOUR_USER appropriately):
-```
+*Create a database user:*
+```shell
 createuser -P -s -e YOUR_USER
 ```
+_Enter the requested password._
 
-This will be followed by you need to input your password.
-
-- create a new database table:
-```
+*Create a database*
+```shell
 createdb -O YOUR_USER YOUR_DB_NAME
 ```
-
-Change YOUR_USER and YOUR_DB_NAME appropriately.
-
-- finally:
-```
-psql YOUR_DB_NAME -h YOUR_HOST YOUR_USER
+*Connect to the database*
+```shell
+psql -h localhost -U YOUR_USER YOUR_DB_NAME
 ```
 
-This will allow you to connect to your database via your terminal.
-By default, YOUR_HOST should be 0.0.0.0:5432.
-
-You should now be able to build your database URI. This will be:
-```
-sqldbtype://username:pw@hostname:port/db_name
+* Database URI
+*Your database connection URI follows this structure:*
+```shell
+postgresql://username:password@hostname:port/database_name
 ```
 
-Replace sqldbtype with whichever DB you're using (eg Postgres, MySQL, SQLite, etc)
-repeat for your username, password, hostname (localhost?), port (5432?), and DB name.
+_Replace the placeholders with your actual database credentials._
 
-### Modules
-### Setting load order.
+---
 
-The module load order can be changed via the `LOAD` and `NO_LOAD` configuration settings.
-These should both represent lists.
+✦ Module Management
 
-If `LOAD` is an empty list, all modules in `modules/` will be selected for loading by default.
+_𝖗𝖆𝖏𝖓𝖎𝖎𝖝𝖗𝖔𝖇𝖔𝖙 uses a modular architecture that allows you to control which modules are loaded when the bot starts._
 
-If `NO_LOAD` is not present or is an empty list, all modules selected for loading will be loaded.
+*Two configuration options control module loading:*
 
-If a module is in both `LOAD` and `NO_LOAD`, the module will not be loaded - `NO_LOAD` takes priority.
+- `LOAD`
+- `NO_LOAD`
 
-### Creating your own modules.
+*LOAD* Specifies which modules should be loaded. If `LOAD` is empty, all available modules are selected by default.
 
-Creating a module has been simplified as much as possible - but do not hesitate to suggest further simplification.
+*NO_LOAD* Specifies which modules should be excluded. If `NO_LOAD` is empty, all selected modules are loaded.
 
-All that is needed is that your .py file is in the modules folder.
+*Priority:* `NO_LOAD` takes precedence over `LOAD`.
 
-To add commands, make sure to import the dispatcher via
+*For example:*
+```python
+LOAD = []
+NO_LOAD = ["translation", "example"]
 ```
+
+_This configuration loads all available modules except "translation" and "example"._
+
+---
+
+✦ Creating Custom Modules
+
+Creating a custom module is straightforward.
+
+Place your Python file inside the project's `modules` directory.
+
+* Step 1 — Import the dispatcher
+```python
 from RajniiRobot import dispatcher
 ```
+* Step 2 — Register your handlers
 
-You can then add commands using the usual
-```
+*Use the usual handler-registration mechanism:*
+
+```python
 dispatcher.add_handler()
 ```
 
-Assigning the `__help__` variable to a string describing this modules' available
-commands will allow the bot to load it and add the documentation for
-your module to the `/help` command. Setting the `__mod_name__` variable will also allow you to use a nicer, user-friendly name for a module.
+_Pass the appropriate handler instance and configuration._
 
-The `__migrate__()` function is used for migrating chats - when a chat is upgraded to a supergroup, the ID changes, so 
-it is necessary to migrate it in the DB.
+* Step 3 — Add module documentation
+*You can define the following variables in your module*
 
-The `__stats__()` function is for retrieving module statistics, eg number of users, number of chats. This is accessed 
-through the `/stats` command, which is only available to the bot owner.
+| Variable | Description |
+| --- | --- |
+`__help__` | A string describing the commands available in your module. This information can be displayed through the bot's "/help" command.
+`__mod_name__` | Defines a user-friendly name for your module.
 
-## Starting the bot.
+*Additional module functions*
 
-Once you've set up your database and your configuration is complete, simply run the bat file(if on windows) or run (Linux):
-```
-python3 -m RajniiRobot
-```
+| Variable | Description |
+| --- | --- |
+`__migrate__()` | Used to migrate chat-related data when a group is upgraded to a supergroup and its chat ID changes.
+`__stats__()` | Used to retrieve module statistics, such as the number of users or chats. These statistics can be accessed through "/stats", subject to the bot's owner permissions.
 
-You can use [nssm](https://nssm.cc/usage) to install the bot as service on windows and set it to restart on /gitpull 
-Make sure to edit the start and restart bats to your needs. 
-Note: the restart bat requires that User account control be disabled.
+---
 
-For queries or any issues regarding the bot please open an issue ticket or visit us at [Rajnii × Support](https://telegram.me/rajniixsupport).
+✦ Docker Deployment
 
-</details>
+The repository includes Docker-related project references.
 
-#
-> Made with 💕 by [@TeamUltraUnion](https://github.com/TeamUltraUnion/).
+For Docker deployment, inspect the repository's Docker configuration and follow the corresponding build and startup instructions. Do not assume that a Docker image or deployment configuration is available unless the relevant files are present.
+
+---
+
+✦ Environment Variables
+
+RajniiRobot can also be configured through environment variables.
+
+If you are deploying on a platform where creating a local configuration file is inconvenient, configure the required variables through the platform's environment settings. Refer to the project's configuration sample to identify the exact variable names and required values.
+
+---
+
+✦ Support and Contributions
+
+Need help, found a bug, or want to contribute?
+
+- Telegram Bot: [@rajniixrobot](https://telegram.me/rajniixrobot)
+- Support Group: [Rajnii Support](https://telegram.dog/rajniixsupport)
+- Source Code: [GitHub Repository](https://github.com/itzzzyashu/rajniixrobot-public)
+- Issues: [Report a Bug](https://github.com/itzzzyashu/rajniixrobot-public/issues)
+- Pull Requests: [Contribute to Rajnii Robot](https://github.com/itzzzyashu/rajniixrobot-public/pulls)
+
+Contributions, suggestions and improvements are welcome.
+
+---
+
+<p align="center">
+  <b>Developed with 💕 by <a href="https://github.com/itzzzyashu">@itzzzyashu</a></b>
+  <br>
+  <sub>RajniiRobot — Built for communities, powered by Python.</sub>
+</p>
