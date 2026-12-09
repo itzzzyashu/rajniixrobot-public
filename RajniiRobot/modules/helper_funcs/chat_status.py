@@ -37,7 +37,7 @@ async def can_delete(chat: Chat, bot_id: int) -> bool:
 async def is_bot_admin(
     chat: Chat, bot_id: int, bot_member: Optional[ChatMember] = None
 ) -> bool:
-    if chat.type == "private" or chat.all_members_are_administrators:
+    if chat.type == ChatType.PRIVATE:
         return True
     if not bot_member:
         bot_member = await chat.get_member(bot_id)
@@ -99,40 +99,46 @@ def owner_plus(func):
 
 
 async def is_user_admin(
-    update: Update, user_id: int, member: Optional[ChatMember] = None
+    update_or_chat: Update | Chat,
+    user_id: int,
+    member: Optional[ChatMember] = None,
 ) -> bool:
-    chat = update.effective_chat
-    msg = update.effective_message
-    if chat is None:
-        return False
-    if (
-        chat.type == "private"
-        or user_id in SUDO_USERS
-        or user_id in DEV_USERS
-        or chat.all_members_are_administrators
-        or (
-            msg is not None
-            and msg.reply_to_message is not None
-            and msg.reply_to_message.sender_chat is not None
-            and msg.reply_to_message.sender_chat.type != "channel"
-        )
-    ):
-        return True
+  if isinstance(update_or_chat, Chat):
+    chat = update_or_chat
+    msg = None
+  else:
+    chat = update_or_chat.effective_chat
+    msg = update_or_chat.effective_message
 
-    if member is not None:
-        return member.status in ("administrator", "creator")
+  if chat is None:
+    return False
 
-    with THREAD_LOCK:
-        cached = ADMIN_CACHE.get(chat.id)
-    if cached is not None:
-        return user_id in cached
+  if (
+      chat.type == "private"
+      or user_id in SUDO_USERS
+      or user_id in DEV_USERS
+      or (
+          msg is not None
+          and msg.reply_to_message is not None
+          and msg.reply_to_message.sender_chat is not None
+          and msg.reply_to_message.sender_chat.type != "channel"
+      )
+  ):
+    return True
 
-    chat_admins = await RAJNI_PTB.bot.get_chat_administrators(chat.id)
-    admin_list = [admin.user.id for admin in chat_admins]
-    with THREAD_LOCK:
-        ADMIN_CACHE[chat.id] = admin_list
-    return user_id in admin_list
+  if member is not None:
+    return member.status in ("administrator", "creator")
 
+  with THREAD_LOCK:
+    cached = ADMIN_CACHE.get(chat.id)
+  if cached is not None:
+    return user_id in cached
+
+  chat_admins = await RAJNI_PTB.bot.get_chat_administrators(chat.id)
+  admin_list = [admin.user.id for admin in chat_admins]
+  with THREAD_LOCK:
+    ADMIN_CACHE[chat.id] = admin_list
+  return user_id in admin_list
 
 async def is_user_ban_protected(
     update: Update, user_id: int, member: Optional[ChatMember] = None
@@ -142,16 +148,15 @@ async def is_user_ban_protected(
     if chat is None:
         return False
     if (
-        chat.type == "private"
+        chat.type == ChatType.PRIVATE
         or user_id in SUDO_USERS
         or user_id in DEV_USERS
         or user_id in WHITELIST_USERS
-        or chat.all_members_are_administrators
         or (
             msg is not None
             and msg.reply_to_message is not None
             and msg.reply_to_message.sender_chat is not None
-            and msg.reply_to_message.sender_chat.type != "channel"
+            and msg.reply_to_message.sender_chat.type != ChatType.CHANNEL
         )
     ):
         return True
@@ -289,7 +294,7 @@ def user_not_admin(func):
             return None
         if message.is_automatic_forward:
             return None
-        if message.sender_chat and message.sender_chat.type != "channel":
+        if message.sender_chat and message.sender_chat.type != ChatType.CHANNEL:
             return None
         if user and not await is_user_admin(update, user.id):
             return await func(update, context, *args, **kwargs)

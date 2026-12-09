@@ -49,7 +49,7 @@ async def report_setting(update: Update, context: CallbackContext):
             )
     else:
         await msg.reply_text(
-            f"This group's current setting is: `{sql.chat_should_report(chat.id)}`",
+            f"This group's current setting is: `{await sql.chat_should_report(chat.id)}`",
             parse_mode=ParseMode.MARKDOWN,
         )
 
@@ -69,7 +69,7 @@ async def report(update: Update, context: CallbackContext) -> str:
         logsql.set_chat_setting(logsql.LogChannelSettings(chat.id, True, True, True, True, True))
         log_setting = logsql.get_chat_setting(chat.id)
 
-    if chat and message.reply_to_message and sql.chat_should_report(chat.id):
+    if chat and message.reply_to_message and await sql.chat_should_report(chat.id):
         reported_user = message.reply_to_message.from_user
 
         if user.id == reported_user.id:

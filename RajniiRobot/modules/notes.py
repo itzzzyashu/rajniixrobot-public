@@ -64,11 +64,11 @@ async def get(update: Update,
     bot = context.bot
     chat_id = update.effective_message.chat.id
     note_chat_id = update.effective_chat.id
-    note = sql.get_note(note_chat_id, notename)
+    note = await sql.get_note(note_chat_id, notename)
     message = update.effective_message  # type: Optional[Message]
 
     if note:
-        if MessageHandlerChecker.check_user(update.effective_user.id):
+        if await MessageHandlerChecker.check_user(update.effective_user.id):
             return
         # If we're replying to a message, reply to that message (unless it's an error)
         if message.reply_to_message:
@@ -89,7 +89,7 @@ async def get(update: Update,
                     await message.reply_text(
                         "This message seems to have been lost - I'll remove it "
                         "from your notes list.", )
-                    sql.rm_note(note_chat_id, notename)
+                    await sql.rm_note(note_chat_id, notename)
             else:
                 try:
                     await bot.forward_message(
@@ -105,7 +105,7 @@ async def get(update: Update,
                         "their message - sorry! Get your bot admin to start using a "
                         "message dump to avoid this. I'll remove this note from "
                         "your saved notes.", )
-                    sql.rm_note(note_chat_id, notename)
+                    await sql.rm_note(note_chat_id, notename)
         else:
             VALID_NOTE_FORMATTERS = [
                 "first",
@@ -155,12 +155,12 @@ async def get(update: Update,
 
             keyb = []
             parseMode = ParseMode.MARKDOWN
-            buttons = sql.get_buttons(note_chat_id, notename)
+            buttons = await sql.get_buttons(note_chat_id, notename)
             if no_format:
                 parseMode = None
                 text += revert_buttons(buttons)
             else:
-                keyb = build_keyboard(buttons)
+                keyb = await build_keyboard(buttons)
 
             keyboard = InlineKeyboardMarkup(keyb)
 
@@ -203,7 +203,7 @@ async def get(update: Update,
                         "This note was an incorrectly imported file from another bot - I can't use "
                         "it. If you really need it, you'll have to save it again. In "
                         "the meantime, I'll remove it from your notes list.", )
-                    sql.rm_note(note_chat_id, notename)
+                    await sql.rm_note(note_chat_id, notename)
                 else:
                     await message.reply_text(
                         "This note could not be sent, as it is incorrectly formatted. Ask in "
@@ -247,7 +247,7 @@ async def slash_get(update: Update,
                     context: CallbackContext) -> None:
     message, chat_id = update.effective_message.text, update.effective_chat.id
     no_slash = message[1:]
-    note_list = sql.get_all_chat_notes(chat_id)
+    note_list = await sql.get_all_chat_notes(chat_id)
 
     try:
         noteid = note_list[int(no_slash) - 1]
@@ -307,7 +307,7 @@ async def clear(update: Update, context: CallbackContext) -> None:
         chat_id = update.effective_chat.id
         notename = args[0].lower()
 
-        if sql.rm_note(chat_id, notename):
+        if await sql.rm_note(chat_id, notename):
             await update.effective_message.reply_text(
                 "Successfully removed note.")
         else:
@@ -350,11 +350,11 @@ async def clearall_btn(update: Update,
     member = await chat.get_member(query.from_user.id)
     if query.data == "notes_rmall":
         if member.status == "creator" or query.from_user.id in SUDO_USERS:
-            note_list = sql.get_all_chat_notes(chat.id)
+            note_list = await sql.get_all_chat_notes(chat.id)
             try:
                 for notename in note_list:
                     note = notename.name.lower()
-                    sql.rm_note(chat.id, note)
+                    await sql.rm_note(chat.id, note)
                 await message.edit_text("Deleted all notes.")
             except BadRequest:
                 return
@@ -379,7 +379,7 @@ async def clearall_btn(update: Update,
 async def list_notes(update: Update,
                      context: CallbackContext) -> None:
     chat_id = update.effective_chat.id
-    note_list = sql.get_all_chat_notes(chat_id)
+    note_list = await sql.get_all_chat_notes(chat_id)
     notes = len(note_list) + 1
     msg = "Get note by `/notenumber` or `#notename` \n\n  *ID*    *Note* \n"
     for note_id, note in zip(range(1, notes), note_list):
@@ -522,8 +522,7 @@ async def __import_data__(chat_id, data):
     if failures:
         with BytesIO(str.encode("\n".join(failures))) as output:
             output.name = "failed_imports.txt"
-            asyncio.get_running_loop().run_until_complete(
-                await RAJNI_PTB.bot.send_document(
+            await RAJNI_PTB.bot.send_document(
                     chat_id,
                     document=output,
                     filename="failed_imports.txt",
@@ -531,7 +530,7 @@ async def __import_data__(chat_id, data):
                     "These files/photos failed to import due to originating "
                     "from another bot. This is a telegram API restriction, and can't "
                     "be avoided. Sorry for the inconvenience!",
-                ))
+                )
 
 
 def __stats__():

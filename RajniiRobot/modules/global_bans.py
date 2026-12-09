@@ -74,7 +74,7 @@ async def gban(update: Update, context: CallbackContext) -> None:
     user = update.effective_user
     chat = update.effective_chat
 
-    user_id, reason = extract_user_and_text(message, args)
+    user_id, reason = await extract_user_and_text(message, args)
 
     if not user_id:
         await message.reply_text(
@@ -189,7 +189,7 @@ async def gban(update: Update, context: CallbackContext) -> None:
 
     sql.gban_user(user_id, user_chat.username or user_chat.first_name, reason)
 
-    chats = get_user_com_chats(user_id) or []
+    chats = await get_user_com_chats(user_id) or []
     gbanned_chats = 0
 
     for target_chat in chats:
@@ -260,7 +260,7 @@ async def ungban(update: Update, context: CallbackContext) -> None:
     user = update.effective_user
     chat = update.effective_chat
 
-    user_id = extract_user(message, args)
+    user_id = await extract_user(message, args)
     if not user_id:
         await message.reply_text(
             "You don't seem to be referring to a user or the ID specified is incorrect.."
@@ -308,7 +308,7 @@ async def ungban(update: Update, context: CallbackContext) -> None:
     else:
         await send_to_list(bot, SUDO_USERS + SUPPORT_USERS, log_message, html=True)
 
-    chats = get_user_com_chats(user_id) or []
+    chats = await get_user_com_chats(user_id) or []
     ungbanned_chats = 0
 
     for target_chat in chats:

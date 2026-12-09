@@ -7,6 +7,7 @@ from pyrate_limiter import Duration, InMemoryBucket, Limiter, Rate
 from RajniiRobot import (
     ALLOW_EXCL,
     DEV_USERS,
+    LOGGER,
     RAJNI_PTB,
     SUDO_USERS,
     SUPPORT_USERS,
@@ -84,22 +85,54 @@ class CustomCommandHandler(tg.CommandHandler):
         if not command_name or command_name not in self.commands:
             return None
 
+        chat = update.effective_chat
+        user = update.effective_user
+        user_id = user.id if user else None
+        LOGGER.info(
+            "[DBG handlers] cmd=%r raw_parts=%s chat_id=%s chat_type=%s user_id=%s self_cmds=%s",
+            command_name,
+            command_parts,
+            getattr(chat, "id", None),
+            getattr(chat, "type", None),
+            user_id,
+            sorted(self.commands),
+        )
+
         # Never make an async/network request while PTB is checking handlers.
         # Explicit @botname addressing is accepted only when our username is known.
         if len(command_parts) == 2:
             bot_username = getattr(RAJNI_PTB.bot, "username", None)
             if not bot_username or command_parts[1].lower() != bot_username.lower():
+                LOGGER.warning(
+                    "[DBG handlers] cmd=%r mention mismatch: target=%r bot_username=%r -> None",
+                    command_name,
+                    command_parts[1],
+                    bot_username,
+                )
                 return None
 
-        user = update.effective_user
-        user_id = user.id if user else None
         if SpamChecker.check_user(user_id):
+            LOGGER.warning(
+                "[DBG handlers] cmd=%r blocked by SpamChecker.check_user(%s) -> None",
+                command_name,
+                user_id,
+            )
             return None
 
         filter_result = self.filters.check_update(update) if self.filters else True
+        LOGGER.info(
+            "[DBG handlers] cmd=%r filter_result=%r",
+            command_name,
+            filter_result,
+        )
         if not filter_result:
+            LOGGER.warning(
+                "[DBG handlers] cmd=%r filter_result falsy -> False",
+                command_name,
+            )
             return False
 
+        LOGGER.info("[DBG handlers] cmd=%r MATCHED; returning args=%s", command_name, parts[1:])
         return parts[1:], filter_result
 
     def collect_additional_context(self, context, update, application, check_result):
@@ -112,3 +145,8 @@ class CustomCommandHandler(tg.CommandHandler):
                 context.user_data.update(check_result[1])
         else:
             context.args = []
+        LOGGER.info(
+            "[DBG handlers] collect_additional_context check_result_type=%s args=%s",
+            type(check_result).__name__,
+            context.args,
+        )

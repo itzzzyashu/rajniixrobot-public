@@ -121,7 +121,7 @@ async def webss(url):
 
 
 async def translate_func(answers, lang, tex):
-    i = Translator().translate(tex, dest=lang)
+    i = await Translator().translate(tex, dest=lang)
     msg = f"""
 __**Translated from {i.src} to {lang}**__
 **INPUT:**

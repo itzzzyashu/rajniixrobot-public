@@ -262,7 +262,7 @@ async def antichanpin_cleanlinked(event):
         return
     # Check if message is from a linked channel
     if not event.is_channel or event.chat_id == event.sender_id: # or check via forward/sender if available
-        # Telethon identifies linked channel posts via event.is_forwarded or specific attributes, or we can check forward info
+        # Telethon identifies linked channel posts via event.fwd_from or specific attributes, or we can check forward info
         pass
 
     try:

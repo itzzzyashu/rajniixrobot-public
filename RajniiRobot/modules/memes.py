@@ -320,7 +320,7 @@ async def msg(event):
         await event.reply("Either provide some input or reply to a message.")
         return
 
-    reply_text = str(data).translate(WIDE_MAP)
+    reply_text = await str(data).translate(WIDE_MAP)
     await event.reply(reply_text)
 
 

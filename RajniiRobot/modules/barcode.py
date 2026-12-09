@@ -2,6 +2,7 @@ import os
 import barcode
 import urllib.request
 from RajniiRobot import *
+from RajniiRobot.config import Config
 from RajniiRobot.events import register
 from datetime import datetime
 from barcode.writer import ImageWriter

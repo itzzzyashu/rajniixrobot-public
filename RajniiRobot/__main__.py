@@ -20,7 +20,7 @@ from telegram import (
     LinkPreviewOptions,
     Update, Chat, Message, User
 )
-from telegram.ext import (ContextTypes, filters, CallbackQueryHandler, MessageHandler)
+from telegram.ext import (CallbackContext, filters, CallbackQueryHandler, MessageHandler)
 from telegram.error import (BadRequest, ChatMigrated, NetworkError, TelegramError, TimedOut, Forbidden)
 from telegram.helpers import escape_markdown
 from telegram.constants import ParseMode, ChatType
@@ -160,7 +160,7 @@ def get_readable_time(seconds: float | int) -> str:
 
 
 # Debugging handlers
-async def test(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def test(update: Update, context: CallbackContext):
     # LOGGER.debug(eval(str(update)))
     # await update.effective_message.reply_text("Hola tester! _I_ *have* `markdown`", parse_mode=ParseMode.MARKDOWN)
     if update.effective_message:
@@ -168,31 +168,43 @@ async def test(update: Update, context: ContextTypes.DEFAULT_TYPE):
         LOGGER.debug(update.effective_message)
 
 
-async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
+async def error_handler(update: object, context: CallbackContext):
     """Log the error and send a telegram message to notify the developer."""
     LOGGER.error(msg="Exception while handling an update:", exc_info=context.error)
     if context.error is not None:
-        tb_list = traceback.format_exception(
-            type(context.error), context.error, context.error.__traceback__
+        tb = "".join(
+            traceback.format_exception(
+                type(context.error), context.error, context.error.__traceback__
+            )
         )
-        tb = "".join(tb_list)
     else:
         tb = "No exception traceback available."
 
     update_dict = update.to_dict() if isinstance(update, Update) else {}
-    message = (
-        f"An exception was raised while handling an update\n"
-        f"<pre>update = {html.escape(json.dumps(update_dict, indent=2, ensure_ascii=False))}</pre>\n\n"
-        f"<pre>{html.escape(tb)}</pre>"
-    )
-    if len(message) >= 4096:
-        message = message[:4096]
+    update_json = json.dumps(update_dict, indent=2, ensure_ascii=False)
 
-    await context.bot.send_message(chat_id=OWNER_ID, text=message, parse_mode=ParseMode.HTML)
+    # Keep total HTML message comfortably under Telegram's 4096-char limit with intact tags
+    max_inner = 1800
+    upd_escaped = html.escape(update_json[:max_inner])
+    tb_escaped = html.escape(tb[-max_inner:])
+
+    message = (
+        "An exception was raised while handling an update\n"
+        f"<pre>update = {upd_escaped}</pre>\n\n"
+        f"<pre>{tb_escaped}</pre>"
+    )
+    if len(message) > 4096:
+        message = message[:4090] + "</pre>"
+
+    try:
+        await context.bot.send_message(chat_id=OWNER_ID, text=message, parse_mode=ParseMode.HTML)
+    except BadRequest:
+        fallback = f"Error handling update: {context.error}\n\n{tb[-3500:]}"
+        await context.bot.send_message(chat_id=OWNER_ID, text=fallback[:4096])
 
 
 # Error Callback (kept for direct invocation if needed; use Application.add_error_handler for PTB updates)
-async def error_callback(_: object, context: ContextTypes.DEFAULT_TYPE):
+async def error_callback(_: object, context: CallbackContext):
     if context.error is None:
         return
     try:
@@ -209,24 +221,69 @@ async def error_callback(_: object, context: ContextTypes.DEFAULT_TYPE):
         pass
 
 
+async def _reply_gif_or_text(message, gif_url: str | None, text: str, reply_markup=None, parse_mode=None):
+    LOGGER.info(
+        "[DBG _reply_gif_or_text] chat_id=%s has_gif=%s text_len=%s parse_mode=%s",
+        getattr(getattr(message, "chat", None), "id", None),
+        bool(gif_url),
+        len(text) if text is not None else 0,
+        parse_mode,
+    )
+    if gif_url:
+        try:
+            res = await message.reply_animation(
+                animation=gif_url,
+                caption=text,
+                parse_mode=parse_mode,
+                reply_markup=reply_markup,
+            )
+            LOGGER.info("[DBG _reply_gif_or_text] reply_animation succeeded")
+            return res
+        except TelegramError as exc:
+            LOGGER.warning("[DBG _reply_gif_or_text] reply_animation failed (%s); falling back to reply_text", exc)
+
+    res = await message.reply_text(
+        text=text,
+        parse_mode=parse_mode,
+        reply_markup=reply_markup,
+        link_preview_options=LinkPreviewOptions(is_disabled=True),
+    )
+    LOGGER.info("[DBG _reply_gif_or_text] reply_text fallback succeeded")
+    return res
+
+
 # Start Handler
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def start(update: Update, context: CallbackContext):
     LOGGER.info("ok")
+    chat = update.effective_chat
+    msg = update.effective_message
     args = context.args or []
+    LOGGER.info(
+        "[DBG start] chat_id=%s chat_type=%s user_id=%s args=%s text=%r",
+        getattr(chat, "id", None),
+        getattr(chat, "type", None),
+        getattr(update.effective_user, "id", None),
+        args,
+        getattr(msg, "text", None),
+    )
     uptime = get_readable_time(time.time() - StartTime)
 
-    if update.effective_chat and update.effective_chat.type == ChatType.PRIVATE:
+    if chat and chat.type == ChatType.PRIVATE:
         if len(args) >= 1:
             arg_lower = args[0].lower()
+            LOGGER.info("[DBG start] private deep-link arg_lower=%r", arg_lower)
             if arg_lower == "help":
-                await send_help(context, update.effective_chat.id, HELP_SECTION_STRING)
+                LOGGER.info("[DBG start] branching to send_help")
+                await send_help(context, chat.id, HELP_SECTION_STRING)
             elif arg_lower.startswith("ghelp_"):
                 mod = arg_lower.split("_", 1)[1]
+                LOGGER.info("[DBG start] ghelp mod=%r in_helpable=%s", mod, bool(HELPABLE.get(mod, False)))
                 if not HELPABLE.get(mod, False):
+                    LOGGER.warning("[DBG start] unknown ghelp module %r; returning early", mod)
                     return
                 await send_help(
                     context,
-                    update.effective_chat.id,
+                    chat.id,
                     HELPABLE[mod].__help__,
                     InlineKeyboardMarkup([
                         [
@@ -236,27 +293,36 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     ]),
                 )
             elif arg_lower == "markdownhelp":
+                LOGGER.info("[DBG start] branching to extras.markdown_help_sender")
                 await IMPORTED["extras"].markdown_help_sender(update, context)
             elif arg_lower == "disasters":
+                LOGGER.info("[DBG start] branching to disasters.send_disasters")
                 await IMPORTED["disasters"].send_disasters(update, context)
             elif arg_lower.startswith("stngs_"):
                 match = re.match(r"stngs_(.*)", arg_lower)
                 if match:
                     chat_id = int(match.group(1))
-                    chat = await context.bot.get_chat(chat_id)
-                    is_admin = await is_user_admin(chat, update.effective_user.id)
+                    LOGGER.info("[DBG start] stngs target chat_id=%s", chat_id)
+                    target_chat = await context.bot.get_chat(chat_id)
+                    is_admin = await is_user_admin(target_chat, update.effective_user.id)
                     await send_settings(chat_id, update.effective_user.id, user=not is_admin)
             elif args[0][1:].isdigit() and "rules" in IMPORTED:
+                LOGGER.info("[DBG start] branching to rules.send_rules")
                 await IMPORTED["rules"].send_rules(update, args[0], from_pm=True)
+            else:
+                LOGGER.warning("[DBG start] private arg %r did not match any branch", args[0])
         else:
-            await update.effective_message.reply_text(
-                START_SECTION_STRING.format(
-                    escape_markdown(context.bot.first_name, version=1),
-                    BOT_START_PIC,
-                    escape_markdown(uptime, version=1),
-                    sql.num_users(),
-                    sql.num_chats(),
-                ),
+            LOGGER.info("[DBG start] formatting START_SECTION_STRING (bot_pic_set=%s)", bool(BOT_START_PIC))
+            formatted = START_SECTION_STRING.format(
+                escape_markdown(context.bot.first_name, version=1),
+                BOT_START_PIC,
+                escape_markdown(uptime, version=1),
+                sql.num_users(),
+                sql.num_chats(),
+            )
+            LOGGER.info("[DBG start] formatted len=%s; calling msg.reply_text", len(formatted))
+            await msg.reply_text(
+                formatted,
                 parse_mode=ParseMode.MARKDOWN,
                 link_preview_options=LinkPreviewOptions(is_disabled=False),
                 read_timeout=60,
@@ -276,10 +342,13 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     ],
                 ]),
             )
+            LOGGER.info("[DBG start] private reply_text completed")
     else:
-        await update.effective_message.reply_animation(
+        LOGGER.info("[DBG start] non-private/group branch; calling _reply_gif_or_text")
+        await _reply_gif_or_text(
+            msg,
             BOT_START_GIF,
-            caption=START_GROUP_STRING.format(uptime),
+            START_GROUP_STRING.format(uptime),
             parse_mode=ParseMode.HTML,
             reply_markup=InlineKeyboardMarkup([
                 [
@@ -292,10 +361,18 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 ],
             ]),
         )
+        LOGGER.info("[DBG start] group _reply_gif_or_text completed")
 
 
 # Help Handler
-async def send_help(context: ContextTypes.DEFAULT_TYPE, chat_id: int, text: str, keyboard=None):
+async def send_help(context: CallbackContext, chat_id: int, text: str, keyboard=None):
+    LOGGER.info(
+        "[DBG send_help] chat_id=%s text_len=%s custom_keyboard=%s helpable_count=%s",
+        chat_id,
+        len(text) if text is not None else 0,
+        keyboard is not None,
+        len(HELPABLE),
+    )
     if not keyboard:
         keyboard = InlineKeyboardMarkup(paginate_modules(0, HELPABLE, "help"))
     await context.bot.send_message(
@@ -305,10 +382,11 @@ async def send_help(context: ContextTypes.DEFAULT_TYPE, chat_id: int, text: str,
         link_preview_options=LinkPreviewOptions(is_disabled=True),
         reply_markup=keyboard,
     )
+    LOGGER.info("[DBG send_help] send_message completed for chat_id=%s", chat_id)
 
 
 # Help Buttons Callback
-async def help_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def help_button(update: Update, context: CallbackContext):
     query = update.callback_query
     mod_match = re.match(r"help_module\((.+?)\)", query.data)
     prev_match = re.match(r"help_prev\((.+?)\)", query.data)
@@ -360,13 +438,26 @@ async def help_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 # get Help Callback
-async def get_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def get_help(update: Update, context: CallbackContext):
     chat: Optional[Chat] = update.effective_chat
-    args = update.effective_message.text.split(None, 1)
+    msg: Optional[Message] = update.effective_message
+    args = msg.text.split(None, 1) if msg and msg.text else []
+    LOGGER.info(
+        "[DBG get_help] chat_id=%s chat_type=%s user_id=%s args=%s",
+        getattr(chat, "id", None),
+        getattr(chat, "type", None),
+        getattr(update.effective_user, "id", None),
+        args,
+    )
+    if chat is None:
+        LOGGER.warning("[DBG get_help] update.effective_chat is None; returning")
+        return
     if chat.type != ChatType.PRIVATE:
-        await update.effective_message.reply_animation(
+        LOGGER.info("[DBG get_help] non-private chat; calling _reply_gif_or_text")
+        await _reply_gif_or_text(
+            msg,
             BOT_START_GIF,
-            caption=HELP_GROUP_STRING,
+            HELP_GROUP_STRING,
             reply_markup=InlineKeyboardMarkup([
                 [
                     InlineKeyboardButton(text="☆ Help", url=f"https://telegram.me/{context.bot.username}?start=help")
@@ -376,6 +467,7 @@ async def get_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     elif len(args) >= 2 and any(args[1].lower() == x for x in HELPABLE):
         module = args[1].lower()
+        LOGGER.info("[DBG get_help] module help requested for %r", module)
         text = f"Here is the available help for the *{HELPABLE[module].__mod_name__}* module:\n" + HELPABLE[module].__help__
         await send_help(
             context,
@@ -394,11 +486,13 @@ async def get_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
             ]),
         )
     else:
-        await send_help(context, chat.id, HELP_SECTION_STRING.format(context.bot.first_name, SUPPORT_CHAT, SUPPORT_CHAT))
+        LOGGER.info("[DBG get_help] formatting main HELP_SECTION_STRING")
+        help_text = HELP_SECTION_STRING.format(context.bot.first_name, SUPPORT_CHAT, SUPPORT_CHAT)
+        await send_help(context, chat.id, help_text)
 
 
 # Help Sections
-async def about_callback_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def about_callback_handler(update: Update, context: CallbackContext):
     query = update.callback_query
     if query.data == "about_section":
         await query.message.edit_text(
@@ -459,7 +553,7 @@ async def about_callback_handler(update: Update, context: ContextTypes.DEFAULT_T
         )
 
 
-async def support_callback_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def support_callback_handler(update: Update, context: CallbackContext):
     query = update.callback_query
     if query.data == "support_section":
         await query.message.edit_text(
@@ -476,7 +570,7 @@ async def support_callback_handler(update: Update, context: ContextTypes.DEFAULT
         )
 
 
-async def credits_callback_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def credits_callback_handler(update: Update, context: CallbackContext):
     query = update.callback_query
     if query.data == "credits_section":
         await query.message.edit_text(
@@ -493,7 +587,7 @@ async def credits_callback_handler(update: Update, context: ContextTypes.DEFAULT
         )
 
 
-async def term_condition_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def term_condition_handler(update: Update, context: CallbackContext):
     query = update.callback_query
     if query.data == "tandc_section":
         await query.message.edit_text(
@@ -520,7 +614,7 @@ async def term_condition_handler(update: Update, context: ContextTypes.DEFAULT_T
         )
 
 
-async def manual_callback_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def manual_callback_handler(update: Update, context: CallbackContext):
     query = update.callback_query
     if query.data == "manual_section":
         await query.message.edit_text(
@@ -547,7 +641,7 @@ async def manual_callback_handler(update: Update, context: ContextTypes.DEFAULT_
         )
 
 
-async def admin_setup_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def admin_setup_handler(update: Update, context: CallbackContext):
     query = update.callback_query
     if query.data == "admin_setup_section":
         await query.message.edit_text(
@@ -575,7 +669,7 @@ async def admin_setup_handler(update: Update, context: ContextTypes.DEFAULT_TYPE
         )
 
 
-async def antispam_setup_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def antispam_setup_handler(update: Update, context: CallbackContext):
     query = update.callback_query
     if query.data == "antispam_setup_section":
         await query.message.edit_text(
@@ -632,7 +726,7 @@ async def send_settings(chat_id: int, user_id: int, user: bool = False):
 
 
 # Settings Button Callback
-async def settings_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def settings_button(update: Update, context: CallbackContext):
     query = update.callback_query
     user = update.effective_user
     bot = context.bot
@@ -658,7 +752,7 @@ async def settings_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
             )
         elif prev_match:
             chat_id = prev_match.group(1)
-            curr_page = int(prev_match.group(2))
+            curr_page = int(prev_match[2])
             chat = await bot.get_chat(chat_id)
             await query.message.reply_text(
                 text=f"Hi there! There are quite a few settings for {chat.title} - go ahead and pick what you're interested in.",
@@ -668,7 +762,7 @@ async def settings_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
             )
         elif next_match:
             chat_id = next_match.group(1)
-            next_page = int(next_match.group(2))
+            next_page = int(next_match[2])
             chat = await bot.get_chat(chat_id)
             await query.message.reply_text(
                 text=f"Hi there! There are quite a few settings for {chat.title} - go ahead and pick what you're interested in.",
@@ -693,7 +787,7 @@ async def settings_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
             LOGGER.exception("Exception in settings buttons. %s", str(query.data))
 
 
-async def get_settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def get_settings(update: Update, context: CallbackContext):
     chat: Optional[Chat] = update.effective_chat
     user: Optional[User] = update.effective_user
     msg: Optional[Message] = update.effective_message
@@ -719,7 +813,7 @@ async def get_settings(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 # Donate Section Handler
-async def donate(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def donate(update: Update, context: CallbackContext):
     user = update.effective_message.from_user
     chat: Optional[Chat] = update.effective_chat
     bot = context.bot
@@ -770,7 +864,7 @@ async def donate(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 # Chats Migration
-async def migrate_chats(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def migrate_chats(update: Update, context: CallbackContext):
     msg: Optional[Message] = update.effective_message
     if msg.migrate_to_chat_id:
         old_chat = update.effective_chat.id
@@ -856,35 +950,36 @@ def setup_handlers():
     RAJNI_PTB.add_handler(DisableAbleCommandHandler("start", start))
     RAJNI_PTB.add_handler(DisableAbleCommandHandler("test", test))
     RAJNI_PTB.add_handler(DisableAbleCommandHandler("help", get_help))
-    RAJNI_PTB.add_handler(CallbackQueryHandler(help_button, pattern=r"help_.*"))
     RAJNI_PTB.add_handler(DisableAbleCommandHandler("settings", get_settings))
-    RAJNI_PTB.add_handler(CallbackQueryHandler(settings_button, pattern=r"stngs_"))
     RAJNI_PTB.add_handler(DisableAbleCommandHandler("donate", donate))
 
-    RAJNI_PTB.add_handler(
-        CallbackQueryHandler(about_callback_handler, pattern=r"about_section")
-    )
-    RAJNI_PTB.add_handler(
-        CallbackQueryHandler(support_callback_handler, pattern=r"support_section")
-    )
-    RAJNI_PTB.add_handler(
-        CallbackQueryHandler(credits_callback_handler, pattern=r"credits_section")
-    )
-    RAJNI_PTB.add_handler(
-        CallbackQueryHandler(term_condition_handler, pattern=r"tandc_section")
-    )
-    RAJNI_PTB.add_handler(
-        CallbackQueryHandler(manual_callback_handler, pattern=r"manual_section")
-    )
-    RAJNI_PTB.add_handler(
-        CallbackQueryHandler(admin_setup_handler, pattern=r"admin_setup_section")
-    )
-    RAJNI_PTB.add_handler(
-        CallbackQueryHandler(antispam_setup_handler, pattern=r"antispam_setup_section")
-    )
-
+    RAJNI_PTB.add_handler(CallbackQueryHandler(help_button, pattern=r"help_.*"))
+    RAJNI_PTB.add_handler(CallbackQueryHandler(settings_button, pattern=r"stngs_"))
+    RAJNI_PTB.add_handler(CallbackQueryHandler(about_callback_handler, pattern=r"about_section"))
+    RAJNI_PTB.add_handler(CallbackQueryHandler(support_callback_handler, pattern=r"support_section"))
+    RAJNI_PTB.add_handler(CallbackQueryHandler(credits_callback_handler, pattern=r"credits_section"))
+    RAJNI_PTB.add_handler(CallbackQueryHandler(term_condition_handler, pattern=r"tandc_section"))
+    RAJNI_PTB.add_handler(CallbackQueryHandler(manual_callback_handler, pattern=r"manual_section"))
+    RAJNI_PTB.add_handler(CallbackQueryHandler(admin_setup_handler, pattern=r"admin_setup_section"))
+    RAJNI_PTB.add_handler(CallbackQueryHandler(antispam_setup_handler, pattern=r"antispam_setup_section"))
     RAJNI_PTB.add_handler(MessageHandler(filters.StatusUpdate.MIGRATE, migrate_chats))
     RAJNI_PTB.add_error_handler(error_handler)
+    LOGGER.info("[DBG setup_handlers] Registered start, get_help, and callback/message handlers")
+    
+    for grp, h_list in sorted(RAJNI_PTB.handlers.items()):
+        LOGGER.info("[DBG handlers_dump] group=%s count=%s", grp, len(h_list))
+        for idx, h in enumerate(h_list):
+            cmds = getattr(h, "commands", None)
+            cb_name = getattr(getattr(h, "callback", None), "__name__", repr(getattr(h, "callback", None)))
+            if idx < 15 or (cmds and any(c in ("start", "help", "test", "settings", "donate") for c in cmds)):
+                LOGGER.info(
+                    "[DBG handlers_dump]   [%s] type=%s cmds=%s cb=%s",
+                    idx,
+                    type(h).__name__,
+                    cmds,
+                    cb_name,
+                )
+
 
 
 SHUTTING_DOWN = False
@@ -974,6 +1069,69 @@ async def main():
             await asyncio.sleep(2 * attempt)
 
     setup_handlers()
+
+
+    from telegram.ext import Application as _PTBApplication
+    if not getattr(_PTBApplication.process_update, "_dbg_wrapped", False):
+        _orig_app_process_update = _PTBApplication.process_update
+
+        async def _dbg_app_process_update(self, update, *args, **kwargs):
+            msg = getattr(update, "effective_message", None)
+            txt = getattr(msg, "text", None)
+            is_cmd = isinstance(txt, str) and txt.startswith(("/", "?", ".", "~", "+"))
+            if is_cmd:
+                LOGGER.info(
+                    "[DBG app_proc_in] text=%r chat_id=%s user_id=%s",
+                    txt[:50],
+                    getattr(getattr(update, "effective_chat", None), "id", None),
+                    getattr(getattr(update, "effective_user", None), "id", None),
+                )
+            try:
+                res = await _orig_app_process_update(self, update, *args, **kwargs)
+                if is_cmd:
+                    LOGGER.info("[DBG app_proc_out] text=%r finished", txt[:50])
+                return res
+            except Exception as exc:
+                if is_cmd:
+                    LOGGER.exception("[DBG app_proc_exc] text=%r raised %s", txt[:50], type(exc).__name__)
+                raise
+
+        _dbg_app_process_update._dbg_wrapped = True
+        _PTBApplication.process_update = _dbg_app_process_update
+
+    _seen_handler_types = set()
+    for _h_list in RAJNI_PTB.handlers.values():
+        for _h in _h_list:
+            _htype = type(_h)
+            if _htype in _seen_handler_types or getattr(_htype.check_update, "_dbg_wrapped", False):
+                continue
+            _seen_handler_types.add(_htype)
+            _orig_h_chk = _htype.check_update
+
+            def _make_chk(_orig):
+                def _dbg_h_chk(self, update):
+                    res = _orig(self, update)
+                    if res is not None and res is not False:
+                        msg = getattr(update, "effective_message", None)
+                        txt = getattr(msg, "text", None)
+                        if isinstance(txt, str) and txt.lstrip().startswith(("/start", "/help")):
+                            cb = getattr(self, "callback", None)
+                            cb_name = getattr(cb, "__name__", repr(cb))
+                            h_list = RAJNI_PTB.handlers.get(0, [])
+                            idx = h_list.index(self) if self in h_list else -1
+                            LOGGER.info(
+                                "[DBG hit] text=%r group0_idx=%s type=%s cb=%s res=%r",
+                                txt[:40],
+                                idx,
+                                type(self).__name__,
+                                cb_name,
+                                res,
+                            )
+                    return res
+                _dbg_h_chk._dbg_wrapped = True
+                return _dbg_h_chk
+
+            _htype.check_update = _make_chk(_orig_h_chk)
 
     await RAJNI_PTB.start()
     LOGGER.info(f"[{BOT_NAME}] | PTB initialized and polling successfully.")

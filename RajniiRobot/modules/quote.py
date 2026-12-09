@@ -37,7 +37,7 @@ def isArgInt(event) -> list:
 @telethn.on(events.MessageEdited(pattern=r"^[/.\?-](?:quote|q)(?:\s+(.*))?$"))
 @capture_err
 async def quote(event):
-    if event.is_forwarded:
+    if event.fwd_from:
         return
     try:
         await event.delete()

@@ -116,7 +116,7 @@ async def rban(update: Update, context: CallbackContext) -> None:
         await message.reply_text("I'm sorry, but that's a private chat!")
         return
 
-    if not bot_is_admin(chat, AdminPerms.CAN_RESTRICT_MEMBERS):
+    if not await bot_is_admin(chat, AdminPerms.CAN_RESTRICT_MEMBERS):
         await message.reply_text(
             "I can't unrestrict people there! Make sure I'm admin and can unban users."
         )
@@ -193,7 +193,7 @@ async def runban(update: Update, context: CallbackContext) -> None:
         await message.reply_text("I'm sorry, but that's a private chat!")
         return
 
-    if not bot_is_admin(chat, AdminPerms.CAN_RESTRICT_MEMBERS):
+    if not await bot_is_admin(chat, AdminPerms.CAN_RESTRICT_MEMBERS):
         await message.reply_text(
             "I can't unrestrict people there! Make sure I'm admin and can unban users."
         )
@@ -273,7 +273,7 @@ async def rkick(update: Update, context: CallbackContext) -> None:
         await message.reply_text("I'm sorry, but that's a private chat!")
         return
 
-    if not bot_is_admin(chat, AdminPerms.CAN_RESTRICT_MEMBERS):
+    if not await bot_is_admin(chat, AdminPerms.CAN_RESTRICT_MEMBERS):
         await message.reply_text(
             "I can't unrestrict people there! Make sure I'm admin and can unban users."
         )
@@ -352,7 +352,7 @@ async def rmute(update: Update, context: CallbackContext) -> None:
         await message.reply_text("I'm sorry, but that's a private chat!")
         return
 
-    if not bot_is_admin(chat, AdminPerms.CAN_RESTRICT_MEMBERS):
+    if not await bot_is_admin(chat, AdminPerms.CAN_RESTRICT_MEMBERS):
         await message.reply_text(
             "I can't unrestrict people there! Make sure I'm admin and can unban users."
         )
@@ -434,7 +434,7 @@ async def runmute(update: Update, context: CallbackContext) -> None:
         await message.reply_text("I'm sorry, but that's a private chat!")
         return
 
-    if not bot_is_admin(chat, AdminPerms.CAN_RESTRICT_MEMBERS):
+    if not await bot_is_admin(chat, AdminPerms.CAN_RESTRICT_MEMBERS):
         await message.reply_text(
             "I can't unrestrict people there! Make sure I'm admin and can unban users."
         )

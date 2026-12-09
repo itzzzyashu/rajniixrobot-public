@@ -148,7 +148,7 @@ async def lock(update: Update, context: CallbackContext) -> str:  # sourcery no-
     user = update.effective_user
 
     if (
-        can_delete(chat, context.bot.id)
+        await can_delete(chat, context.bot.id)
         or update.effective_message.chat.type == "private"
     ):
         if len(args) >= 1:
@@ -206,7 +206,7 @@ async def lock(update: Update, context: CallbackContext) -> str:  # sourcery no-
                     # chat_name = update.effective_message.chat.title
                     text = f"Locked {ltype} for all non-admins!"
 
-                current_permission = await context.bot.get_chat(chat_id).permissions
+                current_permission = (await context.bot.get_chat(chat_id)).permissions
                 await context.bot.set_chat_permissions(
                     chat_id=chat_id,
                     permissions=get_permission_list(
@@ -308,7 +308,7 @@ async def unlock(
                 # chat_name = update.effective_message.chat.title
                 text = f"Unlocked {ltype} for everyone!"
 
-            current_permission = await context.bot.get_chat(chat_id).permissions
+            current_permission = (await context.bot.get_chat(chat_id)).permissions
             await context.bot.set_chat_permissions(
                 chat_id=chat_id,
                 permissions=get_permission_list(
@@ -346,11 +346,11 @@ async def del_lockables(update, context):  # sourcery no-metrics
     chat = update.effective_chat  # type: Optional[Chat]
     message = update.effective_message  # type: Optional[Message]
     user = update.effective_user
-    if is_approved(chat.id, user.id):
+    if await is_approved(chat.id, user.id):
         return
     for lockable, filter in LOCK_TYPES.items():
         if lockable == "rtl":
-            if sql.is_locked(chat.id, lockable) and can_delete(chat, context.bot.id):
+            if await sql.is_locked(chat.id, lockable) and await can_delete(chat, context.bot.id):
                 if message.caption:
                     check = ad.detect_alphabet(f"{message.caption}")
                     if "ARABIC" in check:
@@ -372,8 +372,8 @@ async def del_lockables(update, context):  # sourcery no-metrics
             continue
         if lockable == "button":
             if (
-                sql.is_locked(chat.id, lockable)
-                and can_delete(chat, context.bot.id)
+                await sql.is_locked(chat.id, lockable)
+                and await can_delete(chat, context.bot.id)
                 and message.reply_markup
                 and message.reply_markup.inline_keyboard
             ):
@@ -386,8 +386,8 @@ async def del_lockables(update, context):  # sourcery no-metrics
             continue
         if lockable == "inline":
             if (
-                sql.is_locked(chat.id, lockable)
-                and can_delete(chat, context.bot.id)
+                await sql.is_locked(chat.id, lockable)
+                and await can_delete(chat, context.bot.id)
                 and message
                 and message.via_bot
             ):
@@ -400,14 +400,14 @@ async def del_lockables(update, context):  # sourcery no-metrics
             continue
         if (
             filter(update)
-            and sql.is_locked(chat.id, lockable)
-            and can_delete(chat, context.bot.id)
+            and await sql.is_locked(chat.id, lockable)
+            and await can_delete(chat, context.bot.id)
         ):
             if lockable == "bots":
                 new_members = update.effective_message.new_chat_members
                 for new_mem in new_members:
                     if new_mem.is_bot:
-                        if not is_bot_admin(chat, context.bot.id):
+                        if not await is_bot_admin(chat, context.bot.id):
                             await send_message(
                                 update.effective_message,
                                 "I see a bot and I've been told to stop them from joining..."
@@ -432,14 +432,14 @@ async def del_lockables(update, context):  # sourcery no-metrics
 
 
 async def build_lock_message(chat_id):
-    locks = sql.get_locks(chat_id)
+    locks = await sql.get_locks(chat_id)
     res = ""
     locklist = []
     if locks:
         res += "*" + "These are the current locks in this Chat:" + "*"
         locklist.extend((f"sticker = `{locks.sticker}`", f"audio = `{locks.audio}`", f"voice = `{locks.voice}`", f"document = `{locks.document}`", f"video = `{locks.video}`", f"contact = `{locks.contact}`", f"photo = `{locks.photo}`", f"gif = `{locks.gif}`", f"url = `{locks.url}`", f"bots = `{locks.bots}`", f"forward = `{locks.forward}`", f"game = `{locks.game}`", f"location = `{locks.location}`", f"rtl = `{locks.rtl}`", f"button = `{locks.button}`", f"egame = `{locks.egame}`", f"inline = `{locks.inline}`"))
 
-    permissions = await RAJNI_PTB.bot.get_chat(chat_id).permissions
+    permissions = (await RAJNI_PTB.bot.get_chat(chat_id)).permissions
     permslist = [f"messages = `{permissions.can_send_messages}`", f"media = `{permissions.can_send_media_messages}`", f"poll = `{permissions.can_send_polls}`", f"other = `{permissions.can_send_other_messages}`", f"previews = `{permissions.can_add_web_page_previews}`", f"info = `{permissions.can_change_info}`", f"invite = `{permissions.can_invite_users}`", f"pin = `{permissions.can_pin_messages}`"]
 
     if locklist:
@@ -512,7 +512,7 @@ def __migrate__(old_chat_id, new_chat_id):
 
 
 async def __chat_settings__(chat_id, user_id):
-    return asyncio.get_running_loop().run_until_complete(await build_lock_message(chat_id))
+    return await build_lock_message(chat_id)
 
 __help__ = f"""
 Do stickers annoy you? or want to avoid people sharing links? or pictures? \

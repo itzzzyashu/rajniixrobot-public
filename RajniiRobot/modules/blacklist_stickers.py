@@ -95,7 +95,7 @@ async def add_blackliststicker(update: Update,
     bot = context.bot
     if conn := await connected(bot, chat, chat, user.id):
         chat_id = conn
-        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
+        chat_name = (await RAJNI_PTB.bot.get_chat(conn)).title
     else:
         chat_id = update.effective_chat.id
         if chat.type == "private":
@@ -184,7 +184,7 @@ async def unblackliststicker(update: Update,
     bot = context.bot
     if conn := await connected(bot, chat, chat, user.id):
         chat_id = conn
-        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
+        chat_name = (await RAJNI_PTB.bot.get_chat(conn)).title
     else:
         chat_id = update.effective_chat.id
         if chat.type == "private":
@@ -274,7 +274,7 @@ async def blacklist_mode(update: Update,
     if conn:
         chat = await RAJNI_PTB.bot.get_chat(conn)
         chat_id = conn
-        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
+        chat_name = (await RAJNI_PTB.bot.get_chat(conn)).title
     else:
         if update.effective_message.chat.type == ChatType.PRIVATE:
             await send_message(
@@ -373,7 +373,7 @@ async def del_blackliststicker(update: Update,
     if not to_match or not to_match.set_name:
         return
 
-    if is_approved(chat.id, user.id):  # ignore approved users
+    if await is_approved(chat.id, user.id):  # ignore approved users
         return
 
     getmode, value = sql.get_blacklist_setting(chat.id)

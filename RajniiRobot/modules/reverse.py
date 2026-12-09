@@ -73,7 +73,7 @@ async def reverse(update: Update, context: CallbackContext) -> None:
             await MsG.edit_text("Google Told Me To Go Away...")
             return
 
-        match = ParseSauce(f"{fetchUrl}&hl=en")
+        match = await ParseSauce(f"{fetchUrl}&hl=en")
         guess = match.get("best_guess")
         await MsG.edit_text("Uploading...")
         if match.get("override") and (match.get("override") != ""

@@ -47,7 +47,7 @@ async def remind(update: Update, context: CallbackContext) -> None:
 
     duration, text = args[1:]
 
-    when = extract_time_seconds(msg, duration)
+    when = await extract_time_seconds(msg, duration)
     if not when or when == "":
         return
     if int(when) > 63072000:

@@ -59,7 +59,7 @@ async def zombies(event):
             delmsg = await event.reply(
                 "Wrong parameter. You can use only `/zombies clean`")
 
-    cleartime = get_clearcmd(chat_id, "zombies")
+    cleartime = await get_clearcmd(chat_id, "zombies")
 
     if cleartime:
         await sleep(cleartime.time)

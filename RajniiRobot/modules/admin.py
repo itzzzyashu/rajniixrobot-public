@@ -871,7 +871,7 @@ async def middemote(update: Update,
     message = update.effective_message
     user = update.effective_user
 
-    user_id = extract_user(message, args)
+    user_id = await extract_user(message, args)
     if not user_id:
         await message.reply_text(
             "You don't seem to be referring to a user or the ID specified is incorrect..",
@@ -952,7 +952,7 @@ async def demote(update: Update,
     message = update.effective_message
     user = update.effective_user
 
-    user_id = extract_user(message, args)
+    user_id = await extract_user(message, args)
     if not user_id:
         await message.reply_text(
             "You don't seem to be referring to a user or the ID specified is incorrect.."
@@ -1034,7 +1034,7 @@ async def demoteanon(update: Update,
         await message.reply_text(
             "This command is meant to be used in groups not PM!")
 
-    user_id = extract_user(message, args)
+    user_id = await extract_user(message, args)
 
     if not user_id:
         user_id = user.id
@@ -1515,7 +1515,7 @@ async def permanent_pin_set(update: Update,
     if conn:
         chat = await RAJNI_PTB.bot.get_chat(conn)
         chat_id = conn
-        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
+        chat_name = (await RAJNI_PTB.bot.get_chat(conn)).title
         if not args:
             get_permapin = sql.get_permapin(chat_id)
             text_maker = f"Cleanlinked is currently set to: `{bool(int(get_permapin))}`"

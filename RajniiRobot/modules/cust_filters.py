@@ -60,7 +60,7 @@ async def list_handlers(update: Update,
                            need_admin=False)
     if conn is not False:
         chat_id = conn
-        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
+        chat_name = (await RAJNI_PTB.bot.get_chat(conn)).title
         filter_list = "*Filter in {}:*\n"
     else:
         chat_id = update.effective_chat.id
@@ -112,7 +112,7 @@ async def filters(update, context) -> None:  # sourcery no-metrics
     conn = await connected(context.bot, update, chat, user.id)
     if conn is not False:
         chat_id = conn
-        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
+        chat_name = (await RAJNI_PTB.bot.get_chat(conn)).title
     else:
         chat_id = update.effective_chat.id
         chat_name = "local filters" if chat.type == "private" else chat.title
@@ -232,7 +232,7 @@ async def stop_filter(update, context) -> str:
     conn = await connected(context.bot, update, chat, user.id)
     if conn is not False:
         chat_id = conn
-        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
+        chat_name = (await RAJNI_PTB.bot.get_chat(conn)).title
     else:
         chat_id = update.effective_chat.id
         chat_name = "Local filters" if chat.type == "private" else chat.title
@@ -286,7 +286,7 @@ async def reply_filter(
         if re.search(pattern, to_match, flags=re.IGNORECASE):
             filt = sql.get_filter(chat.id, keyword)
             if filt.reply == "there is should be a new reply":
-                buttons = sql.get_buttons(chat.id, filt.keyword)
+                buttons = await sql.get_buttons(chat.id, filt.keyword)
                 keyb = build_keyboard_parser(context.bot, chat.id, buttons)
                 keyboard = InlineKeyboardMarkup(keyb)
 
@@ -392,7 +392,7 @@ async def reply_filter(
             elif filt.is_video:
                 await message.reply_video(filt.reply)
             elif filt.has_markdown:
-                buttons = sql.get_buttons(chat.id, filt.keyword)
+                buttons = await sql.get_buttons(chat.id, filt.keyword)
                 keyb = build_keyboard_parser(context.bot, chat.id, buttons)
                 keyboard = InlineKeyboardMarkup(keyb)
 
@@ -594,7 +594,7 @@ RAJNI_PTB.add_handler(CallbackQueryHandler(
     rmall_callback, pattern=r"filters_.*"))
 RAJNI_PTB.add_handler(DisableAbleCommandHandler(
     "filters", list_handlers, admin_ok=True))
-RAJNI_PTB.add_handler(MessageHandler(PTB_RajniiRobot_Filters.TEXT & ~PTB_RajniiRobot_Filters.UpdateType.EDITED_MESSAGE, reply_filter))
+RAJNI_PTB.add_handler(MessageHandler(PTB_RajniiRobot_Filters.TEXT & ~PTB_RajniiRobot_Filters.UpdateType.EDITED_MESSAGE & ~PTB_RajniiRobot_Filters.COMMAND, reply_filter))
 
 __mod_name__ = "Filters"
 

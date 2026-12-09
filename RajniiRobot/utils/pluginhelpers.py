@@ -22,7 +22,7 @@ def get_user(event, text: str) -> Tuple[Union[int, str, None], Union[str, None]]
     user_s = None
     reason_ = None
     if event.is_reply:
-        reply_msg = event.client.loop.run_until_complete(event.get_reply_message()) if not asyncio.iscoroutinefunction(event.get_reply_message) else None
+        reply_msg = event.client.loop.run_until_complete(event.get_reply_message()) if (asyncio.iscoroutinefunction(event.get_reply_message) and not event.client.loop.is_running()) else getattr(event, 'reply_message', None)
         # Safely extract sender id from reply
         # Note: In event handlers, prefer async extraction if called in async context
         pass
@@ -356,7 +356,7 @@ async def current_chat_permissions(chat_id) -> List[str]:
 def get_url(event) -> Union[str, None]:
     messages = [event]
     if event.is_reply:
-        reply_msg = event.client.loop.run_until_complete(event.get_reply_message()) if not asyncio.iscoroutinefunction(event.get_reply_message) else None
+        reply_msg = event.client.loop.run_until_complete(event.get_reply_message()) if (asyncio.iscoroutinefunction(event.get_reply_message) and not event.client.loop.is_running()) else getattr(event, 'reply_message', None)
         if reply_msg:
             messages.append(reply_msg)
 

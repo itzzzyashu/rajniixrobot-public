@@ -31,7 +31,7 @@ async def _onUnMuteRequest(event):
     except:
         return
     
-    if chat_db := sql.fs_settings(chat_id):
+    if chat_db := (await sql.fs_settings(chat_id)):
         channel = chat_db.channel
         try:
             # Check bot admin status in chat
@@ -100,7 +100,7 @@ async def _check_member(event):
     if event.is_private:
         return
     chat_id = event.chat_id
-    if chat_db := sql.fs_settings(chat_id):
+    if chat_db := (await sql.fs_settings(chat_id)):
         try:
             user_id = event.sender_id
             if not user_id:
@@ -179,7 +179,7 @@ async def config(event):
         if len(args) > 1:
             input_str = args[1].replace("@", "")
             if input_str.lower() in ("off", "no", "disable"):
-                sql.disapprove(chat_id)
+                await sql.disapprove(chat_id)
                 await event.reply("❌ **Force Subscribe is Disabled Successfully.**")
             elif input_str.lower() in ("clear"):
                 sent_message = await event.reply("**Unmuting all members who are muted by me...**")
@@ -218,9 +218,9 @@ async def config(event):
                     await event.reply("❗ **Invalid Channel Username.**")
                 except Exception as err:
                     await event.reply(f"❗ **ERROR:** ```{err}```")
-        elif sql.fs_settings(chat_id):
+        elif await sql.fs_settings(chat_id):
             await event.reply(
-                f"✅ **Force Subscribe is enabled in this chat.**\n__For this [Channel](https://telegram.dog/{sql.fs_settings(chat_id).channel})__",
+                f"✅ **Force Subscribe is enabled in this chat.**\n__For this [Channel](https://telegram.dog/{(await sql.fs_settings(chat_id)).channel})__",
                 link_preview=False,
             )
         else:
