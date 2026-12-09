@@ -25,3 +25,4 @@ updates.txt
 .await_fix_backup/
 _full_syntax_check.py
 missing_awaits.txt
+.pybox/
