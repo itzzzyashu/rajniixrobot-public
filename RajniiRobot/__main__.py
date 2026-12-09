@@ -1,65 +1,82 @@
+import asyncio
 import contextlib
 import html
-import json
 import importlib
-import time
-import re
-import signal
-import traceback
-import asyncio
-import sys
-from sys import argv
-from typing import Optional
-from telethon.errors import FloodWaitError
 
 # needed to dynamically load modules
-import inspect
+import json
+import re
+import signal
+import time
+import traceback
+from typing import Optional
+
 from telegram import (
+    Chat,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     LinkPreviewOptions,
-    Update, Chat, Message, User
+    Message,
+    Update,
+    User,
 )
-from telegram.ext import (CallbackContext, filters, CallbackQueryHandler, MessageHandler)
-from telegram.error import (BadRequest, ChatMigrated, NetworkError, TelegramError, TimedOut, Forbidden)
+from telegram.constants import ChatType, ParseMode
+from telegram.error import (
+    BadRequest,
+    ChatMigrated,
+    Forbidden,
+    NetworkError,
+    TelegramError,
+    TimedOut,
+)
+from telegram.ext import CallbackContext, CallbackQueryHandler, MessageHandler, filters
 from telegram.helpers import escape_markdown
-from telegram.constants import ParseMode, ChatType
+from telethon.errors import FloodWaitError
 
-from RajniiRobot.modules import ALL_MODULES
 import RajniiRobot.modules.sql.users_sql as sql
-from RajniiRobot.modules.disable import DisableAbleCommandHandler
-from RajniiRobot.modules.helper_funcs.misc import paginate_modules
-from RajniiRobot.modules.helper_funcs.chat_status import is_user_admin
 from RajniiRobot import (
+    BOT_NAME,
+    BOT_START_GIF,
+    BOT_START_PIC,
+    BOT_USERNAME,
     DONATION_LINK,
+    ERROR_LOGS,
+    GLOBAL_LOGS,
     LOGGER,
     OWNER_ID,
     OWNER_USERNAME,
-    PORT,
-    TOKEN,
-    URL,
-    WEBHOOK,
-    SUPPORT_CHAT,
-    UPDATES_LOGS,
-    BOT_NAME,
-    BOT_USERNAME,
-    BOT_START_GIF,
-    BOT_START_PIC,
-    ERROR_LOGS,
-    GLOBAL_LOGS,
     RAJNI_PTB,
     SOURCE_CODE,
+    SUPPORT_CHAT,
+    TOKEN,
+    UPDATES_LOGS,
     StartTime,
-    telethn,
-    ubot,
+    close_aiohttp_session,
+    close_http_client,
     init_aiohttp_session,
     init_arq_client,
-    close_aiohttp_session,
     init_http_client,
-    close_http_client,
+    telethn,
+    ubot,
 )
-from RajniiRobot.strings import (START_GROUP_STRING, HELP_GROUP_STRING, START_SECTION_STRING, ABOUT_SECTION_STRING, DONATE_SECTION_STRING, HELP_SECTION_STRING, MANUAL_SECTION_STRING, ADMIN_SETUP_STRING, ANTISPAM_SETUP_STRING, SUPPORT_SECTION_STRING, CREDITS_SECTION_STRING, TANDC_SECTION_STRING)
-
+from RajniiRobot.modules import ALL_MODULES
+from RajniiRobot.modules.disable import DisableAbleCommandHandler
+from RajniiRobot.modules.helper_funcs.chat_status import is_user_admin
+from RajniiRobot.modules.helper_funcs.misc import paginate_modules
+from RajniiRobot.strings import (
+    ABOUT_SECTION_STRING,
+    ADMIN_SETUP_STRING,
+    ANTISPAM_SETUP_STRING,
+    CREDITS_SECTION_STRING,
+    DONATE_SECTION_STRING,
+    HELP_GROUP_STRING,
+    HELP_SECTION_STRING,
+    MANUAL_SECTION_STRING,
+    START_GROUP_STRING,
+    START_SECTION_STRING,
+    SUPPORT_SECTION_STRING,
+    TANDC_SECTION_STRING,
+)
 
 # Data Sets
 IMPORTED = {}
@@ -132,7 +149,7 @@ if FAILED_PLUGINS:
 
 
 # Get Readable Time Format
-def get_readable_time(seconds: float | int) -> str:
+def get_readable_time(seconds: float) -> str:
     seconds = max(0, int(seconds))
     if seconds == 0:
         return "0s"
@@ -971,7 +988,13 @@ def setup_handlers():
         for idx, h in enumerate(h_list):
             cmds = getattr(h, "commands", None)
             cb_name = getattr(getattr(h, "callback", None), "__name__", repr(getattr(h, "callback", None)))
-            if idx < 15 or (cmds and any(c in ("start", "help", "test", "settings", "donate") for c in cmds)):
+            if idx < 15 or (
+                cmds and any(
+                    c in (
+                        "start", "help", "test", "settings", "donate"
+                    ) for c in cmds
+                )
+            ):
                 LOGGER.info(
                     "[DBG handlers_dump]   [%s] type=%s cmds=%s cb=%s",
                     idx,
@@ -1169,47 +1192,80 @@ async def main():
         await shutdown()
 
 
+def _format_banner(bot_name: str, status: str, extra: str = "") -> str:
+    lines = [
+        "",
+        "=" * 35,
+        f"[{bot_name}] | TUU | {status}",
+    ]
+    if extra:
+        lines.append(extra)
+    lines.append("=" * 35)
+    return "\n".join(lines)
+
+
+async def _run_shutdown() -> None:
+    if not SHUTTING_DOWN:
+        with contextlib.suppress(Exception):
+            await shutdown()
+
+
+async def _cancel_pending_tasks(loop: asyncio.AbstractEventLoop) -> None:
+    pending = [task for task in asyncio.all_tasks(loop) if not task.done()]
+    for task in pending:
+        task.cancel()
+    if pending:
+        with contextlib.suppress(Exception):
+            await asyncio.gather(*pending, return_exceptions=True)
+
+
 if __name__ == "__main__":
     LOGGER.info("=" * 50)
 
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
-    main_task = None
+    main_task: asyncio.Task | None = None
 
-    def signal_handler():
-        LOGGER.info("System interruption received! Triggering graceful termination...")
+    def signal_handler(sig: int) -> None:
+        sig_name = signal.Signals(sig).name if sig in signal.Signals._value2member_map_ else str(sig)
+        LOGGER.info("System interruption received (%s)! Triggering graceful termination...", sig_name)
         if main_task and not main_task.done():
             main_task.cancel()
 
     for sig in (signal.SIGINT, signal.SIGTERM):
         try:
-            loop.add_signal_handler(sig, signal_handler)
+            loop.add_signal_handler(sig, signal_handler, sig)
         except NotImplementedError:
             pass
 
     try:
         main_task = loop.create_task(main())
         loop.run_until_complete(main_task)
-        LOGGER.info(
-            f"\n===================================\n[{BOT_NAME}] | TUU | BOT STOPPED CLEANLY\n===================================\n"
-        )
+        LOGGER.info(_format_banner(BOT_NAME, "BOT STOPPED CLEANLY"))
+    except asyncio.CancelledError:
+        LOGGER.info(_format_banner(BOT_NAME, "SHUTDOWN THROUGH SIGNAL"))
+        if main_task and not main_task.done():
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                loop.run_until_complete(main_task)
+        loop.run_until_complete(_run_shutdown())
     except KeyboardInterrupt:
-        LOGGER.info(
-            f"\n===================================\n[{BOT_NAME}] | TUU | SHUTDOWN THROUGH TERMINAL INTERRUPT\n===================================\n"
-        )
+        LOGGER.info(_format_banner(BOT_NAME, "SHUTDOWN THROUGH TERMINAL INTERRUPT"))
         if main_task and not main_task.done():
             main_task.cancel()
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 loop.run_until_complete(main_task)
-        if not SHUTTING_DOWN:
-            with contextlib.suppress(Exception):
-                loop.run_until_complete(shutdown())
+        loop.run_until_complete(_run_shutdown())
     except Exception as e:
         LOGGER.error(
-            f"\n===================================\n[{BOT_NAME}] | TUU | DEPLOYMENT CRITICAL FAILURE\n\nError: {e}\n{traceback.format_exc()}\n===================================\n"
+            _format_banner(
+                BOT_NAME,
+                "DEPLOYMENT CRITICAL FAILURE",
+                f"\nError: {e}\n{traceback.format_exc()}",
+            )
         )
-        if not SHUTTING_DOWN:
-            with contextlib.suppress(Exception):
-                loop.run_until_complete(shutdown())
+        loop.run_until_complete(_run_shutdown())
     finally:
+        with contextlib.suppress(Exception):
+            loop.run_until_complete(_cancel_pending_tasks(loop))
+            loop.run_until_complete(loop.shutdown_asyncgens())
         loop.close()
