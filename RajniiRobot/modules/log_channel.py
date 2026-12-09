@@ -3,6 +3,8 @@ from functools import wraps
 import inspect
 from telegram.constants import ChatType, ParseMode
 from telegram import (
+    MessageOriginChannel,
+    MessageOriginChat,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     LinkPreviewOptions,
@@ -144,8 +146,9 @@ if is_module_loaded(FILENAME):
             await message.reply_text(
                 "Now, forward the /setlog to the group you want to tie this channel to!"
             )
-        elif message.forward_from_chat:
-            sql.set_chat_log_channel(chat.id, message.forward_from_chat.id)
+        elif isinstance(message.forward_origin, (MessageOriginChannel, MessageOriginChat)):
+            fwd_chat = message.forward_origin.chat if isinstance(message.forward_origin, MessageOriginChannel) else message.forward_origin.sender_chat
+            sql.set_chat_log_channel(chat.id, fwd_chat.id)
             try:
                 await message.delete()
             except BadRequest as excp:
@@ -156,7 +159,7 @@ if is_module_loaded(FILENAME):
 
             try:
                 await bot.send_message(
-                    message.forward_from_chat.id,
+                    fwd_chat.id,
                     f"This channel has been set as the log channel for {chat.title or chat.first_name}.",
                 )
             except Forbidden as excp:

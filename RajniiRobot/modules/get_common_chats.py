@@ -25,11 +25,11 @@ async def get_user_common_chats(update: Update,
     if not common_list:
         await msg.reply_text("No common chats with this user!")
         return
-    name = await bot.get_chat(user).first_name
+    name = (await bot.get_chat(user)).first_name
     text = f"<b>Common chats with {name}</b>\n"
     for chat in common_list:
         try:
-            chat_name = await bot.get_chat(chat).title
+            chat_name = (await bot.get_chat(chat)).title
             await sleep(0.3)
             text += f"➛ <code>{chat_name}</code>\n"
         except (BadRequest, Forbidden):

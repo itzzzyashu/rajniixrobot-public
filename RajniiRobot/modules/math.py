@@ -5,16 +5,14 @@ from RajniiRobot import RAJNI_PTB
 from RajniiRobot.modules.disable import DisableAbleCommandHandler
 
 from telegram import Update
-from telegram.ext import ContextTypes
-
+from telegram.ext import CallbackContext
 
 # ---------- helpers ----------
 def get_arg(context):
     return context.args[0] if context.args else None
 
-
 # ---------- Newton based ----------
-async def simplify(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def simplify(update: Update, context: CallbackContext):
     arg = get_arg(context)
     if not arg:
         return await update.effective_message.reply_text("Give expression")
@@ -22,8 +20,7 @@ async def simplify(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = newton.simplify(str(arg))
     await update.effective_message.reply_text(str(result))
 
-
-async def factor(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def factor(update: Update, context: CallbackContext):
     arg = get_arg(context)
     if not arg:
         return await update.effective_message.reply_text("Give expression")
@@ -31,8 +28,7 @@ async def factor(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = newton.factor(str(arg))
     await update.effective_message.reply_text(str(result))
 
-
-async def derive(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def derive(update: Update, context: CallbackContext):
     arg = get_arg(context)
     if not arg:
         return await update.effective_message.reply_text("Give expression")
@@ -40,8 +36,7 @@ async def derive(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = newton.derive(str(arg))
     await update.effective_message.reply_text(str(result))
 
-
-async def integrate(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def integrate(update: Update, context: CallbackContext):
     arg = get_arg(context)
     if not arg:
         return await update.effective_message.reply_text("Give expression")
@@ -49,8 +44,7 @@ async def integrate(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = newton.integrate(str(arg))
     await update.effective_message.reply_text(str(result))
 
-
-async def zeroes(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def zeroes(update: Update, context: CallbackContext):
     arg = get_arg(context)
     if not arg:
         return await update.effective_message.reply_text("Give expression")
@@ -58,8 +52,7 @@ async def zeroes(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = newton.zeroes(str(arg))
     await update.effective_message.reply_text(str(result))
 
-
-async def tangent(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def tangent(update: Update, context: CallbackContext):
     arg = get_arg(context)
     if not arg:
         return await update.effective_message.reply_text("Give expression")
@@ -67,8 +60,7 @@ async def tangent(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = newton.tangent(str(arg))
     await update.effective_message.reply_text(str(result))
 
-
-async def area(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def area(update: Update, context: CallbackContext):
     arg = get_arg(context)
     if not arg:
         return await update.effective_message.reply_text("Give expression")
@@ -76,71 +68,62 @@ async def area(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = newton.area(str(arg))
     await update.effective_message.reply_text(str(result))
 
-
 # ---------- math functions ----------
-async def cos(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def cos(update: Update, context: CallbackContext):
     arg = get_arg(context)
     if arg is None:
         return await update.effective_message.reply_text("Give number")
 
     await update.effective_message.reply_text(str(math.cos(float(arg))))
 
-
-async def sin(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def sin(update: Update, context: CallbackContext):
     arg = get_arg(context)
     if arg is None:
         return await update.effective_message.reply_text("Give number")
 
     await update.effective_message.reply_text(str(math.sin(float(arg))))
 
-
-async def tan(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def tan(update: Update, context: CallbackContext):
     arg = get_arg(context)
     if arg is None:
         return await update.effective_message.reply_text("Give number")
 
     await update.effective_message.reply_text(str(math.tan(float(arg))))
 
-
-async def arccos(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def arccos(update: Update, context: CallbackContext):
     arg = get_arg(context)
     if arg is None:
         return await update.effective_message.reply_text("Give number")
 
     await update.effective_message.reply_text(str(math.acos(float(arg))))
 
-
-async def arcsin(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def arcsin(update: Update, context: CallbackContext):
     arg = get_arg(context)
     if arg is None:
         return await update.effective_message.reply_text("Give number")
 
     await update.effective_message.reply_text(str(math.asin(float(arg))))
 
-
-async def arctan(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def arctan(update: Update, context: CallbackContext):
     arg = get_arg(context)
     if arg is None:
         return await update.effective_message.reply_text("Give number")
 
     await update.effective_message.reply_text(str(math.atan(float(arg))))
 
-
-async def absolute(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def absolute(update: Update, context: CallbackContext):
     arg = get_arg(context)
     if arg is None:
         return await update.effective_message.reply_text("Give number")
 
     await update.effective_message.reply_text(str(math.fabs(float(arg))))
 
-
-async def log(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def log(update: Update, context: CallbackContext):
     arg = get_arg(context)
     if arg is None:
         return await update.effective_message.reply_text("Give number")
 
     await update.effective_message.reply_text(str(math.log(float(arg))))
-
 
 __help__ = """
 Solves complex math problems using https://newton.now.sh

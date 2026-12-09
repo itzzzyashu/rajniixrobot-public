@@ -8,7 +8,7 @@ from motor.core import AgnosticClient, AgnosticDatabase, AgnosticCollection
 LOGGER.debug("Connecting to Database ...")
 
 _MGCLIENT: AgnosticClient = AsyncIOMotorClient(MONGO_DB_URL)
-_RUN = asyncio.get_event_loop().run_until_complete
+_RUN = lambda coro: asyncio.run(coro)
 
 if f"{BOT_NAME}" in _RUN(_MGCLIENT.list_database_names()):
     LOGGER.debug(f"[{BOT_NAME}] Anime  Database Found :) => Now Logging to it...")

@@ -34,7 +34,7 @@ async def import_data(update: Update,
     conn = await connected(context.bot, update, chat, user.id, need_admin=True)
     if conn:
         chat = await RAJNI_PTB.bot.get_chat(conn)
-        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
+        chat_name = (await RAJNI_PTB.bot.get_chat(conn)).title
     else:
         if update.effective_message.chat.type == ChatType.PRIVATE:
             await update.effective_message.reply_text(

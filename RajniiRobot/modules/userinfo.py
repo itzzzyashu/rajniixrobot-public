@@ -9,7 +9,7 @@ from telethon import events
 from telethon.tl.functions.channels import GetFullChannelRequest
 from telethon.tl.types import ChannelParticipantsAdmins, InputMessagesFilterContacts, InputMessagesFilterDocument, InputMessagesFilterGeo, InputMessagesFilterGif, InputMessagesFilterMusic, InputMessagesFilterPhotos, InputMessagesFilterRoundVideo, InputMessagesFilterUrl, InputMessagesFilterVideo
 
-from telegram import Update, MessageEntity, InlineKeyboardButton, InlineKeyboardMarkup, LinkPreviewOptions
+from telegram import Update, MessageEntity, InlineKeyboardButton, InlineKeyboardMarkup, LinkPreviewOptions, MessageOriginUser
 from telegram.constants import ParseMode, MessageLimit, ChatType
 from telegram.ext import CallbackContext
 from telegram.error import BadRequest
@@ -223,10 +223,10 @@ async def get_id(update: Update, context: CallbackContext) -> None:
     msg = update.effective_message
     if user_id := extract_user(msg, args):
 
-        if msg.reply_to_message and msg.reply_to_message.forward_from:
+        if msg.reply_to_message and isinstance(msg.reply_to_message.forward_origin, MessageOriginUser):
 
             user1 = message.reply_to_message.from_user
-            user2 = message.reply_to_message.forward_from
+            user2 = msg.reply_to_message.forward_origin.sender_user
 
             await msg.reply_text(
                 f"➛ <b>Sender:</b> {mention_html(user2.id, user2.first_name)} - <code>{user2.id}</code>.\n"

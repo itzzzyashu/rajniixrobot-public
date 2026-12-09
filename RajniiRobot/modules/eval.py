@@ -136,7 +136,7 @@ async def do(func, bot, update):
 )
 @telethn.on(events.MessageEdited(pattern=r"^[/.\?-](?:eval|e)$", from_users=DEV_USERS))
 async def executor(event):
-    if event.is_forwarded:
+    if event.fwd_from:
         return
     try:
         cmd = event.text.split(" ", maxsplit=1)[1]

@@ -522,8 +522,7 @@ async def __import_data__(chat_id, data):
     if failures:
         with BytesIO(str.encode("\n".join(failures))) as output:
             output.name = "failed_imports.txt"
-            asyncio.get_running_loop().run_until_complete(
-                await RAJNI_PTB.bot.send_document(
+            await RAJNI_PTB.bot.send_document(
                     chat_id,
                     document=output,
                     filename="failed_imports.txt",
@@ -531,7 +530,7 @@ async def __import_data__(chat_id, data):
                     "These files/photos failed to import due to originating "
                     "from another bot. This is a telegram API restriction, and can't "
                     "be avoided. Sorry for the inconvenience!",
-                ))
+                )
 
 
 def __stats__():

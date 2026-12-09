@@ -2,9 +2,9 @@ from typing import Union
 from future.utils import string_types
 from telegram import Update
 from telegram.constants import ParseMode, ChatType
-from telegram.ext import CommandHandler, MessageHandler, ContextTypes
+from telegram.ext import CallbackContext, CommandHandler, MessageHandler
 from telegram.helpers import escape_markdown
-from RajniiRobot import RAJNI_PTB
+from RajniiRobot import LOGGER, RAJNI_PTB
 from RajniiRobot.modules.helper_funcs.handlers import CMD_STARTERS
 from RajniiRobot.modules.helper_funcs.misc import is_module_loaded
 from RajniiRobot.modules.helper_funcs.alternate import send_message
@@ -33,8 +33,7 @@ if is_module_loaded(FILENAME):
             callback,
             block=False,
             admin_ok=False,
-            **kwargs,
-        ):
+            **kwargs):
             super().__init__(command, callback, block=block, **kwargs)
             self.admin_ok = admin_ok
 
@@ -60,28 +59,66 @@ if is_module_loaded(FILENAME):
                     command = fst_word[1:].split("@", 1)
                     cmd_name = command[0].lower()
 
-                    if len(command) == 2:
-                        bot_username = getattr(RAJNI_PTB.bot, "username", None)
-                        if not bot_username or command[1].lower() != bot_username.lower():
-                            return None
-
                     if cmd_name not in self.commands:
                         return None
 
+                    chat = update.effective_chat
+                    user = update.effective_user
+                    LOGGER.info(
+                        "[DBG disable] cmd=%r raw_parts=%s chat_id=%s chat_type=%s user_id=%s self_cmds=%s",
+                        cmd_name,
+                        command,
+                        getattr(chat, "id", None),
+                        getattr(chat, "type", None),
+                        getattr(user, "id", None),
+                        sorted(self.commands),
+                    )
+
+                    if len(command) == 2:
+                        bot_username = getattr(RAJNI_PTB.bot, "username", None)
+                        if not bot_username or command[1].lower() != bot_username.lower():
+                            LOGGER.warning(
+                                "[DBG disable] cmd=%r mention mismatch: target=%r bot_username=%r -> None",
+                                cmd_name,
+                                command[1],
+                                bot_username,
+                            )
+                            return None
+
                     filter_result = self.filters.check_update(update) if self.filters else True
+                    LOGGER.info(
+                        "[DBG disable] cmd=%r filter_result=%r admin_ok=%s",
+                        cmd_name,
+                        filter_result,
+                        self.admin_ok,
+                    )
                     if filter_result:
-                        chat = update.effective_chat
                         if chat and sql.is_command_disabled(chat.id, cmd_name):
+                            LOGGER.warning(
+                                "[DBG disable] cmd=%r is disabled in chat_id=%s",
+                                cmd_name,
+                                chat.id,
+                            )
                             if not self.admin_ok:
+                                LOGGER.warning(
+                                    "[DBG disable] cmd=%r blocked (not admin_ok) -> None",
+                                    cmd_name,
+                                )
                                 return None
 
-                            user = update.effective_user
                             if not user or not user_is_admin(update, user.id):
+                                LOGGER.warning(
+                                    "[DBG disable] cmd=%r blocked (user %s not admin) -> None",
+                                    cmd_name,
+                                    getattr(user, "id", None),
+                                )
                                 return None
 
+                        LOGGER.info("[DBG disable] cmd=%r MATCHED; returning args=%s", cmd_name, args)
                         return args, filter_result
+                    LOGGER.warning("[DBG disable] cmd=%r filter_result falsy -> False", cmd_name)
                     return False
-
+            return None
 
     class DisableAbleMessageHandler(MessageHandler):
 
@@ -99,14 +136,23 @@ if is_module_loaded(FILENAME):
             if isinstance(update, Update) and update.effective_message:
                 chat = update.effective_chat
                 filter_result = self.filters.check_update(update) if self.filters else True
-                return bool(filter_result) and not (
-                    chat and sql.is_command_disabled(chat.id, self.friendly)
-                )
+                disabled = bool(chat and sql.is_command_disabled(chat.id, self.friendly))
+                matched = bool(filter_result) and not disabled
+                if matched and update.effective_message.text and update.effective_message.text.startswith(CMD_STARTERS):
+                    LOGGER.info(
+                        "[DBG disable msg] friendly=%r text=%r chat_id=%s disabled=%s -> %s",
+                        self.friendly,
+                        update.effective_message.text[:40],
+                        getattr(chat, "id", None),
+                        disabled,
+                        matched,
+                    )
+                return matched
             return None
 
     @user_admin
     async def disable(update: Update,
-                      context: ContextTypes.DEFAULT_TYPE) -> None:
+                      context: CallbackContext) -> None:
         chat = update.effective_chat  
         user = update.effective_user
         args = context.args
@@ -125,8 +171,7 @@ if is_module_loaded(FILENAME):
                 # ✅ FIX: Native modules must await helper message calls
                 await send_message(
                     update.effective_message,
-                    "This command meant to be used in group not in PM",
-                )
+                    "This command meant to be used in group not in PM")
                 return ""
             chat = update.effective_chat
             chat_name = update.effective_message.chat.title
@@ -145,8 +190,7 @@ if is_module_loaded(FILENAME):
                 await send_message(
                     update.effective_message,
                     text,
-                    parse_mode=ParseMode.MARKDOWN,
-                )
+                    parse_mode=ParseMode.MARKDOWN)
             else:
                 await send_message(update.effective_message,
                              "This command can't be disabled")
@@ -156,7 +200,7 @@ if is_module_loaded(FILENAME):
 
     @user_admin
     async def enable(update: Update,
-                     context: ContextTypes.DEFAULT_TYPE) -> None:
+                     context: CallbackContext) -> None:
         chat = update.effective_chat  
         user = update.effective_user
         args = context.args
@@ -175,8 +219,7 @@ if is_module_loaded(FILENAME):
             if update.effective_message.chat.type == ChatType.PRIVATE:
                 await send_message(
                     update.effective_message,
-                    "This command is meant to be used in group not in PM",
-                )
+                    "This command is meant to be used in group not in PM")
                 return ""
             chat = update.effective_chat
             chat_id = update.effective_chat.id
@@ -195,8 +238,7 @@ if is_module_loaded(FILENAME):
                 await send_message(
                     update.effective_message,
                     text,
-                    parse_mode=ParseMode.MARKDOWN,
-                )
+                    parse_mode=ParseMode.MARKDOWN)
             else:
                 await send_message(update.effective_message,
                              "Is that even disabled?")
@@ -206,15 +248,14 @@ if is_module_loaded(FILENAME):
 
     @user_admin
     async def list_cmds(update: Update,
-                        context: ContextTypes.DEFAULT_TYPE) -> None:
+                        context: CallbackContext) -> None:
         if DISABLE_CMDS + DISABLE_OTHER:
             result = "".join(f" - `{escape_markdown(str(cmd))}`\n"
                              for cmd in set(DISABLE_CMDS + DISABLE_OTHER))
 
             await update.effective_message.reply_text(
                 f"The following commands are toggleable:\n{result}",
-                parse_mode=ParseMode.MARKDOWN,
-            )
+                parse_mode=ParseMode.MARKDOWN)
 
         else:
             await update.effective_message.reply_text(
@@ -229,7 +270,7 @@ if is_module_loaded(FILENAME):
         return f"The following commands are currently restricted:\n{result}"
 
     async def commands(update: Update,
-                       context: ContextTypes.DEFAULT_TYPE) -> None:
+                       context: CallbackContext) -> None:
         chat = update.effective_chat
         user = update.effective_user
         conn = await connected(context.bot,
@@ -244,8 +285,7 @@ if is_module_loaded(FILENAME):
             if update.effective_message.chat.type == ChatType.PRIVATE:
                 await send_message(
                     update.effective_message,
-                    "This command is meant to use in group not in PM",
-                )
+                    "This command is meant to use in group not in PM")
                 return ""
             chat = update.effective_chat
             chat_id = update.effective_chat.id

@@ -80,10 +80,11 @@ async def log_user(update: Update, _: CallbackContext):
                 chat.title,
             )
 
-        if rep.forward_from:
+        if isinstance(rep.forward_origin, MessageOriginUser):
+            fwd_user = rep.forward_origin.sender_user
             sql.update_user(
-                rep.forward_from.id,
-                rep.forward_from.username,
+                fwd_user.id,
+                fwd_user.username,
             )
 
         if rep.entities:

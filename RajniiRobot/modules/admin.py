@@ -1515,7 +1515,7 @@ async def permanent_pin_set(update: Update,
     if conn:
         chat = await RAJNI_PTB.bot.get_chat(conn)
         chat_id = conn
-        chat_name = await RAJNI_PTB.bot.get_chat(conn).title
+        chat_name = (await RAJNI_PTB.bot.get_chat(conn)).title
         if not args:
             get_permapin = sql.get_permapin(chat_id)
             text_maker = f"Cleanlinked is currently set to: `{bool(int(get_permapin))}`"
