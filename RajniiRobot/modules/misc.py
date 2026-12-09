@@ -421,11 +421,11 @@ async def status(update: Update):
     msg += f"CPU freq: `{psutil.cpu_freq().current:.2f}Mhz`\n"
     msg += f"CPU usage: `{psutil.cpu_percent()}%`\n"
     ram = psutil.virtual_memory()
-    msg += f"RAM: `{get_size(ram.total)} - {get_size(ram.used)} used ({ram.percent}%)`\n"
+    msg += f"RAM: `{await get_size(ram.total)} - {get_size(ram.used)} used ({ram.percent}%)`\n"
     disk = psutil.disk_usage('/')
-    msg += f"Disk usage: `{get_size(disk.total)} total - {get_size(disk.used)} used ({disk.percent}%)`\n"
+    msg += f"Disk usage: `{await get_size(disk.total)} total - {get_size(disk.used)} used ({disk.percent}%)`\n"
     swap = psutil.swap_memory()
-    msg += f"SWAP: `{get_size(swap.total)} - {get_size(swap.used)} used ({swap.percent}%)`\n"
+    msg += f"SWAP: `{await get_size(swap.total)} - {get_size(swap.used)} used ({swap.percent}%)`\n"
 
     await message.reply_text(
         text=msg,

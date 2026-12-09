@@ -244,7 +244,7 @@ async def blacklist_mode(update: Update,
                 )
                 await send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
                 return ""
-            restime = extract_time(msg, args[1])
+            restime = await extract_time(msg, args[1])
             if not restime:
                 teks = (
                     "Invalid time value!"
@@ -263,7 +263,7 @@ async def blacklist_mode(update: Update,
                 )
                 await send_message(msg, teks, parse_mode=ParseMode.MARKDOWN)
                 return ""
-            restime = extract_time(msg, args[1])
+            restime = await extract_time(msg, args[1])
             if not restime:
                 teks = (
                     "Invalid time value!"
@@ -337,7 +337,7 @@ async def del_blacklist(update: Update,
     if not to_match:
         return
 
-    if is_approved(chat.id, user.id):
+    if await is_approved(chat.id, user.id):
         return
 
     getmode, value = sql.get_blacklist_setting(chat.id)

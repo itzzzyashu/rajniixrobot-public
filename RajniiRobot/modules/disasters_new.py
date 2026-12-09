@@ -34,7 +34,7 @@ async def addsudo(update: Update, context: CallbackContext) -> str:
     args = context.args
     message = update.effective_message
     user = update.effective_user
-    user_id = extract_user(message, args)
+    user_id = await extract_user(message, args)
     user_member = await update.effective_chat.get_member(user_id)
     if reply := check_user_id(user_id, bot):
         await message.reply_text(reply)
@@ -66,7 +66,7 @@ async def addsupport(update: Update,
     args = context.args
     message = update.effective_message
     user = update.effective_user
-    user_id = extract_user(message, args)
+    user_id = await extract_user(message, args)
     user_member = await update.effective_chat.get_member(user_id)
     if reply := check_user_id(user_id, bot):
         await message.reply_text(reply)
@@ -105,7 +105,7 @@ async def addwhitelist(update: Update,
     args = context.args
     message = update.effective_message
     user = update.effective_user
-    user_id = extract_user(message, args)
+    user_id = await extract_user(message, args)
     user_member = await update.effective_chat.get_member(user_id)
     if reply := check_user_id(user_id, bot):
         await message.reply_text(reply)
@@ -144,7 +144,7 @@ async def removesudo(update: Update,
     args = context.args
     message = update.effective_message
     user = update.effective_user
-    user_id = extract_user(message, args)
+    user_id = await extract_user(message, args)
     user_member = await update.effective_chat.get_member(user_id)
     if reply := check_user_id(user_id, bot):
         await message.reply_text(reply)
@@ -167,7 +167,7 @@ async def removesupport(update: Update,
     args = context.args
     message = update.effective_message
     user = update.effective_user
-    user_id = extract_user(message, args)
+    user_id = await extract_user(message, args)
     user_member = await update.effective_chat.get_member(user_id)
     if reply := check_user_id(user_id, bot):
         await message.reply_text(reply)
@@ -190,7 +190,7 @@ async def removewhitelist(update: Update,
     args = context.args
     message = update.effective_message
     user = update.effective_user
-    user_id = extract_user(message, args)
+    user_id = await extract_user(message, args)
     user_member = await update.effective_chat.get_member(user_id)
     if reply := check_user_id(user_id, bot):
         await message.reply_text(reply)

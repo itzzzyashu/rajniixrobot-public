@@ -117,7 +117,7 @@ async def get_userid_by_name(username):
 
 async def get_name_by_userid(user_id):
     try:
-        return SESSION.query(Users).get(Users.user_id == int(user_id)).first()
+        return SESSION.query(Users).filter(Users.user_id == int(user_id)).first()
     finally:
         await SESSION.close()
 
@@ -200,11 +200,10 @@ async def del_user(user_id):
             SESSION.commit()
             return True
 
-        ChatMembers.query.filter(ChatMembers.user == user_id).delete()
+        SESSION.query(ChatMembers).filter(ChatMembers.user == user_id).delete()
         SESSION.commit()
         await SESSION.close()
     return False
-
 
 async def rem_chat(chat_id):
     with INSERTION_LOCK:

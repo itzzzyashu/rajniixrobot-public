@@ -17,11 +17,11 @@ async def get_user_common_chats(update: Update,
                                 context: CallbackContext) -> None:
     bot, args = context.bot, context.args
     msg = update.effective_message
-    user = extract_user(msg, args)
+    user = await extract_user(msg, args)
     if not user:
         await msg.reply_text("I share no common chats with the void.")
         return
-    common_list = get_user_com_chats(user)
+    common_list = await get_user_com_chats(user)
     if not common_list:
         await msg.reply_text("No common chats with this user!")
         return

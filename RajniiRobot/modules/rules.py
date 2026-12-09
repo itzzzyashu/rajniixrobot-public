@@ -42,7 +42,7 @@ async def send_rules(update: Update, chat_id: int, from_pm: bool = False):
             )
         return
 
-    rules = sql.get_rules(chat_id)
+    rules = await sql.get_rules(chat_id)
     text = f"The rules for *{escape_markdown(chat.title)}* are:\n\n{rules}"
 
     if from_pm and rules and user:
@@ -102,7 +102,7 @@ async def clear_rules(update: Update, context: CallbackContext):
     chat_id = update.effective_chat.id
     chat = update.effective_chat
 
-    sql.set_rules(chat_id, "")
+    await sql.set_rules(chat_id, "")
     await update.effective_message.reply_text(
         f"Rules for {chat.title} were successfully cleared!"
     )

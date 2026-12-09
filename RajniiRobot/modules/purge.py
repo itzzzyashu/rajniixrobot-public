@@ -64,7 +64,7 @@ async def purge_messages(event):
     text = f"Purged Successfully in {time_:0.2f} Second(s)"
     prmsg = await event.respond(text, parse_mode='MarkdownV2')
 
-    if cleartime := get_clearcmd(event.chat_id, "purge"):
+    if cleartime := (await get_clearcmd(event.chat_id, "purge")):
         await sleep(cleartime.time)
         await prmsg.delete()
 
@@ -124,14 +124,14 @@ async def purgefrom(update: Update,
     chat = update.effective_chat
     bot = context.bot
 
-    if can_delete(chat, bot.id):
+    if await can_delete(chat, bot.id):
 
         if msg.reply_to_message:
 
             message_id = msg.reply_to_message.message_id
             message_from = message_id - 1
 
-            if sql.is_purgefrom(msg.chat_id, message_from):
+            if await sql.is_purgefrom(msg.chat_id, message_from):
                 await msg.reply_text(
                     "The source and target are same, give me a range.")
                 return
@@ -172,13 +172,13 @@ async def purgeto_messages(event):
             "Reply to a message to select where to start purging from.")
         return
 
-    x = sql.show_purgefrom(event.chat_id)
+    x = await sql.show_purgefrom(event.chat_id)
     for i in x:
         with contextlib.suppress(Exception):
             message_id = int(i.message_from)
             message_from_ids = [int(i.message_from)]
             for message_from in message_from_ids:
-                sql.clear_purgefrom(Update.effective_message.chat_id,
+                await sql.clear_purgefrom(Update.effective_message.chat_id,
                                     message_from)
     messages = [message_id]
     delete_to = reply_msg.id

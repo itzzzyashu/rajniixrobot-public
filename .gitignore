@@ -22,3 +22,6 @@ saitama.session-journal
 updates.txt
 *.exe
 .pybox/
+.await_fix_backup/
+_full_syntax_check.py
+missing_awaits.txt

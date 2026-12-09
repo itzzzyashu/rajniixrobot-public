@@ -144,7 +144,7 @@ async def ban(
 
     if message.text.startswith(('/s', '!s', '>s')):
         silent = True
-        if not bot_is_admin(chat, AdminPerms.CAN_DELETE_MESSAGES):
+        if not await bot_is_admin(chat, AdminPerms.CAN_DELETE_MESSAGES):
             await message.reply_text(
                 "I don't have permission to delete messages here!")
             return
@@ -152,11 +152,11 @@ async def ban(
         silent = False
     if message.text.startswith(('/d', '!d', '>d')):
         delban = True
-        if not bot_is_admin(chat, AdminPerms.CAN_DELETE_MESSAGES):
+        if not await bot_is_admin(chat, AdminPerms.CAN_DELETE_MESSAGES):
             await message.reply_text(
                 "I don't have permission to delete messages here!")
             return
-        if not user_is_admin(
+        if not await user_is_admin(
                 update, user.id, perm=AdminPerms.CAN_DELETE_MESSAGES):
             await message.reply_text(
                 "You don't have permission to delete messages here!")
@@ -165,11 +165,11 @@ async def ban(
         delban = False
     if message.text.startswith(('/ds', '!ds', '>ds')):
         delsilent = True
-        if not bot_is_admin(chat, AdminPerms.CAN_DELETE_MESSAGES):
+        if not await bot_is_admin(chat, AdminPerms.CAN_DELETE_MESSAGES):
             await message.reply_text(
                 "I don't have permission to delete messages here!")
             return
-        if not user_is_admin(
+        if not await user_is_admin(
                 update, user.id, perm=AdminPerms.CAN_DELETE_MESSAGES):
             await message.reply_text(
                 "You don't have permission to delete messages here!")
@@ -323,7 +323,7 @@ async def temp_ban(update: Update, context: CallbackContext) -> str:
     elif await cannot_ban(user.id, user_id, message):
         return ''
 
-    elif is_user_admin(update, user_id, member) and user.id not in DEV_USERS:
+    elif await is_user_admin(update, user_id, member) and user.id not in DEV_USERS:
         await message.reply_text("This user has immunity and cannot be banned.")
         return ''
         

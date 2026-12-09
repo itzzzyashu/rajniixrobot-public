@@ -166,7 +166,7 @@ async def slap(update: Update, context: CallbackContext) -> None:
 
     curr_user = (html.escape(message.sender_chat.title) if message.sender_chat
                  else html.escape(message.from_user.first_name))
-    user_id = extract_user(message, args)
+    user_id = await extract_user(message, args)
 
     if user_id == bot.id:
         temp = random.choice(fun_strings.SLAP_CUTIEPII_TEMPLATES)
@@ -428,7 +428,7 @@ async def gbam(update: Update, context: CallbackContext) -> None:
     message = update.effective_message
 
     curr_user = html.escape(message.from_user.first_name)
-    if user_id := extract_user(message, args):
+    if user_id := await extract_user(message, args):
         gbam_user = await bot.get_chat(user_id)
         user1 = curr_user
         user2 = html.escape(gbam_user.first_name)
@@ -458,7 +458,7 @@ async def cuddle(update: Update, context: CallbackContext) -> None:
     reply_to = message.reply_to_message or message
 
     curr_user = html.escape(message.from_user.first_name)
-    if user_id := extract_user(message, args):
+    if user_id := await extract_user(message, args):
         cuddled_user = await bot.get_chat(user_id)
         user1 = curr_user
         user2 = html.escape(cuddled_user.first_name)
@@ -495,7 +495,7 @@ async def lewd(update: Update, context: CallbackContext) -> None:
     reply_to = message.reply_to_message or message
 
     curr_user = html.escape(message.from_user.first_name)
-    if user_id := extract_user(message, args):
+    if user_id := await extract_user(message, args):
         lewd_user = await bot.get_chat(user_id)
         user1 = curr_user
         user2 = html.escape(lewd_user.first_name)
@@ -533,7 +533,7 @@ async def romance(update: Update, context: CallbackContext) -> None:
     reply_to = message.reply_to_message or message
 
     curr_user = html.escape(message.from_user.first_name)
-    if user_id := extract_user(message, args):
+    if user_id := await extract_user(message, args):
         romantic_user = await bot.get_chat(user_id)
         user1 = curr_user
         user2 = html.escape(romantic_user.first_name)
@@ -572,7 +572,7 @@ async def owo(update: Update, context: CallbackContext) -> None:
     reply_to = message.reply_to_message or message
 
     curr_user = html.escape(message.from_user.first_name)
-    if user_id := extract_user(message, args):
+    if user_id := await extract_user(message, args):
         owo_user = await bot.get_chat(user_id)
         user1 = curr_user
         user2 = html.escape(owo_user.first_name)
@@ -605,7 +605,7 @@ async def uwu(update: Update, context: CallbackContext) -> None:
     reply_to = message.reply_to_message or message
 
     curr_user = html.escape(message.from_user.first_name)
-    if user_id := extract_user(message, args):
+    if user_id := await extract_user(message, args):
         uwu_user = await bot.get_chat(user_id)
         user1 = curr_user
         user2 = html.escape(uwu_user.first_name)

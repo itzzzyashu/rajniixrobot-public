@@ -101,8 +101,8 @@ def str_to_obj(string: str):
 
 async def calc_distance_from_ip(ip1: str, ip2: str) -> float:
     Radius_Earth = 6371.0088
-    data1, data2 = await gather(fetch(f"http://ipinfo.io/{ip1}"),
-                                fetch(f"http://ipinfo.io/{ip2}"))
+    data1, data2 = await gather(await fetch(f"http://ipinfo.io/{ip1}"),
+                                await fetch(f"http://ipinfo.io/{ip2}"))
     lat1, lon1 = data1["loc"].split(",")
     lat2, lon2 = data2["loc"].split(",")
     lat1, lon1 = radians(float(lat1)), radians(float(lon1))

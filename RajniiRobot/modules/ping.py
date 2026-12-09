@@ -86,7 +86,7 @@ async def ping(update: Update):
 @sudo_plus
 async def pingall(update: Update):
     to_ping = ["Kaizoku", "Kayo", "Telegram", "Jikan", "Kuki Chatbot"]
-    pinged_list = ping_func(to_ping)
+    pinged_list = await ping_func(to_ping)
     pinged_list.insert(2, "")
     uptime = get_readable_time((time.time() - StartTime))
 

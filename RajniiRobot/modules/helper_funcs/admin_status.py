@@ -230,7 +230,7 @@ def user_not_admin_check(func):
             or not user
         ):
             return None
-        if not user_is_admin(update, user.id, channels=True):
+        if not await user_is_admin(update, user.id, channels=True):
             return await func(update, context, *args, **kwargs)
         return None
 

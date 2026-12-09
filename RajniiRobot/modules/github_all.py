@@ -197,7 +197,7 @@ async def delRepo(update: Update, context: CallbackContext) -> None:
     if len(args) != 1:
         await msg.reply_text("Invalid repo name!")
         return
-    sql.rm_repo(str(chat_id), args[0])
+    await sql.rm_repo(str(chat_id), args[0])
     deletion(update, context, await
              msg.reply_text("Repo shortcut deleted successfully!"))
     return
@@ -207,7 +207,7 @@ async def listRepo(update: Update, context: CallbackContext) -> None:
     chat_id = update.effective_chat.id
     chat = update.effective_chat
     chat_name = chat.title or chat.first_name or chat.username
-    repo_list = sql.get_all_repos(str(chat_id))
+    repo_list = await sql.get_all_repos(str(chat_id))
     msg = "*List of repo shotcuts in {}:*\n"
     des = "You can get repo shortcuts by using `/fetch repo`, or `&repo`.\n"
     for repo in repo_list:

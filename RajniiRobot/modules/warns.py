@@ -97,11 +97,11 @@ async def warn(
 
     warner_tag = mention_html(warner.id, warner.first_name) if warner else "Automated warn filter."
     limit, soft_warn = sql.get_warn_setting(chat.id)
-    num_warns, reasons = sql.warn_user(user.id, chat.id, reason)
+    num_warns, reasons = await sql.warn_user(user.id, chat.id, reason)
     keyboard = None
 
     if num_warns >= limit:
-        sql.reset_warns(user.id, chat.id)
+        await sql.reset_warns(user.id, chat.id)
         if soft_warn:
             await chat.unban_member(user.id)
             reply = (
@@ -133,7 +133,7 @@ async def warn(
         keyboard = [[
             InlineKeyboardButton("🚨 Remove Warn", callback_data=f"rm_warn({user.id})")
         ]]
-        if rules := rules_sql.get_rules(chat.id):
+        if rules := (await rules_sql.get_rules(chat.id)):
             keyboard[0].append(
                 InlineKeyboardButton("📝 Rules", url=f"https://t.me/RajniiRobot?start={chat.id}")
             )
@@ -188,11 +188,11 @@ async def swarn(
     chat = update.effective_chat
     warner_tag = mention_html(warner.id, warner.first_name) if warner else "Automated warn filter."
     limit, soft_warn = sql.get_warn_setting(chat.id)
-    num_warns, reasons = sql.warn_user(user.id, chat.id, reason)
+    num_warns, reasons = await sql.warn_user(user.id, chat.id, reason)
     keyboard = None
 
     if num_warns >= limit:
-        sql.reset_warns(user.id, chat.id)
+        await sql.reset_warns(user.id, chat.id)
         if soft_warn:
             await chat.unban_member(user.id)
             reply = (
@@ -225,7 +225,7 @@ async def swarn(
         keyboard = [[
             InlineKeyboardButton("🚨 Remove Warn", callback_data=f"rm_warn({user.id})")
         ]]
-        if rules := rules_sql.get_rules(chat.id):
+        if rules := (await rules_sql.get_rules(chat.id)):
             keyboard[0].append(
                 InlineKeyboardButton("📝 Rules", url=f"https://t.me/RajniiRobot?start={chat.id}")
             )
@@ -285,11 +285,11 @@ async def dwarn(
     chat = update.effective_chat
     warner_tag = mention_html(warner.id, warner.first_name) if warner else "Automated warn filter."
     limit, soft_warn = sql.get_warn_setting(chat.id)
-    num_warns, reasons = sql.warn_user(user.id, chat.id, reason)
+    num_warns, reasons = await sql.warn_user(user.id, chat.id, reason)
     keyboard = None
 
     if num_warns >= limit:
-        sql.reset_warns(user.id, chat.id)
+        await sql.reset_warns(user.id, chat.id)
         if soft_warn:
             await chat.unban_member(user.id)
             reply = (
@@ -321,7 +321,7 @@ async def dwarn(
         keyboard = [[
             InlineKeyboardButton("🚨 Remove Warn", callback_data=f"rm_warn({user.id})")
         ]]
-        if rules := rules_sql.get_rules(chat.id):
+        if rules := (await rules_sql.get_rules(chat.id)):
             keyboard[0].append(
                 InlineKeyboardButton("📝 Rules", url=f"https://t.me/RajniiRobot?start={chat.id}")
             )
@@ -581,7 +581,7 @@ async def reply_filter(update: Update, context: CallbackContext) -> Optional[str
     message: Optional[Message] = update.effective_message
     user: Optional[User] = update.effective_user
 
-    if not user or user.id == 777000 or is_approved(chat.id, user.id):
+    if not user or user.id == 777000 or await is_approved(chat.id, user.id):
         return None
 
     chat_warn_filters = sql.get_chat_warn_triggers(chat.id)

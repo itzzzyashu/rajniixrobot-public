@@ -454,7 +454,7 @@ async def media(update: Update, context: CallbackContext) -> str:
     else:
         chatD = chat
 
-    user_id = extract_user(message, args)
+    user_id = await extract_user(message, args)
     if not user_id:
         await message.reply_text(
             chat.id,
@@ -507,7 +507,7 @@ async def nomedia(update: Update, context: CallbackContext) -> str:
     else:
         chatD = chat
 
-    user_id = extract_user(message, args)
+    user_id = await extract_user(message, args)
     if not user_id:
         await message.reply_text(
             chat.id,

@@ -23,7 +23,7 @@ async def approve(update: Update, context: CallbackContext) -> None:
     chat = update.effective_chat
     args = context.args
     user = update.effective_user
-    user_id = extract_user(message, args)
+    user_id = await extract_user(message, args)
     if not user_id:
         await message.reply_text(
             "I don't know who you're talking about, you're going to need to specify a user!"
@@ -38,7 +38,7 @@ async def approve(update: Update, context: CallbackContext) -> None:
             "User is already admin - locks, blocklists, and antiflood already don't apply to them."
         )
         return ""
-    if sql.is_approved(message.chat_id, user_id):
+    if await sql.is_approved(message.chat_id, user_id):
         await message.reply_text(
             f"[{member.user['first_name']}](tg://user?id={member.user['id']}) is already approved in {chat_title}",
             parse_mode=ParseMode.MARKDOWN,
@@ -68,7 +68,7 @@ async def disapprove(update: Update,
     chat = update.effective_chat
     args = context.args
     user = update.effective_user
-    user_id = extract_user(message, args)
+    user_id = await extract_user(message, args)
     if not user_id:
         await message.reply_text(
             "I don't know who you're talking about, you're going to need to specify a user!"
@@ -82,7 +82,7 @@ async def disapprove(update: Update,
         await message.reply_text(
             "This user is an admin, they can't be unapproved.")
         return ""
-    if not sql.is_approved(message.chat_id, user_id):
+    if not await sql.is_approved(message.chat_id, user_id):
         await message.reply_text(
             f"{member.user['first_name']} isn't approved yet!")
         return ""
@@ -104,7 +104,7 @@ async def approved(update: Update):
     chat_title = message.chat.title
     chat = update.effective_chat
     msg = "The following users are approved.\n"
-    approved_users = sql.list_approved(message.chat_id)
+    approved_users = await sql.list_approved(message.chat_id)
     for i in approved_users:
         member = await chat.get_member(int(i.user_id))
         msg += f"- `{i.user_id}`: {member.user['first_name']}\n"
@@ -119,7 +119,7 @@ async def approval(update: Update, context: CallbackContext) -> None:
     message = update.effective_message
     chat = update.effective_chat
     args = context.args
-    user_id = extract_user(message, args)
+    user_id = await extract_user(message, args)
     if not user_id:
         await message.reply_text(
             "I don't know who you're talking about, you're going to need to specify a user!"
@@ -127,7 +127,7 @@ async def approval(update: Update, context: CallbackContext) -> None:
         return ""
     member = await chat.get_member(user_id)
 
-    if sql.is_approved(message.chat_id, user_id):
+    if await sql.is_approved(message.chat_id, user_id):
         await message.reply_text(
             f"{member.user['first_name']} is an approved user. Locks, antiflood, and blocklists won't apply to them."
         )
@@ -171,10 +171,10 @@ async def unapproveall_btn(update: Update):
     user_id = update.effective_message.from_user.id
     if query.data == "unapproveall_user":
         if member.status == "creator" or query.from_user.id in SUDO_USERS:
-            approved_users = sql.list_approved(chat.id)
+            approved_users = await sql.list_approved(chat.id)
             users = [int(i.user_id) for i in approved_users]
             for user_id in users:
-                sql.disapprove(chat_id, user_id)
+                await sql.disapprove(chat_id, user_id)
             await message.edit_text(
                 "Successfully Unapproved all user in this Chat.")
             return

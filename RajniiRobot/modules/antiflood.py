@@ -36,7 +36,7 @@ async def check_flood(update: Update,
         sql.update_flood(chat.id, None)
         return ""
     # ignore approved users
-    if is_approved(chat.id, user.id):
+    if await is_approved(chat.id, user.id):
         sql.update_flood(chat.id, None)
         return
     should_ban = sql.update_flood(chat.id, user.id)
@@ -84,7 +84,7 @@ async def check_flood(update: Update,
         await msg.reply_text(
             "I can't restrict people here, give me permissions first! Until then, I'll disable anti-flood.",
         )
-        sql.set_flood(chat.id, 0)
+        await sql.set_flood(chat.id, 0)
         return f"<b>{chat.title}:</b>\n#INFO\nDon't have enough permission to restrict users so automatically disabled anti-flood"
 
 

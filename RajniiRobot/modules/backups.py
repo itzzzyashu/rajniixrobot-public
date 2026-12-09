@@ -94,7 +94,7 @@ async def import_data(update: Update,
 
         try:
             for mod in DATA_IMPORT:
-                mod.__import_data__(str(chat.id), data)
+                await mod.__import_data__(str(chat.id), data)
         except Exception:
             await msg.reply_text(
                 f"An error occurred while recovering your data. The process failed. If you experience a problem with this, please take it to @{SUPPORT_CHAT}",
@@ -155,7 +155,7 @@ async def export_data(update: Update,
         return
     if user.id != OWNER_ID:
         put_chat(chat_id, new_jam, chat_data)
-    note_list = sql.get_all_chat_notes(chat_id)
+    note_list = await sql.get_all_chat_notes(chat_id)
     backup = {}
     buttonlist = []
     namacat = ""
@@ -168,7 +168,7 @@ async def export_data(update: Update,
         count += 1
         namacat += "{}<###splitter###>".format(note.name)
         if note.msgtype == 1:
-            tombol = sql.get_buttons(chat_id, note.name)
+            tombol = await sql.get_buttons(chat_id, note.name)
             for btn in tombol:
                 countbtn += 1
                 if btn.same_line:
@@ -222,7 +222,7 @@ async def export_data(update: Update,
         for x in range(count)
     }
     # Rules
-    rules = rulessql.get_rules(chat_id)
+    rules = await rulessql.get_rules(chat_id)
     # Blacklist
     bl = list(blacklistsql.get_chat_blacklist(chat_id))
     # Disabled command
@@ -263,8 +263,8 @@ async def export_data(update: Update,
     # Welcome (TODO)
     #welc = welcsql.get_welc_pref(chat_id)
     # Locked
-    curr_locks = locksql.get_locks(chat_id)
-    curr_restr = locksql.get_restr(chat_id)
+    curr_locks = await locksql.get_locks(chat_id)
+    curr_restr = await locksql.get_restr(chat_id)
 
     if curr_locks:
         locked_lock = {

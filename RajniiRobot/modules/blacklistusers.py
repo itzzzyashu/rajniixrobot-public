@@ -110,7 +110,7 @@ async def unbl_user(update: Update, context: CallbackContext) -> str:
     message = update.effective_message
     user = update.effective_user
     bot, args = context.bot, context.args
-    user_id = extract_user(message, args)
+    user_id = await extract_user(message, args)
 
     if not user_id:
         await update.effective_message.reply_text("I doubt that's a user.")

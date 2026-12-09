@@ -187,7 +187,7 @@ async def weather(update: Update, context: CallbackContext) -> None:
         link_preview_options=LinkPreviewOptions(is_disabled=True),
     )
 
-    cleartime = get_clearcmd(chat.id, "weather")
+    cleartime = await get_clearcmd(chat.id, "weather")
 
 
 """
