@@ -34,7 +34,7 @@ async def getCleanLinked(chat_id):
             return resultObj.status
         return False #default
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 def setCleanLinked(chat_id, status):
     with CLEANLINKED_LOCK:
@@ -51,7 +51,7 @@ async def getAntiChannelPin(chat_id):
             return resultObj.status
         return False #default
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 def setAntiChannelPin(chat_id, status):
     with ANTICHANNELPIN_LOCK:

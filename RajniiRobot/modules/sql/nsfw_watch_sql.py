@@ -28,7 +28,7 @@ def rmnsfwatch(chat_id: str):
 
 async def get_all_nsfw_enabled_chat():
     stark = SESSION.query(Nsfwatch).all()
-    await SESSION.close()
+    SESSION.close()
     return stark
 
 
@@ -38,4 +38,4 @@ async def is_nsfwatch_indb(chat_id: str):
         if s__:
             return str(s__.chat_id)
     finally:
-        await SESSION.close()
+        SESSION.close()

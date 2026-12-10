@@ -8,7 +8,12 @@ from RajniiRobot.modules.users import get_user_id
 
 
 def _get_bot(message: Message):
-    return message.bot or RAJNI_PTB.bot
+    get_bot = getattr(message, "get_bot", None)
+    if callable(get_bot):
+        bot = get_bot()
+        if bot is not None:
+            return bot
+    return getattr(message, "_bot", None) or RAJNI_PTB.bot
 
 
 def id_from_reply(message: Message) -> Tuple[Optional[int], Optional[str]]:

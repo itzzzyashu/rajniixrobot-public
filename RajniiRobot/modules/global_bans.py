@@ -1,11 +1,11 @@
 import asyncio
 import html
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from io import BytesIO
 
-from telegram import Bot, Update
-from telegram.constants import ChatType, ParseMode
+from telegram import Update
+from telegram.constants import ChatMemberStatus, ChatType, ParseMode
 from telegram.error import BadRequest, TelegramError
 from telegram.ext import CallbackContext, CommandHandler, MessageHandler, filters
 from telegram.helpers import mention_html
@@ -14,9 +14,9 @@ import RajniiRobot.modules.sql.global_bans_sql as sql
 from RajniiRobot import (
     DEV_USERS,
     GLOBAL_LOGS,
+    LOGGER,
     OWNER_ID,
     RAJNI_PTB,
-    STRICT_GBAN,
     SUDO_USERS,
     SUPPORT_CHAT,
     SUPPORT_USERS,
@@ -65,6 +65,35 @@ UNGBAN_ERRORS = {
     "Peer_id_invalid",
     "User not found",
 }
+
+BANNED_STATUSES = {
+    ChatMemberStatus.BANNED,
+    "kicked",
+    "banned",
+}
+
+
+async def _send_global_log(bot, text: str, parse_mode: str | None = ParseMode.HTML):
+    if not GLOBAL_LOGS:
+        await send_to_list(bot, SUDO_USERS + SUPPORT_USERS, text, html=(parse_mode == ParseMode.HTML))
+        return None
+
+    try:
+        return await bot.send_message(GLOBAL_LOGS, text, parse_mode=parse_mode)
+    except BadRequest:
+        if parse_mode:
+            try:
+                return await bot.send_message(
+                    GLOBAL_LOGS,
+                    text + "\\n\\nFormatting has been disabled due to an unexpected error.",
+                )
+            except BadRequest as excp:
+                LOGGER.warning("Failed to send log to GLOBAL_LOGS (%s): %s", GLOBAL_LOGS, excp)
+        else:
+            LOGGER.warning("Failed to send plain log to GLOBAL_LOGS (%s)", GLOBAL_LOGS)
+
+    await send_to_list(bot, SUDO_USERS + SUPPORT_USERS, text, html=False)
+    return None
 
 
 @support_plus
@@ -137,7 +166,7 @@ async def gban(update: Update, context: CallbackContext) -> None:
             reason,
         ):
             await message.reply_text(
-                f"This user is already gbanned, for the following reason:\n<code>{html.escape(old_reason)}</code>\nI've gone and updated it with your new reason!",
+                f"This user is already gbanned, for the following reason:\\n<code>{html.escape(old_reason)}</code>\\nI've gone and updated it with your new reason!",
                 parse_mode=ParseMode.HTML,
             )
         else:
@@ -150,42 +179,32 @@ async def gban(update: Update, context: CallbackContext) -> None:
 
     start_time = time.time()
     datetime_fmt = "%Y-%m-%dT%H:%M"
-    current_time = datetime.utcnow().strftime(datetime_fmt)
+    current_time = datetime.now(timezone.utc).strftime(datetime_fmt)
 
     if chat.type == ChatType.PRIVATE:
-        chat_origin = f"<b>{html.escape(chat.title or chat.first_name or str(chat.id))} ({chat.id})</b>\n"
+        chat_origin = f"<b>{html.escape(chat.title or chat.first_name or str(chat.id))} ({chat.id})</b>\\n"
     else:
-        chat_origin = f"<b>{chat.id}</b>\n"
+        chat_origin = f"<b>{chat.id}</b>\\n"
 
     log_message = (
-        f"#GBANNED\n"
-        f"<b>Originated from:</b> <code>{chat_origin}</code>\n"
-        f"<b>Admin:</b> {mention_html(user.id, user.first_name)}\n"
-        f"<b>Banned User:</b> {mention_html(user_chat.id, user_chat.first_name)}\n"
-        f"<b>Banned User ID:</b> <code>{user_chat.id}</code>\n"
+        f"#GBANNED\\n"
+        f"<b>Originated from:</b> <code>{chat_origin}</code>\\n"
+        f"<b>Admin:</b> {mention_html(user.id, user.first_name)}\\n"
+        f"<b>Banned User:</b> {mention_html(user_chat.id, user_chat.first_name)}\\n"
+        f"<b>Banned User ID:</b> <code>{user_chat.id}</code>\\n"
         f"<b>Event Stamp:</b> <code>{current_time}</code>"
     )
 
     if reason:
         if chat.type == ChatType.SUPERGROUP and chat.username:
             log_message += (
-                f'\n<b>Reason:</b> <a href="https://telegram.me/{chat.username}/{message.message_id}">'
+                f'\\n<b>Reason:</b> <a href="https://telegram.me/{chat.username}/{message.message_id}">'
                 f"{html.escape(reason)}</a>"
             )
         else:
-            log_message += f"\n<b>Reason:</b> <code>{html.escape(reason)}</code>"
+            log_message += f"\\n<b>Reason:</b> <code>{html.escape(reason)}</code>"
 
-    log = None
-    if GLOBAL_LOGS:
-        try:
-            log = await bot.send_message(GLOBAL_LOGS, log_message, parse_mode=ParseMode.HTML)
-        except BadRequest:
-            log = await bot.send_message(
-                GLOBAL_LOGS,
-                log_message + "\n\nFormatting has been disabled due to an unexpected error.",
-            )
-    else:
-        await send_to_list(bot, SUDO_USERS + SUPPORT_USERS, log_message, html=True)
+    log = await _send_global_log(bot, log_message, parse_mode=ParseMode.HTML)
 
     sql.gban_user(user_id, user_chat.username or user_chat.first_name, reason)
 
@@ -203,28 +222,24 @@ async def gban(update: Update, context: CallbackContext) -> None:
         except BadRequest as excp:
             if excp.message not in GBAN_ERRORS:
                 await message.reply_text(f"Could not gban due to: {excp.message}")
-                if GLOBAL_LOGS:
-                    await bot.send_message(
-                        GLOBAL_LOGS,
-                        f"Could not gban due to {excp.message}",
-                        parse_mode=ParseMode.HTML,
-                    )
-                else:
-                    await send_to_list(
-                        bot,
-                        SUDO_USERS + SUPPORT_USERS,
-                        f"Could not gban due to: {excp.message}",
-                    )
+                await _send_global_log(
+                    bot,
+                    f"Could not gban due to {html.escape(excp.message)}",
+                    parse_mode=ParseMode.HTML,
+                )
                 sql.ungban_user(user_id)
                 return
         except TelegramError:
             pass
 
     if GLOBAL_LOGS and log is not None:
-        await log.edit_text(
-            f"{log_message}\n<b>Chats affected:</b> <code>{gbanned_chats}</code>",
-            parse_mode=ParseMode.HTML,
-        )
+        try:
+            await log.edit_text(
+                f"{log_message}\\n<b>Chats affected:</b> <code>{gbanned_chats}</code>",
+                parse_mode=ParseMode.HTML,
+            )
+        except BadRequest as excp:
+            LOGGER.warning("Failed to edit gban log message: %s", excp)
     else:
         await send_to_list(
             bot,
@@ -243,9 +258,9 @@ async def gban(update: Update, context: CallbackContext) -> None:
         reason_text = html.escape(reason) if reason else "No reason specified"
         await bot.send_message(
             user_id,
-            "#EVENT\n"
+            "#EVENT\\n"
             "You have been marked as Malicious and as such have been banned from any future groups we manage."
-            f"\n<b>Reason:</b> <code>{reason_text}</code>\n"
+            f"\\n<b>Reason:</b> <code>{reason_text}</code>\\n"
             f"<b>Appeal Chat:</b> @{SUPPORT_CHAT}",
             parse_mode=ParseMode.HTML,
         )
@@ -263,11 +278,18 @@ async def ungban(update: Update, context: CallbackContext) -> None:
     user_id = await extract_user(message, args)
     if not user_id:
         await message.reply_text(
-            "You don't seem to be referring to a user or the ID specified is incorrect.."
+            "You don't seem to be referring to a user or the ID specified is incorrect..",
         )
         return
 
-    user_chat = await bot.get_chat(user_id)
+    try:
+        user_chat = await bot.get_chat(user_id)
+    except BadRequest as excp:
+        if excp.message == "User not found":
+            await message.reply_text("I can't seem to find this user.")
+            return
+        raise
+
     if user_chat.type != ChatType.PRIVATE:
         await message.reply_text("That's not a user!")
         return
@@ -280,33 +302,23 @@ async def ungban(update: Update, context: CallbackContext) -> None:
 
     start_time = time.time()
     datetime_fmt = "%Y-%m-%dT%H:%M"
-    current_time = datetime.utcnow().strftime(datetime_fmt)
+    current_time = datetime.now(timezone.utc).strftime(datetime_fmt)
 
     if chat.type == ChatType.PRIVATE:
-        chat_origin = f"<b>{html.escape(chat.title or chat.first_name or str(chat.id))} ({chat.id})</b>\n"
+        chat_origin = f"<b>{html.escape(chat.title or chat.first_name or str(chat.id))} ({chat.id})</b>\\n"
     else:
-        chat_origin = f"<b>{chat.id}</b>\n"
+        chat_origin = f"<b>{chat.id}</b>\\n"
 
     log_message = (
-        f"#UNGBANNED\n"
-        f"<b>Originated from:</b> <code>{chat_origin}</code>\n"
-        f"<b>Admin:</b> {mention_html(user.id, user.first_name)}\n"
-        f"<b>Unbanned User:</b> {mention_html(user_chat.id, user_chat.first_name)}\n"
-        f"<b>Unbanned User ID:</b> <code>{user_chat.id}</code>\n"
+        f"#UNGBANNED\\n"
+        f"<b>Originated from:</b> <code>{chat_origin}</code>\\n"
+        f"<b>Admin:</b> {mention_html(user.id, user.first_name)}\\n"
+        f"<b>Unbanned User:</b> {mention_html(user_chat.id, user_chat.first_name)}\\n"
+        f"<b>Unbanned User ID:</b> <code>{user_chat.id}</code>\\n"
         f"<b>Event Stamp:</b> <code>{current_time}</code>"
     )
 
-    log = None
-    if GLOBAL_LOGS:
-        try:
-            log = await bot.send_message(GLOBAL_LOGS, log_message, parse_mode=ParseMode.HTML)
-        except BadRequest:
-            log = await bot.send_message(
-                GLOBAL_LOGS,
-                log_message + "\n\nFormatting has been disabled due to an unexpected error.",
-            )
-    else:
-        await send_to_list(bot, SUDO_USERS + SUPPORT_USERS, log_message, html=True)
+    log = await _send_global_log(bot, log_message, parse_mode=ParseMode.HTML)
 
     chats = await get_user_com_chats(user_id) or []
     ungbanned_chats = 0
@@ -318,20 +330,23 @@ async def ungban(update: Update, context: CallbackContext) -> None:
 
         try:
             member = await bot.get_chat_member(chat_id, user_id)
-            if member.status == "kicked" or member.status == "banned":
+            if member.status in BANNED_STATUSES:
                 await bot.unban_chat_member(chat_id, user_id)
                 ungbanned_chats += 1
         except BadRequest as excp:
             if excp.message not in UNGBAN_ERRORS:
                 await message.reply_text(f"Could not un-gban due to: {excp.message}")
                 if GLOBAL_LOGS:
-                    await bot.send_message(
-                        GLOBAL_LOGS,
-                        f"Could not un-gban due to: {excp.message}",
+                    await _send_global_log(
+                        bot,
+                        f"Could not un-gban due to: {html.escape(excp.message)}",
                         parse_mode=ParseMode.HTML,
                     )
                 else:
-                    await bot.send_message(OWNER_ID, f"Could not un-gban due to: {excp.message}")
+                    try:
+                        await bot.send_message(OWNER_ID, f"Could not un-gban due to: {excp.message}")
+                    except TelegramError as owner_excp:
+                        LOGGER.warning("Failed to notify OWNER_ID of ungban error: %s", owner_excp)
                 return
         except TelegramError:
             pass
@@ -339,10 +354,13 @@ async def ungban(update: Update, context: CallbackContext) -> None:
     sql.ungban_user(user_id)
 
     if GLOBAL_LOGS and log is not None:
-        await log.edit_text(
-            f"{log_message}\n<b>Chats affected:</b> {ungbanned_chats}",
-            parse_mode=ParseMode.HTML,
-        )
+        try:
+            await log.edit_text(
+                f"{log_message}\\n<b>Chats affected:</b> {ungbanned_chats}",
+                parse_mode=ParseMode.HTML,
+            )
+        except BadRequest as excp:
+            LOGGER.warning("Failed to edit ungban log message: %s", excp)
     else:
         await send_to_list(bot, SUDO_USERS + SUPPORT_USERS, "un-gban complete!")
 
@@ -365,11 +383,12 @@ async def gbanlist(update: Update, context: CallbackContext) -> None:
         )
         return
 
-    banfile = "Screw these guys.\n"
+    banfile = "Screw these guys.\\n"
     for banned in banned_users:
-        banfile += f"• {banned['name']} - {banned['_id']}\n"
+        uid = banned.get("user_id", banned.get("_id"))
+        banfile += f"• {banned.get('name')} - {uid}\\n"
         if banned.get("reason"):
-            banfile += f"Reason: {banned['reason']}\n"
+            banfile += f"Reason: {banned['reason']}\\n"
 
     with BytesIO(banfile.encode("utf-8")) as output:
         output.name = "gbanlist.txt"
@@ -385,9 +404,9 @@ async def check_and_ban(update: Update, user_id: int, should_message: bool = Tru
         await update.effective_chat.ban_member(user_id)
         if should_message:
             text = (
-                f"<b>Alert</b>: this user is globally banned.\n"
-                f"<code>*bans them from here*</code>.\n"
-                f"<b>Appeal chat</b>: @{SUPPORT_CHAT}\n"
+                f"<b>Alert</b>: this user is globally banned.\\n"
+                f"<code>*bans them from here*</code>.\\n"
+                f"<b>Appeal chat</b>: @{SUPPORT_CHAT}\\n"
                 f"<b>User ID</b>: <code>{user_id}</code>"
             )
             banned_user = sql.get_gbanned_user(user_id)
@@ -395,7 +414,7 @@ async def check_and_ban(update: Update, user_id: int, should_message: bool = Tru
                 banned_user.get("reason") if isinstance(banned_user, dict) else None
             )
             if reason:
-                text += f"\n<b>Ban Reason:</b> <code>{html.escape(reason)}</code>"
+                text += f"\\n<b>Ban Reason:</b> <code>{html.escape(reason)}</code>"
             await update.effective_message.reply_text(text, parse_mode=ParseMode.HTML)
 
 
@@ -426,7 +445,7 @@ async def gbanstat(update: Update, context: CallbackContext) -> None:
         if args[0].lower() in ["on", "yes"]:
             sql.enable_gbans(update.effective_chat.id)
             await update.effective_message.reply_text(
-                "» Antispam is now enabled\n"
+                "» Antispam is now enabled\\n"
                 "I am now protecting your group from potential remote threats!",
             )
         elif args[0].lower() in ["off", "no"]:
@@ -434,8 +453,8 @@ async def gbanstat(update: Update, context: CallbackContext) -> None:
             await update.effective_message.reply_text("» Antispan is now disabled")
     else:
         await update.effective_message.reply_text(
-            f"Give me some arguments to choose a setting! on/off, yes/no!\n\n"
-            f"Your current setting is: {sql.does_chat_gban(update.effective_chat.id)}\n"
+            f"Give me some arguments to choose a setting! on/off, yes/no!\\n\\n"
+            f"Your current setting is: {sql.does_chat_gban(update.effective_chat.id)}\\n"
             f"When True, any gbans that happen will also happen in your group. "
             f"When False, they won't, leaving you at the possible mercy of spammers."
         )
@@ -446,7 +465,7 @@ async def clear_gbans(update: Update, context: CallbackContext):
     banned = sql.get_gban_list() or []
     deleted = 0
     for item in banned:
-        uid = item["user_id"]
+        uid = item.get("user_id", item.get("_id"))
         await asyncio.sleep(0.1)
         try:
             acc = await bot.get_chat(uid)
@@ -467,7 +486,7 @@ async def check_gbans(update: Update, context: CallbackContext):
     banned = sql.get_gban_list() or []
     deleted = 0
     for item in banned:
-        uid = item["user_id"]
+        uid = item.get("user_id", item.get("_id"))
         await asyncio.sleep(0.1)
         try:
             acc = await bot.get_chat(uid)
@@ -502,8 +521,8 @@ def __user_info__(user_id):
             banned_user.get("reason") if isinstance(banned_user, dict) else None
         )
         if reason:
-            text += f"\n<b>Reason:</b> <code>{html.escape(reason)}</code>"
-        text += f"\n<b>Appeal Chat:</b> @{SUPPORT_CHAT}"
+            text += f"\\n<b>Reason:</b> <code>{html.escape(reason)}</code>"
+        text += f"\\n<b>Appeal Chat:</b> @{SUPPORT_CHAT}"
     else:
         text = text.format("???")
     return text
@@ -521,7 +540,7 @@ __help__ = f"""
 *Admins only:*
 ➛ /antispam <on/off/yes/no>*:* Will toggle our antispam tech or return your current settings.
 
-Anti-Spam, used by bot devs to ban spammers across all groups. This helps protect \
+Anti-Spam, used by bot devs to ban spammers across all groups. This helps protect \\
 you and your groups by removing spam flooders as quickly as possible.
 *Note:* Users can appeal gbans or report spammers at @{SUPPORT_CHAT}
 """

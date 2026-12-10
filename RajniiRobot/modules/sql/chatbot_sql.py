@@ -30,7 +30,7 @@ async def is_chat(chat_id):
         else:
             return False
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 def set_ses(chat_id, ses_id, expires):
@@ -54,7 +54,7 @@ async def get_ses(chat_id):
         sesh = str(autochat.ses_id)
         exp = str(autochat.expires)
 
-    await SESSION.close()
+    SESSION.close()
     return sesh, exp
 
 
@@ -71,4 +71,4 @@ async def get_all_chats():
     try:
         return SESSION.query(ChatbotChats.chat_id).all()
     finally:
-        await SESSION.close()
+        SESSION.close()

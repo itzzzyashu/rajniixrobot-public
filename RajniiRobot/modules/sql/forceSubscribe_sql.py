@@ -23,7 +23,7 @@ async def fs_settings(chat_id):
     except:
         return None
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 def add_channel(chat_id, channel):

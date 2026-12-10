@@ -175,7 +175,7 @@ def update_restriction(chat_id, restr_type, locked):
 
 async def is_locked(chat_id, lock_type):
     curr_perm = SESSION.query(Permissions).get(str(chat_id))
-    await SESSION.close()
+    SESSION.close()
 
     if not curr_perm:
         return False
@@ -218,7 +218,7 @@ async def is_locked(chat_id, lock_type):
 
 async def is_restr_locked(chat_id, lock_type):
     curr_restr = SESSION.query(Restrictions).get(str(chat_id))
-    await SESSION.close()
+    SESSION.close()
 
     if not curr_restr:
         return False
@@ -240,14 +240,14 @@ async def get_locks(chat_id):
     try:
         return SESSION.query(Permissions).get(str(chat_id))
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def get_restr(chat_id):
     try:
         return SESSION.query(Restrictions).get(str(chat_id))
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 def migrate_chat(old_chat_id, new_chat_id):

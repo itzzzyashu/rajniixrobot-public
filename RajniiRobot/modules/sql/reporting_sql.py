@@ -44,7 +44,7 @@ async def chat_should_report(chat_id: Union[str, int]) -> bool:
             return chat_setting.should_report
         return False
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def user_should_report(user_id: int) -> bool:
@@ -54,7 +54,7 @@ async def user_should_report(user_id: int) -> bool:
             return user_setting.should_report
         return True
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 def set_chat_setting(chat_id: Union[int, str], setting: bool):

@@ -20,7 +20,7 @@ async def is_aichatbot_enabled(chat_id):
         chat = SESSION.query(AIChatBotChats).get(str(chat_id))
         return bool(chat)
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 def add_aichatbot(chat_id):
@@ -44,4 +44,4 @@ async def get_all_aichatbot_chats():
     try:
         return SESSION.query(AIChatBotChats.chat_id).all()
     finally:
-        await SESSION.close()
+        SESSION.close()

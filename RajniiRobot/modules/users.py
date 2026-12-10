@@ -175,13 +175,11 @@ def build_keyboard_alternate(buttons):
   return keyb
 
 
-def __user_info__(user_id):
+async def __user_info__(user_id):
   if user_id in [777000, 1087968824, 1241223850]:
-    return """╘═━「 Groups count: <code>???</code> 」"""
-  num_chats = sql.get_user_num_chats(user_id)
-  return f"""╘═━「 Groups count: <code>{num_chats}</code> 」"""
-
-
+    return """???? Groups count: <code>???</code> ?"""
+  num_chats = await sql.get_user_num_chats(user_id)
+  return f"""???? Groups count: <code>{num_chats}</code> ?"""
 def __stats__():
   return f"➛ {sql.num_users()} users, across {sql.num_chats()} chats"
 

@@ -25,7 +25,7 @@ async def is_nsfw(chat_id):
         chat = SESSION.query(NSFWChats).get(str(chat_id))
         return bool(chat)
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 def set_nsfw(chat_id):
@@ -49,4 +49,4 @@ async def get_all_nsfw_chats():
     try:
         return SESSION.query(NSFWChats.chat_id).all()
     finally:
-        await SESSION.close()
+        SESSION.close()

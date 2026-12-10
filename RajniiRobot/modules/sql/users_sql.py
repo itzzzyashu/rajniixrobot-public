@@ -112,14 +112,14 @@ async def get_userid_by_name(username):
         return (SESSION.query(Users).filter(
             func.lower(Users.username) == username.lower()).all())
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def get_name_by_userid(user_id):
     try:
         return SESSION.query(Users).filter(Users.user_id == int(user_id)).first()
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def get_chat_members(chat_id):
@@ -127,21 +127,21 @@ async def get_chat_members(chat_id):
         return SESSION.query(ChatMembers).filter(
             ChatMembers.chat == str(chat_id)).all()
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def get_all_chats():
     try:
         return SESSION.query(Chats).all()
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def get_all_users():
     try:
         return SESSION.query(Users).all()
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def get_user_num_chats(user_id):
@@ -149,7 +149,7 @@ async def get_user_num_chats(user_id):
         return SESSION.query(ChatMembers).filter(
             ChatMembers.user == int(user_id)).count()
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def get_user_com_chats(user_id):
@@ -158,21 +158,21 @@ async def get_user_com_chats(user_id):
             ChatMembers.user == int(user_id)).all()
         return [i.chat for i in chat_members]
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def num_chats():
     try:
         return SESSION.query(Chats).count()
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def num_users():
     try:
         return SESSION.query(Users).count()
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 def migrate_chat(old_chat_id, new_chat_id):
@@ -202,7 +202,7 @@ async def del_user(user_id):
 
         SESSION.query(ChatMembers).filter(ChatMembers.user == user_id).delete()
         SESSION.commit()
-        await SESSION.close()
+        SESSION.close()
     return False
 
 async def rem_chat(chat_id):
@@ -212,4 +212,4 @@ async def rem_chat(chat_id):
             SESSION.delete(chat)
             SESSION.commit()
         else:
-            await SESSION.close()
+            SESSION.close()

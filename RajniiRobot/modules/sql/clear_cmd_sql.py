@@ -26,7 +26,7 @@ async def get_allclearcmd(chat_id):
         return SESSION.query(ClearCmd).filter(
             ClearCmd.chat_id == str(chat_id)).all()
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def get_clearcmd(chat_id, cmd):
@@ -36,7 +36,7 @@ async def get_clearcmd(chat_id, cmd):
             return clear_cmd
         return False
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 def set_clearcmd(chat_id, cmd, time):
@@ -58,7 +58,7 @@ async def del_clearcmd(chat_id, cmd):
             SESSION.commit()
             return True
         else:
-            await SESSION.close()
+            SESSION.close()
         return False
 
 
@@ -72,7 +72,7 @@ async def del_allclearcmd(chat_id):
                 SESSION.commit()
             return True
         else:
-            await SESSION.close()
+            SESSION.close()
         return False
 
 

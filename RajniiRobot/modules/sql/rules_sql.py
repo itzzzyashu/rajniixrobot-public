@@ -39,7 +39,7 @@ async def get_rules(chat_id):
     if rules:
         ret = rules.rules
 
-    await SESSION.close()
+    SESSION.close()
     return ret
 
 
@@ -47,7 +47,7 @@ async def num_chats():
     try:
         return SESSION.query(func.count(distinct(Rules.chat_id))).scalar()
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 def migrate_chat(old_chat_id, new_chat_id):

@@ -33,7 +33,7 @@ async def is_approved(chat_id, user_id):
     try:
         return SESSION.query(Approvals).get((str(chat_id), user_id))
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def disapprove(chat_id, user_id):
@@ -44,7 +44,7 @@ async def disapprove(chat_id, user_id):
             SESSION.commit()
             return True
         else:
-            await SESSION.close()
+            SESSION.close()
             return False
 
 
@@ -54,4 +54,4 @@ async def list_approved(chat_id):
             Approvals.chat_id == str(chat_id)).order_by(
                 Approvals.user_id.asc()).all())
     finally:
-        await SESSION.close()
+        SESSION.close()

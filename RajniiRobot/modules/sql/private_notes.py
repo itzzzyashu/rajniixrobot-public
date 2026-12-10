@@ -24,7 +24,7 @@ async def get_private_notes(chat_id) -> bool:
             return private_notes.setting
         return False
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 def set_private_notes(chat_id, setting: bool):

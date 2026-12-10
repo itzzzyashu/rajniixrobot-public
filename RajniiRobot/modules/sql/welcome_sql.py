@@ -331,7 +331,7 @@ async def welcome_mutes(chat_id):
             return welcomemutes.welcomemutes
         return False
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 def set_welcome_mutes(chat_id, welcomemutes):
@@ -369,12 +369,12 @@ async def get_human_checks(user_id, chat_id):
         human_check = human_check.human_check
         return human_check
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def get_welc_mutes_pref(chat_id):
     welcomemutes = SESSION.query(WelcomeMute).get(str(chat_id))
-    await SESSION.close()
+    SESSION.close()
 
     if welcomemutes:
         return welcomemutes.welcomemutes
@@ -384,7 +384,7 @@ async def get_welc_mutes_pref(chat_id):
 
 async def get_welc_pref(chat_id):
     welc = SESSION.query(Welcome).get(str(chat_id))
-    await SESSION.close()
+    SESSION.close()
     if welc:
         return welc.should_welcome, welc.custom_welcome, welc.custom_content, welc.welcome_type
 
@@ -395,7 +395,7 @@ async def get_welc_pref(chat_id):
 
 async def get_gdbye_pref(chat_id):
     welc = SESSION.query(Welcome).get(str(chat_id))
-    await SESSION.close()
+    SESSION.close()
     if welc:
         return welc.should_goodbye, welc.custom_leave, welc.leave_type
     else:
@@ -417,7 +417,7 @@ def set_clean_welcome(chat_id, clean_welcome):
 
 async def get_clean_pref(chat_id):
     welc = SESSION.query(Welcome).get(str(chat_id))
-    await SESSION.close()
+    SESSION.close()
 
     if welc:
         return welc.clean_welcome
@@ -492,7 +492,7 @@ async def get_custom_welcome(chat_id):
     if welcome_settings and welcome_settings.custom_welcome:
         ret = welcome_settings.custom_welcome
 
-    await SESSION.close()
+    SESSION.close()
     return ret
 
 
@@ -534,7 +534,7 @@ async def get_custom_gdbye(chat_id):
     if welcome_settings and welcome_settings.custom_leave:
         ret = welcome_settings.custom_leave
 
-    await SESSION.close()
+    SESSION.close()
     return ret
 
 
@@ -544,7 +544,7 @@ async def get_welc_buttons(chat_id):
             WelcomeButtons.chat_id == str(chat_id)).order_by(
                 WelcomeButtons.id).all()
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def get_gdbye_buttons(chat_id):
@@ -553,7 +553,7 @@ async def get_gdbye_buttons(chat_id):
             GoodbyeButtons.chat_id == str(chat_id)).order_by(
                 GoodbyeButtons.id).all()
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def clean_service(chat_id: Union[str, int]) -> bool:
@@ -563,7 +563,7 @@ async def clean_service(chat_id: Union[str, int]) -> bool:
             return chat_setting.clean_service
         return False
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 def set_clean_service(chat_id: Union[int, str], setting: bool):

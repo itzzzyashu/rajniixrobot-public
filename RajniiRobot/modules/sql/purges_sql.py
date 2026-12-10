@@ -65,7 +65,7 @@ async def is_purgefrom(chat_id, message_from):
     try:
         return SESSION.query(Purges).get((str(chat_id), message_from))
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 async def clear_purgefrom(chat_id, message_from):
     with PURGES_INSERTION_LOCK:
@@ -73,11 +73,11 @@ async def clear_purgefrom(chat_id, message_from):
             SESSION.delete(note)
             SESSION.commit()
             return True
-        await SESSION.close()
+        SESSION.close()
         return False
 
 async def show_purgefrom(chat_id):
     try:
         return SESSION.query(Purges).filter(Purges.chat_id == str(chat_id)).order_by(Purges.message_from.asc()).all()
     finally:
-        await SESSION.close()
+        SESSION.close()

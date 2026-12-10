@@ -1,3 +1,4 @@
+import inspect
 import asyncio
 import contextlib
 import datetime
@@ -141,9 +142,11 @@ async def whois(event):
   )
 
 
-def biome(user_id):
-  bio = html.escape(sql.get_user_bio(user_id) or "")
-  me = html.escape(sql.get_user_me_info(user_id) or "")
+async def biome(user_id):
+  raw_bio = await sql.get_user_bio(user_id)
+  raw_me = await sql.get_user_me_info(user_id)
+  bio = html.escape(raw_bio or "")
+  me = html.escape(raw_me or "")
   result = ""
   if me:
     result += f"<b>About user:</b>\n{me}\n"
@@ -484,13 +487,18 @@ async def info(update: Update, context: CallbackContext) -> None:
 
     for mod in USER_INFO:
       try:
-        mod_info = mod.__user_info__(user.id).strip()
+        raw_mod_info = mod.__user_info__(user.id)
       except TypeError:
-        mod_info = mod.__user_info__(user.id, chat.id).strip()
+        raw_mod_info = mod.__user_info__(user.id, chat.id)
+      if inspect.isawaitable(raw_mod_info):
+        raw_mod_info = await raw_mod_info
+      mod_info = (raw_mod_info or "").strip()
       if mod_info:
         text += "\n\n" + mod_info
 
-    text += "\n\n" + biome(user.id)
+    bio_section = await biome(user.id)
+    if bio_section:
+      text += "\n\n" + bio_section
 
     if INFOPIC:
       try:
@@ -834,9 +842,11 @@ async def fk(m):
   )
 
 
-def __user_info__(user_id):
-  bio = html.escape(sql.get_user_bio(user_id) or "")
-  me = html.escape(sql.get_user_me_info(user_id) or "")
+async def __user_info__(user_id):
+  raw_bio = await sql.get_user_bio(user_id)
+  raw_me = await sql.get_user_me_info(user_id)
+  bio = html.escape(raw_bio or "")
+  me = html.escape(raw_me or "")
   result = ""
   if me:
     result += f"<b>About user:</b>\n{me}\n"

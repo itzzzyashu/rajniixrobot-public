@@ -28,7 +28,7 @@ def rmnightmode(chat_id: str):
 
 async def get_all_chat_id():
     stark = SESSION.query(Nightmode).all()
-    await SESSION.close()
+    SESSION.close()
     return stark
 
 
@@ -38,4 +38,4 @@ async def is_nightmode_indb(chat_id: str):
         if s__:
             return str(s__.chat_id)
     finally:
-        await SESSION.close()
+        SESSION.close()

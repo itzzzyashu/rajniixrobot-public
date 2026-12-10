@@ -88,7 +88,7 @@ async def get_note(chat_id, note_name):
             func.lower(Notes.name) == note_name,
             Notes.chat_id == str(chat_id)).first()
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def rm_note(chat_id, note_name):
@@ -109,7 +109,7 @@ async def rm_note(chat_id, note_name):
             return True
 
         else:
-            await SESSION.close()
+            SESSION.close()
             return False
 
 
@@ -118,7 +118,7 @@ async def get_all_chat_notes(chat_id):
         return SESSION.query(Notes).filter(
             Notes.chat_id == str(chat_id)).order_by(Notes.name.asc()).all()
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 def add_note_button_to_db(chat_id, note_name, b_name, url, same_line):
@@ -134,21 +134,21 @@ async def get_buttons(chat_id, note_name):
             Buttons.chat_id == str(chat_id),
             Buttons.note_name == note_name).order_by(Buttons.id).all()
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def num_notes():
     try:
         return SESSION.query(Notes).count()
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def num_chats():
     try:
         return SESSION.query(func.count(distinct(Notes.chat_id))).scalar()
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 def migrate_chat(old_chat_id, new_chat_id):

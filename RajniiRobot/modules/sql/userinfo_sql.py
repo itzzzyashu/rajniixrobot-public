@@ -39,7 +39,7 @@ INSERTION_LOCK = threading.RLock()
 
 async def get_user_me_info(user_id):
     userinfo = SESSION.query(UserInfo).get(user_id)
-    await SESSION.close()
+    SESSION.close()
     if userinfo:
         return userinfo.info
     return None
@@ -58,7 +58,7 @@ def set_user_me_info(user_id, info):
 
 async def get_user_bio(user_id):
     userbio = SESSION.query(UserBio).get(user_id)
-    await SESSION.close()
+    SESSION.close()
     if userbio:
         return userbio.bio
     return None

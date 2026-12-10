@@ -41,7 +41,7 @@ async def get_repo(chat_id, name):
     try:
         return SESSION.query(GitHub).get((str(chat_id), name))
     finally:
-        await SESSION.close()
+        SESSION.close()
 
 
 async def rm_repo(chat_id, name):
@@ -50,7 +50,7 @@ async def rm_repo(chat_id, name):
             SESSION.delete(repo)
             SESSION.commit()
             return True
-        await SESSION.close()
+        SESSION.close()
         return False
 
 
@@ -63,4 +63,4 @@ async def get_all_repos(chat_id):
             .all()
         )
     finally:
-        await SESSION.close()
+        SESSION.close()
