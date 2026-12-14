@@ -450,10 +450,10 @@ try:
     motor = AsyncIOMotorClient(MONGO_DB_URL)
     db = motor[MONGO_DB]
     engine = AIOEngine(motor, MONGO_DB)
-    LOGGER.info(f"[{BOT_NAME}] | Connected to Database • Asia/Mumbai • MongoDB Database (NOSQL)")
+    LOGGER.info(f"[{BOT_NAME}] | Connected to Database • Data Center • Asia/Mumbai • MongoDB Database (NoSQL)")
 except Exception as e:
     LOGGER.error(
-        f"[{BOT_NAME}] | Connection to Database Failed • Asia/Mumbai • MongoDB Database (NOSQL)\n"
+        f"[{BOT_NAME}] | Connection to Database Failed • Data Center • Asia/Mumbai • MongoDB Database (NoSQL)\n"
         f"Error: {e}\n{traceback.format_exc()}"
     )
 
@@ -463,10 +463,10 @@ try:
     REDIS_URL = f"redis://:{REDIS_PASSWORD}@{REDIS_ENDPOINT}"
     REDIS = StrictRedis.from_url(REDIS_URL, decode_responses=True)
     REDIS.ping()
-    LOGGER.info(f"[{BOT_NAME}] | Connected to Database • Data Center • Asia/Mumbai • Redis Database")
+    LOGGER.info(f"[{BOT_NAME}] | Connected to Database • Data Center • Asia/Mumbai • Redis Database (NoSQL)")
 except Exception as e:
     LOGGER.error(
-        f"[{BOT_NAME}] | Connection to Database Failed • Data Center • Asia/Mumbai • Redis Database\n"
+        f"[{BOT_NAME}] | Connection to Database Failed • Data Center • Asia/Mumbai • Redis Database (NoSQL)\n"
         f"Error: {e}\n{traceback.format_exc()}"
     )
 

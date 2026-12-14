@@ -1,43 +1,74 @@
-from sqlalchemy import Column, String, Numeric, Boolean
+import asyncio
+import threading
+
+from sqlalchemy import Column, String
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm.exc import NoResultFound
+
 from RajniiRobot.modules.sql import BASE, SESSION, engine
-from sqlalchemy import BIGINT
 
 
 class forceSubscribe(BASE):
-    __tablename__ = "forceSubscribe"
-    chat_id = Column(Numeric, primary_key=True)
-    channel = Column(String)
+  __tablename__ = "forceSubscribe"
+  chat_id = Column(String(32), primary_key=True)
+  channel = Column(String)
 
-    def __init__(self, chat_id, channel):
-        self.chat_id = chat_id
-        self.channel = channel
+  def __init__(self, chat_id, channel):
+    self.chat_id = str(chat_id)
+    self.channel = channel
 
 
 forceSubscribe.__table__.create(bind=engine, checkfirst=True)
+FS_LOCK = threading.RLock()
+
+
+def _fs_settings_sync(chat_id):
+  try:
+    return (
+        SESSION.query(forceSubscribe)
+        .filter(forceSubscribe.chat_id == str(chat_id))
+        .one()
+    )
+  except NoResultFound:
+    return None
+  except SQLAlchemyError:
+    SESSION.rollback()
+    raise
+  finally:
+    SESSION.remove()
 
 
 async def fs_settings(chat_id):
-    try:
-        return SESSION.query(forceSubscribe).filter(
-            forceSubscribe.chat_id == chat_id).one()
-    except:
-        return None
-    finally:
-        SESSION.close()
+  return await asyncio.to_thread(_fs_settings_sync, chat_id)
 
 
 def add_channel(chat_id, channel):
-    adder = SESSION.query(forceSubscribe).get(chat_id)
-    if adder:
+  with FS_LOCK:
+    try:
+      chat_key = str(chat_id)
+      adder = SESSION.get(forceSubscribe, chat_key)
+      if adder:
         adder.channel = channel
-    else:
-        adder = forceSubscribe(chat_id, channel)
-    SESSION.add(adder)
-    SESSION.commit()
+      else:
+        adder = forceSubscribe(chat_key, channel)
+      SESSION.add(adder)
+      SESSION.commit()
+    except SQLAlchemyError:
+      SESSION.rollback()
+      raise
+    finally:
+      SESSION.remove()
 
 
 def disapprove(chat_id):
-    rem = SESSION.query(forceSubscribe).get(chat_id)
-    if rem:
+  with FS_LOCK:
+    try:
+      rem = SESSION.get(forceSubscribe, str(chat_id))
+      if rem:
         SESSION.delete(rem)
         SESSION.commit()
+    except SQLAlchemyError:
+      SESSION.rollback()
+      raise
+    finally:
+      SESSION.remove()
