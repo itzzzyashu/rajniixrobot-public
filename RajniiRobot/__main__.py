@@ -1153,59 +1153,7 @@ async def main():
         _dbg_app_process_update._dbg_wrapped = True
         _PTBApplication.process_update = _dbg_app_process_update
 
-    _seen_handler_types = set()
-    for _h_list in RAJNI_PTB.handlers.values():
-        for _h in _h_list:
-            _htype = type(_h)
-            if _htype in _seen_handler_types or getattr(_htype.check_update, "_dbg_wrapped", False):
-                continue
-            _seen_handler_types.add(_htype)
-            _orig_h_chk = _htype.check_update
-
-            def _make_chk(_orig):
-                def _dbg_h_chk(self, update):
-                    msg = getattr(update, "effective_message", None)
-                    txt = getattr(msg, "text", None)
-                    is_cmd_txt = isinstance(txt, str) and txt.lstrip().startswith(("/", "?", ".", "~", "+"))
-                    try:
-                        res = _orig(self, update)
-                        if is_cmd_txt and hasattr(self, "commands"):
-                            LOGGER.info(
-                                "[DBG cmd_eval] text=%r grp_check type=%s cmds=%s chat_id=%s res=%r",
-                                txt[:40],
-                                type(self).__name__,
-                                sorted(getattr(self, "commands", [])),
-                                getattr(getattr(update, "effective_chat", None), "id", None),
-                                res,
-                            )
-                    except Exception as _chk_exc:
-                        if is_cmd_txt:
-                            LOGGER.exception(
-                                "[DBG chk_err] text=%r type=%s cb=%s err=%s",
-                                txt[:40],
-                                type(self).__name__,
-                                getattr(getattr(self, "callback", None), "__name__", repr(getattr(self, "callback", None))),
-                                _chk_exc,
-                            )
-                        raise
-                    if res is not None and res is not False and is_cmd_txt:
-                        cb = getattr(self, "callback", None)
-                        cb_name = getattr(cb, "__name__", repr(cb))
-                        h_list = RAJNI_PTB.handlers.get(0, [])
-                        idx = h_list.index(self) if self in h_list else -1
-                        LOGGER.info(
-                            "[DBG hit] text=%r group0_idx=%s type=%s cb=%s res=%r",
-                            txt[:40],
-                            idx,
-                            type(self).__name__,
-                            cb_name,
-                            res,
-                        )
-                    return res
-                _dbg_h_chk._dbg_wrapped = True
-                return _dbg_h_chk
-
-            _htype.check_update = _make_chk(_orig_h_chk)
+    LOGGER.debug("[DBG handlers_registered] groups=%s", {k: len(v) for k, v in RAJNI_PTB.handlers.items()})
 
     await RAJNI_PTB.start()
     LOGGER.info(f"[{BOT_NAME}] | PTB initialized and polling successfully.")
@@ -1271,7 +1219,6 @@ async def _cancel_pending_tasks(loop: asyncio.AbstractEventLoop) -> None:
         with contextlib.suppress(KeyboardInterrupt, asyncio.CancelledError, Exception):
             await asyncio.gather(*pending, return_exceptions=True)
 
-
 if __name__ == "__main__":
     LOGGER.info("=" * 50)
 
@@ -1326,6 +1273,13 @@ if __name__ == "__main__":
         )
         loop.run_until_complete(_run_shutdown())
     finally:
+        def _quiet_shutdown_exc(loop, context):
+            if isinstance(context.get("exception"), RecursionError):
+                return
+            loop.default_exception_handler(context)
+
+        with contextlib.suppress(Exception):
+            loop.set_exception_handler(_quiet_shutdown_exc)
         with contextlib.suppress(
             KeyboardInterrupt, asyncio.CancelledError, Exception
         ):
