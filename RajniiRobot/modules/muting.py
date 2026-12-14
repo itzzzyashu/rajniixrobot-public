@@ -149,7 +149,7 @@ async def button(update: Update, context: CallbackContext) -> str:
     chat = update.effective_chat
     admeme = await chat.get_member(user.id)
     match = re.match(r"cb_unmute\((.+?)\)", query.data)
-    if match and admeme.status == "administrator":
+    if match and admeme.status in ("administrator", "creator"):
 
         bot = context.bot
         user_id = match[1]
@@ -165,7 +165,7 @@ async def button(update: Update, context: CallbackContext) -> str:
               and user_member.can_send_media_messages
               and user_member.can_send_other_messages
               and user_member.can_add_web_page_previews):
-            update.effective_message.edit_tex(
+            await query.message.edit_text(
                 "This user already has the right to speak.")
         else:
             chat_permissions = ChatPermissions(
@@ -213,7 +213,7 @@ async def unmute(update: Update, context: CallbackContext) -> str:
         )
         return ""
 
-    member = await chat.get_member(user.id)
+    member = await chat.get_member(user_id)
 
     if member.status in ["kicked", "left"]:
         await message.reply_text(

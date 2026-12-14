@@ -253,10 +253,6 @@ DEV_USERS.add(OWNER_ID)
 # Credits Logger
 LOGGER.info(f"[{BOT_NAME}] | Activating TUU • Project #C437 | Licensed Under GPLv3.")
 LOGGER.info(f"[{BOT_NAME}] | [ACTIVATING #C437]: Initializing Required Clients")
-LOGGER.info(f"""[{BOT_NAME}] | Project Maintained By:
-• [github.com/TeamUltraUnion]
-• (telegram.me/TeamUnixSystem)
-\n""")
 
 ACCESS_TOKEN = os.getenv("TELEGRAPH_ACCESS_TOKEN")
 # Initialize Telegraph directly with the access token if present
@@ -474,12 +470,9 @@ except Exception as e:
         f"Error: {e}\n{traceback.format_exc()}"
     )
 
-LOGGER.info(
-    f"\n\n=======================================================\n"
-    f"[{BOT_NAME}] | TUU | Initialization Completed\n"
-    f"[{BOT_NAME}] | TUU | Visit @{UPDATES_LOGS} for Updates!!\n"
-    f"=======================================================\n\n\n"
-)
+
+LOGGER.info(f"[{BOT_NAME}] | Initialization Completed")
+LOGGER.info(f"[{BOT_NAME}] | Visit @{UPDATES_LOGS} for Updates!")
 
 apps = [client for client in (globals().get("telethn"), ubot) if client is not None]
 

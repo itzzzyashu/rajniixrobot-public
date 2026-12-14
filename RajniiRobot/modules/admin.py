@@ -1,4 +1,4 @@
-import os
+﻿import os
 import html
 import contextlib
 import requests
@@ -809,7 +809,7 @@ async def fullpromote(update: Update,
     #    can_promote_members = True
 
     result = requests.post(
-        f"https://api.telegram.org/bot{TOKEN}/promoteChatMember?chat_id={chat.id}&user_id={user_id}&can_change_info={bot_member.can_change_info}&can_post_messages={bot_member.can_post_messages}&can_edit_messages={bot_member.can_edit_messages}&can_delete_messages={bot_member.can_delete_messages}&can_invite_users={bot_member.can_invite_users}&can_promote_members={bot_member.can_promote_members}&can_restrict_members={bot_member.can_restrict_members}&can_pin_messages={bot_member.can_pin_messages}&can_manage_video_chats={can_manage_video_chats(chat.id, bot.id)}"
+        f"https://api.telegram.org/bot{TOKEN}/promoteChatMember?chat_id={chat.id}&user_id={user_id}&can_change_info={bot_member.can_change_info}&can_post_messages={bot_member.can_post_messages}&can_edit_messages={bot_member.can_edit_messages}&can_delete_messages={bot_member.can_delete_messages}&can_invite_users={bot_member.can_invite_users}&can_promote_members={bot_member.can_promote_members}&can_restrict_members={bot_member.can_restrict_members}&can_pin_messages={bot_member.can_pin_messages}&can_manage_video_chats={getattr(bot_member, 'can_manage_video_chats', False)}"
     )
     status = result.json()["ok"]
     if status is False:
@@ -907,7 +907,7 @@ async def middemote(update: Update,
             can_edit_messages=False,
             can_delete_messages=False,
             can_invite_users=True,
-            can_reict_members=False,
+            can_restrict_members=False,
             can_pin_messages=True,
             can_promote_members=False,
             #can_manage_video_chats=False
@@ -1228,7 +1228,7 @@ async def pin(update: Update, context: CallbackContext) -> str:
 
     if prev_message and is_group:
         try:
-            await bot.pinChatMessage(chat.id,
+            await bot.pin_chat_message(chat.id,
                                      prev_message.message_id,
                                      disable_notification=is_silent)
             await msg.reply_text(
@@ -1286,7 +1286,7 @@ async def unpin(update: Update, context: CallbackContext) -> None:
 
     if prev_message and is_group:
         try:
-            context.bot.unpinChatMessage(chat.id, prev_message.message_id)
+            await bot.unpin_chat_message(chat.id, prev_message.message_id)
             await msg.reply_text(
                 f"Unpinned <a href='{message_link}'>this message</a>.",
                 parse_mode=ParseMode.HTML,
@@ -1494,7 +1494,7 @@ async def permapin(update: Update, context: CallbackContext) -> None:
         await context.bot.send_message(chat_id, "Specify what to pin!")
 
     try:
-        await context.bot.pinChatMessage(chat_id, sendingmsg.message_id)
+        await context.bot.pin_chat_message(chat_id, sendingmsg.message_id)
     except BadRequest:
         await context.bot.send_message(chat_id,
                                        "I don't have access to message pins!")
@@ -1616,7 +1616,7 @@ async def permanent_pin(update: Update,
     get_permapin = sql.get_permapin(chat.id)
     if get_permapin and user.id != context.bot.id:
         try:
-            to_del = context.bot.pinChatMessage(chat.id,
+            to_del = await bot.pin_chat_message(chat.id,
                                                 get_permapin,
                                                 disable_notification=True)
         except BadRequest:
@@ -1762,14 +1762,19 @@ Tired of telegram's stupidity? well here you go
 
 __mod_name__ = "Admins"
 __command_list__ = [
-    "setdesc"
-    "setsticker"
-    "setgpic"
-    "delgpic"
-    "setgtitle"
-    "invitelink", "promote", "fullpromote", "lowpromote", "midpromote",
-    "demote", "admincache"
-    "unpin"
-    "pin"
+    "setdesc",
+    "setsticker",
+    "setgpic",
+    "delgpic",
+    "setgtitle",
+    "invitelink",
+    "promote",
+    "fullpromote",
+    "lowpromote",
+    "midpromote",
+    "demote",
+    "admincache",
+    "unpin",
+    "pin",
     "permapin"
 ]

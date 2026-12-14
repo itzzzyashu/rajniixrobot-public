@@ -365,7 +365,7 @@ RAJNI_PTB.add_handler(
 RAJNI_PTB.add_handler(
     CommandHandler("setflood", set_flood, filters=filters.ChatType.GROUPS))
 RAJNI_PTB.add_handler(CommandHandler(
-    "setfloodmode", set_flood_mode))  # , filters.ChatType.GROUPS)
+    "setfloodmode", set_flood_mode, filters=filters.ChatType.GROUPS))
 RAJNI_PTB.add_handler(
     CallbackQueryHandler(flood_button, pattern=r"unmute_flooder"))
 RAJNI_PTB.add_handler(

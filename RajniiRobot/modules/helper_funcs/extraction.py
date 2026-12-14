@@ -1,4 +1,4 @@
-from typing import List, Optional, Tuple
+﻿from typing import List, Optional, Tuple
 
 from telegram import Message, MessageEntity
 from telegram.error import BadRequest
@@ -58,7 +58,8 @@ async def extract_user_and_text(
         user_id = ent.user.id
         text = msg_text[ent.offset + ent.length :]
     elif args and args[0].startswith("@"):
-        user_id = await get_user_id(args[0])
+        clean_username = args[0].rstrip(",.;!?")
+        user_id = await get_user_id(clean_username)
         if not user_id:
             await message.reply_text(
                 "No idea who this user is. You'll be able to interact with them if you "
@@ -125,7 +126,8 @@ async def extract_unt_fedban(
         user_id = ent.user.id
         text = msg_text[ent.offset + ent.length :]
     elif args and args[0].startswith("@"):
-        user_id = await get_user_id(args[0])
+        clean_username = args[0].rstrip(",.;!?")
+        user_id = await get_user_id(clean_username)
         if not user_id:
             await message.reply_text(
                 "I don't have users on my DB. You will be able to interact with them if you "

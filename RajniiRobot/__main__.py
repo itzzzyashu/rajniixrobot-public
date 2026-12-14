@@ -107,7 +107,7 @@ for module_name in ALL_MODULES:
         if imported_module.__mod_name__.lower() not in IMPORTED:
             IMPORTED[imported_module.__mod_name__.lower()] = imported_module
         else:
-            raise Exception(f"Can't have two modules with the same name: {module_name}. Please change one.")
+            raise Exception(f"[{BOT_NAME}] | Can't have two modules with the same name: {module_name}. Please change one.")
 
         # Add to helpable, migrateable, and other lists if attributes exist
         if hasattr(imported_module, "__help__") and imported_module.__help__:
@@ -140,12 +140,12 @@ for module_name in ALL_MODULES:
     except Exception as e:
         # Log the error and add the module to the failed list
         FAILED_PLUGINS.append(module_name)
-        LOGGER.error(f"Failed to load plugin {module_name}: {e}: {traceback.format_exc()}")
+        LOGGER.error(f"[{BOT_NAME}] | Failed to load plugin {module_name}: {e}: {traceback.format_exc()}")
 
 # Log the loaded and failed plugins
-LOGGER.info(f"\n\n-------------------------------\nSuccessfully loaded plugins: {SUCCESS_PLUGINS}\n\n")
+LOGGER.info(f"[{BOT_NAME}] | Successfully loaded plugins: {SUCCESS_PLUGINS}\n\n")
 if FAILED_PLUGINS:
-    LOGGER.warning(f"\n\n-------------------------------\nFailed to load plugins: {FAILED_PLUGINS}\n\n")
+    LOGGER.warning(f"[{BOT_NAME}] | Failed to load plugins: {FAILED_PLUGINS}\n\n")
 
 
 # Get Readable Time Format
@@ -182,12 +182,12 @@ async def test(update: Update, context: CallbackContext):
     # await update.effective_message.reply_text("Hola tester! _I_ *have* `markdown`", parse_mode=ParseMode.MARKDOWN)
     if update.effective_message:
         await update.effective_message.reply_text("This person edited a message")
-        LOGGER.debug(update.effective_message)
+        LOGGER.debug(f"[{BOT_NAME}] | Debug: ", update.effective_message)
 
 
 async def error_handler(update: object, context: CallbackContext):
     """Log the error and send a telegram message to notify the developer."""
-    LOGGER.error(msg="Exception while handling an update:", exc_info=context.error)
+    LOGGER.error(msg=f"[{BOT_NAME}] | Exception while handling an update: ", exc_info=context.error)
     if context.error is not None:
         tb = "".join(
             traceback.format_exception(
@@ -240,7 +240,7 @@ async def error_callback(_: object, context: CallbackContext):
 
 async def _reply_gif_or_text(message, gif_url: str | None, text: str, reply_markup=None, parse_mode=None):
     LOGGER.info(
-        "[DBG _reply_gif_or_text] chat_id=%s has_gif=%s text_len=%s parse_mode=%s",
+        f"[{BOT_NAME}] | [DBG _reply_gif_or_text] chat_id=%s has_gif=%s text_len=%s parse_mode=%s",
         getattr(getattr(message, "chat", None), "id", None),
         bool(gif_url),
         len(text) if text is not None else 0,
@@ -254,10 +254,10 @@ async def _reply_gif_or_text(message, gif_url: str | None, text: str, reply_mark
                 parse_mode=parse_mode,
                 reply_markup=reply_markup,
             )
-            LOGGER.info("[DBG _reply_gif_or_text] reply_animation succeeded")
+            LOGGER.info(f"[{BOT_NAME}] | [DBG _reply_gif_or_text] reply_animation succeeded")
             return res
         except TelegramError as exc:
-            LOGGER.warning("[DBG _reply_gif_or_text] reply_animation failed (%s); falling back to reply_text", exc)
+            LOGGER.warning(f"[{BOT_NAME}] | [DBG _reply_gif_or_text] reply_animation failed (%s); falling back to reply_text", exc)
 
     res = await message.reply_text(
         text=text,
@@ -265,7 +265,7 @@ async def _reply_gif_or_text(message, gif_url: str | None, text: str, reply_mark
         reply_markup=reply_markup,
         link_preview_options=LinkPreviewOptions(is_disabled=True),
     )
-    LOGGER.info("[DBG _reply_gif_or_text] reply_text fallback succeeded")
+    LOGGER.info(f"[{BOT_NAME}] | [DBG _reply_gif_or_text] reply_text fallback succeeded")
     return res
 
 
@@ -276,7 +276,7 @@ async def start(update: Update, context: CallbackContext):
     msg = update.effective_message
     args = context.args or []
     LOGGER.info(
-        "[DBG start] chat_id=%s chat_type=%s user_id=%s args=%s text=%r",
+        f"[{BOT_NAME}] | [DBG start] chat_id=%s chat_type=%s user_id=%s args=%s text=%r",
         getattr(chat, "id", None),
         getattr(chat, "type", None),
         getattr(update.effective_user, "id", None),
@@ -288,15 +288,15 @@ async def start(update: Update, context: CallbackContext):
     if chat and chat.type == ChatType.PRIVATE:
         if len(args) >= 1:
             arg_lower = args[0].lower()
-            LOGGER.info("[DBG start] private deep-link arg_lower=%r", arg_lower)
+            LOGGER.info(f"[{BOT_NAME}] | [DBG start] private deep-link arg_lower=%r", arg_lower)
             if arg_lower == "help":
-                LOGGER.info("[DBG start] branching to send_help")
+                LOGGER.info(f"[{BOT_NAME}] | [DBG start] branching to send_help")
                 await send_help(context, chat.id, HELP_SECTION_STRING)
             elif arg_lower.startswith("ghelp_"):
                 mod = arg_lower.split("_", 1)[1]
-                LOGGER.info("[DBG start] ghelp mod=%r in_helpable=%s", mod, bool(HELPABLE.get(mod, False)))
+                LOGGER.info(f"[{BOT_NAME}] | [DBG start] ghelp mod=%r in_helpable=%s", mod, bool(HELPABLE.get(mod, False)))
                 if not HELPABLE.get(mod, False):
-                    LOGGER.warning("[DBG start] unknown ghelp module %r; returning early", mod)
+                    LOGGER.warning(f"[{BOT_NAME}] | [DBG start] unknown ghelp module %r; returning early", mod)
                     return
                 await send_help(
                     context,
@@ -310,26 +310,26 @@ async def start(update: Update, context: CallbackContext):
                     ]),
                 )
             elif arg_lower == "markdownhelp":
-                LOGGER.info("[DBG start] branching to extras.markdown_help_sender")
+                LOGGER.info(f"[{BOT_NAME}] | [DBG start] branching to extras.markdown_help_sender")
                 await IMPORTED["extras"].markdown_help_sender(update, context)
             elif arg_lower == "disasters":
-                LOGGER.info("[DBG start] branching to disasters.send_disasters")
+                LOGGER.info(f"[{BOT_NAME}] | [DBG start] branching to disasters.send_disasters")
                 await IMPORTED["disasters"].send_disasters(update, context)
             elif arg_lower.startswith("stngs_"):
                 match = re.match(r"stngs_(.*)", arg_lower)
                 if match:
                     chat_id = int(match.group(1))
-                    LOGGER.info("[DBG start] stngs target chat_id=%s", chat_id)
+                    LOGGER.info(f"[{BOT_NAME}] | [DBG start] stngs target chat_id=%s", chat_id)
                     target_chat = await context.bot.get_chat(chat_id)
                     is_admin = await is_user_admin(target_chat, update.effective_user.id)
                     await send_settings(chat_id, update.effective_user.id, user=not is_admin)
             elif args[0][1:].isdigit() and "rules" in IMPORTED:
-                LOGGER.info("[DBG start] branching to rules.send_rules")
+                LOGGER.info(f"[{BOT_NAME}] | [DBG start] branching to rules.send_rules")
                 await IMPORTED["rules"].send_rules(update, args[0], from_pm=True)
             else:
-                LOGGER.warning("[DBG start] private arg %r did not match any branch", args[0])
+                LOGGER.warning(f"[{BOT_NAME}] | [DBG start] private arg %r did not match any branch", args[0])
         else:
-            LOGGER.info("[DBG start] formatting START_SECTION_STRING (bot_pic_set=%s)", bool(BOT_START_PIC))
+            LOGGER.info(f"[{BOT_NAME}] | [DBG start] formatting START_SECTION_STRING (bot_pic_set=%s)", bool(BOT_START_PIC))
             formatted = START_SECTION_STRING.format(
                 escape_markdown(context.bot.first_name, version=1),
                 BOT_START_PIC,
@@ -337,7 +337,7 @@ async def start(update: Update, context: CallbackContext):
                 sql.num_users(),
                 sql.num_chats(),
             )
-            LOGGER.info("[DBG start] formatted len=%s; calling msg.reply_text", len(formatted))
+            LOGGER.info(f"[{BOT_NAME}] | [DBG start] formatted len=%s; calling msg.reply_text", len(formatted))
             await msg.reply_text(
                 formatted,
                 parse_mode=ParseMode.MARKDOWN,
@@ -359,9 +359,9 @@ async def start(update: Update, context: CallbackContext):
                     ],
                 ]),
             )
-            LOGGER.info("[DBG start] private reply_text completed")
+            LOGGER.info(f"[{BOT_NAME}] | [DBG start] private reply_text completed")
     else:
-        LOGGER.info("[DBG start] non-private/group branch; calling _reply_gif_or_text")
+        LOGGER.info(f"[{BOT_NAME}] | [DBG start] non-private/group branch; calling _reply_gif_or_text")
         await _reply_gif_or_text(
             msg,
             BOT_START_GIF,
@@ -378,13 +378,13 @@ async def start(update: Update, context: CallbackContext):
                 ],
             ]),
         )
-        LOGGER.info("[DBG start] group _reply_gif_or_text completed")
+        LOGGER.info(f"[{BOT_NAME}] | [DBG start] group _reply_gif_or_text completed")
 
 
 # Help Handler
 async def send_help(context: CallbackContext, chat_id: int, text: str, keyboard=None):
     LOGGER.info(
-        "[DBG send_help] chat_id=%s text_len=%s custom_keyboard=%s helpable_count=%s",
+        f"[{BOT_NAME}] | [DBG send_help] chat_id=%s text_len=%s custom_keyboard=%s helpable_count=%s",
         chat_id,
         len(text) if text is not None else 0,
         keyboard is not None,
@@ -399,7 +399,7 @@ async def send_help(context: CallbackContext, chat_id: int, text: str, keyboard=
         link_preview_options=LinkPreviewOptions(is_disabled=True),
         reply_markup=keyboard,
     )
-    LOGGER.info("[DBG send_help] send_message completed for chat_id=%s", chat_id)
+    LOGGER.info(f"[{BOT_NAME}] | [DBG send_help] send_message completed for chat_id=%s", chat_id)
 
 
 # Help Buttons Callback
@@ -460,14 +460,14 @@ async def get_help(update: Update, context: CallbackContext):
     msg: Optional[Message] = update.effective_message
     args = msg.text.split(None, 1) if msg and msg.text else []
     LOGGER.info(
-        "[DBG get_help] chat_id=%s chat_type=%s user_id=%s args=%s",
+        f"[{BOT_NAME}] | [DBG get_help] chat_id=%s chat_type=%s user_id=%s args=%s",
         getattr(chat, "id", None),
         getattr(chat, "type", None),
         getattr(update.effective_user, "id", None),
         args,
     )
     if chat is None:
-        LOGGER.warning("[DBG get_help] update.effective_chat is None; returning")
+        LOGGER.warning(f"[{BOT_NAME}] | [DBG get_help] update.effective_chat is None; returning")
         return
     if chat.type != ChatType.PRIVATE:
         LOGGER.info("[DBG get_help] non-private chat; calling _reply_gif_or_text")
@@ -484,7 +484,7 @@ async def get_help(update: Update, context: CallbackContext):
         return
     elif len(args) >= 2 and any(args[1].lower() == x for x in HELPABLE):
         module = args[1].lower()
-        LOGGER.info("[DBG get_help] module help requested for %r", module)
+        LOGGER.info(f"[{BOT_NAME}] | [DBG get_help] module help requested for %r", module)
         text = f"Here is the available help for the *{HELPABLE[module].__mod_name__}* module:\n" + HELPABLE[module].__help__
         await send_help(
             context,
@@ -503,7 +503,7 @@ async def get_help(update: Update, context: CallbackContext):
             ]),
         )
     else:
-        LOGGER.info("[DBG get_help] formatting main HELP_SECTION_STRING")
+        LOGGER.info(f"[{BOT_NAME}] | [DBG get_help] formatting main HELP_SECTION_STRING")
         help_text = HELP_SECTION_STRING.format(context.bot.first_name, SUPPORT_CHAT, SUPPORT_CHAT)
         await send_help(context, chat.id, help_text)
 
@@ -801,7 +801,7 @@ async def settings_button(update: Update, context: CallbackContext):
         if excp.message in ("Message is not modified", "Query_id_invalid", "Message can't be deleted"):
             pass
         else:
-            LOGGER.exception("Exception in settings buttons. %s", str(query.data))
+            LOGGER.exception(f"[{BOT_NAME}] | Exception in settings buttons. %s", str(query.data))
 
 
 async def get_settings(update: Update, context: CallbackContext):
@@ -892,36 +892,36 @@ async def migrate_chats(update: Update, context: CallbackContext):
     else:
         return
 
-    LOGGER.info("Migrating from %s, to %s", old_chat, new_chat)
+    LOGGER.info(f"[{BOT_NAME}] | Migrating from %s, to %s", old_chat, new_chat)
     for mod in MIGRATEABLE:
         with contextlib.suppress(KeyError, AttributeError):
             await mod.__migrate__(old_chat, new_chat)
-    LOGGER.info("Successfully migrated!")
+    LOGGER.info(f"[{BOT_NAME}] | Successfully migrated!")
 
 
 async def safe_telethon_start():
     if telethn is None:
-        LOGGER.warning("Telethon client is None; skipping.")
+        LOGGER.warning(f"[{BOT_NAME}] | Telethon client is None; skipping.")
         return False
 
     while True:
         try:
             await telethn.start(bot_token=TOKEN)
-            LOGGER.info("Telethon bot started successfully.")
+            LOGGER.info(f"[{BOT_NAME}] | Telethon bot started successfully.")
             return True
         except FloodWaitError as e:
             wait = int(e.seconds) + 10
-            LOGGER.warning(f"Telethon FloodWait: sleeping {wait}s")
+            LOGGER.warning(f"[{BOT_NAME}] | Telethon FloodWait: sleeping {wait}s")
             await asyncio.sleep(wait)
         except Exception as e:
-            LOGGER.error(f"Telethon failed to start: {e}")
-            LOGGER.error(traceback.format_exc())
+            LOGGER.error(f"[{BOT_NAME}] | Telethon failed to start: {e}")
+            LOGGER.error(f"[{BOT_NAME}] |\n\n", traceback.format_exc())
             return False
 
 
 async def userbot_safe_start(client, name):
     if client is None:
-        LOGGER.warning(f"{name} client is None; skipping.")
+        LOGGER.warning(f"[{BOT_NAME}] | {name} client is None; skipping.")
         return False
 
     while True:
@@ -929,7 +929,7 @@ async def userbot_safe_start(client, name):
             await client.connect()
             if not await client.is_user_authorized():
                 LOGGER.warning(
-                    f"{name} session is missing, expired, or unauthorized. "
+                    f"[{BOT_NAME}] | {name} session is missing, expired, or unauthorized. "
                     "Skipping userbot startup (set a valid STRING_SESSION to enable it)."
                 )
                 await client.disconnect()
@@ -942,16 +942,16 @@ async def userbot_safe_start(client, name):
             return True
         except FloodWaitError as e:
             wait = int(e.seconds) + 10
-            LOGGER.warning(f"{name} FloodWait: sleeping {wait}s")
+            LOGGER.warning(f"[{BOT_NAME}] | {name} FloodWait: sleeping {wait}s")
             await asyncio.sleep(wait)
         except Exception as e:
-            LOGGER.error(f"{name} failed: {e}")
-            LOGGER.error(traceback.format_exc())
+            LOGGER.error(f"[{BOT_NAME}] | {name} failed: {e}")
+            LOGGER.error(f"[{BOT_NAME}] |\n\n", traceback.format_exc())
             return False
 
 
 async def start_clients():
-    LOGGER.info("Starting all Telegram clients concurrently...")
+    LOGGER.info(f"[{BOT_NAME}] | Starting all Telegram clients concurrently...")
     results = await asyncio.gather(
         safe_telethon_start(),
         userbot_safe_start(ubot, "Userbot"),
@@ -981,10 +981,10 @@ def setup_handlers():
     RAJNI_PTB.add_handler(CallbackQueryHandler(antispam_setup_handler, pattern=r"antispam_setup_section"))
     RAJNI_PTB.add_handler(MessageHandler(filters.StatusUpdate.MIGRATE, migrate_chats))
     RAJNI_PTB.add_error_handler(error_handler)
-    LOGGER.info("[DBG setup_handlers] Registered start, get_help, and callback/message handlers")
+    LOGGER.info(f"[{BOT_NAME}] | [DBG setup_handlers] Registered start, get_help, and callback/message handlers")
     
     for grp, h_list in sorted(RAJNI_PTB.handlers.items()):
-        LOGGER.info("[DBG handlers_dump] group=%s count=%s", grp, len(h_list))
+        LOGGER.info(f"[{BOT_NAME}] | [DBG handlers_dump] group=%s count=%s", grp, len(h_list))
         for idx, h in enumerate(h_list):
             cmds = getattr(h, "commands", None)
             cb_name = getattr(getattr(h, "callback", None), "__name__", repr(getattr(h, "callback", None)))
@@ -996,7 +996,7 @@ def setup_handlers():
                 )
             ):
                 LOGGER.info(
-                    "[DBG handlers_dump]   [%s] type=%s cmds=%s cb=%s",
+                    f"[{BOT_NAME}] | [DBG handlers_dump]   [%s] type=%s cmds=%s cb=%s",
                     idx,
                     type(h).__name__,
                     cmds,
@@ -1034,25 +1034,25 @@ async def shutdown():
         if RAJNI_PTB.updater and RAJNI_PTB.updater.running:
             await RAJNI_PTB.updater.stop()
         await RAJNI_PTB.shutdown()
-        LOGGER.info("PTB closed cleanly.")
+        LOGGER.info(f"[{BOT_NAME}] | PTB closed cleanly.")
     except Exception as e:
-        LOGGER.error(f"Error stopping PTB: {e}")
+        LOGGER.error(f"[{BOT_NAME}] | Error stopping PTB: {e}")
 
     # 2. Shutdown Telethon Clients (Main Telethon + Telethon Userbot)
     for telethon_client, name in [(telethn, "Telethon Main"), (ubot, "Userbot")]:
         try:
             if telethon_client and telethon_client.is_connected():
                 await telethon_client.disconnect()
-            LOGGER.info(f"{name} disconnected cleanly.")
+            LOGGER.info(f"[{BOT_NAME}] | {name} disconnected cleanly.")
         except Exception as e:
-            LOGGER.error(f"Error disconnecting {name}: {e}")
+            LOGGER.error(f"[{BOT_NAME}] | Error disconnecting {name}: {e}")
 
     # 3. Final session cleanup
     try:
         if callable(globals().get("close_http_client")):
             await close_http_client()
     except Exception as e:
-        LOGGER.error(f"Error closing HTTPX client: {e}")
+        LOGGER.error(f"[{BOT_NAME}] | Error closing HTTPX client: {e}")
 
     try:
         await close_aiohttp_session()
@@ -1072,7 +1072,7 @@ async def main():
     http_status = await init_http_client()
 
     if not http_status:
-        raise RuntimeError("HTTPX client initialization failed.")
+        raise RuntimeError(f"[{BOT_NAME}] | HTTPX client initialization failed.")
 
     await init_arq_client(session_status["aiohttpsession"])
     await start_clients()
@@ -1133,23 +1133,43 @@ async def main():
 
             def _make_chk(_orig):
                 def _dbg_h_chk(self, update):
-                    res = _orig(self, update)
-                    if res is not None and res is not False:
-                        msg = getattr(update, "effective_message", None)
-                        txt = getattr(msg, "text", None)
-                        if isinstance(txt, str) and txt.lstrip().startswith(("/start", "/help")):
-                            cb = getattr(self, "callback", None)
-                            cb_name = getattr(cb, "__name__", repr(cb))
-                            h_list = RAJNI_PTB.handlers.get(0, [])
-                            idx = h_list.index(self) if self in h_list else -1
+                    msg = getattr(update, "effective_message", None)
+                    txt = getattr(msg, "text", None)
+                    is_cmd_txt = isinstance(txt, str) and txt.lstrip().startswith(("/", "?", ".", "~", "+"))
+                    try:
+                        res = _orig(self, update)
+                        if is_cmd_txt and hasattr(self, "commands"):
                             LOGGER.info(
-                                "[DBG hit] text=%r group0_idx=%s type=%s cb=%s res=%r",
+                                "[DBG cmd_eval] text=%r grp_check type=%s cmds=%s chat_id=%s res=%r",
                                 txt[:40],
-                                idx,
                                 type(self).__name__,
-                                cb_name,
+                                sorted(getattr(self, "commands", [])),
+                                getattr(getattr(update, "effective_chat", None), "id", None),
                                 res,
                             )
+                    except Exception as _chk_exc:
+                        if is_cmd_txt:
+                            LOGGER.exception(
+                                "[DBG chk_err] text=%r type=%s cb=%s err=%s",
+                                txt[:40],
+                                type(self).__name__,
+                                getattr(getattr(self, "callback", None), "__name__", repr(getattr(self, "callback", None))),
+                                _chk_exc,
+                            )
+                        raise
+                    if res is not None and res is not False and is_cmd_txt:
+                        cb = getattr(self, "callback", None)
+                        cb_name = getattr(cb, "__name__", repr(cb))
+                        h_list = RAJNI_PTB.handlers.get(0, [])
+                        idx = h_list.index(self) if self in h_list else -1
+                        LOGGER.info(
+                            "[DBG hit] text=%r group0_idx=%s type=%s cb=%s res=%r",
+                            txt[:40],
+                            idx,
+                            type(self).__name__,
+                            cb_name,
+                            res,
+                        )
                     return res
                 _dbg_h_chk._dbg_wrapped = True
                 return _dbg_h_chk

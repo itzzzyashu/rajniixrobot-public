@@ -1,4 +1,4 @@
-from typing import Union
+﻿from typing import Union
 from future.utils import string_types
 from telegram import Update
 from telegram.constants import ParseMode, ChatType
@@ -116,9 +116,16 @@ if is_module_loaded(FILENAME):
 
                         LOGGER.info("[DBG disable] cmd=%r MATCHED; returning args=%s", cmd_name, args)
                         return args, filter_result
+
                     LOGGER.warning("[DBG disable] cmd=%r filter_result falsy -> False", cmd_name)
                     return False
             return None
+            def collect_additional_context(self, context, update, application, check_result):
+                if isinstance(check_result, (tuple, list)) and check_result:
+                    context.args = check_result[0] if isinstance(check_result[0], list) else []
+                else:
+                    msg = update.effective_message if isinstance(update, Update) else None
+                    context.args = msg.text.split()[1:] if msg and msg.text else []
 
     class DisableAbleMessageHandler(MessageHandler):
 
@@ -230,7 +237,7 @@ if is_module_loaded(FILENAME):
             if enable_cmd.startswith(CMD_STARTERS):
                 enable_cmd = enable_cmd[1:]
 
-            if sql.enable_command(chat.id, enable_cmd):
+            if sql.enable_command(chat_id, enable_cmd):
                 if conn:
                     text = f"Enabled the use of `{enable_cmd}` command in *{chat_name}*!"
                 else:
@@ -290,7 +297,7 @@ if is_module_loaded(FILENAME):
             chat = update.effective_chat
             chat_id = update.effective_chat.id
 
-        text = build_curr_disabled(chat.id)
+        text = build_curr_disabled(chat_id)
         await send_message(update.effective_message,
                      text,
                      parse_mode=ParseMode.MARKDOWN)

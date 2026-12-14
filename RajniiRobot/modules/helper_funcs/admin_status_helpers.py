@@ -1,4 +1,4 @@
-from enum import Enum
+﻿from enum import Enum
 from time import perf_counter
 from typing import Optional
 
@@ -26,13 +26,13 @@ SUPPORT_USERS = list(SUPPORT_USERS) + list(SUDO_USERS)
 
 
 class AdminPerms(Enum):
-    CAN_RESTRICT_MEMBERS = "Can Restrict Members"
-    CAN_PROMOTE_MEMBERS = "Can Promote Members"
-    CAN_INVITE_USERS = "Can Invite Users"
-    CAN_DELETE_MESSAGES = "Can Delete Messages"
-    CAN_CHANGE_INFO = "Can Change Info"
-    CAN_PIN_MESSAGES = "Can Pin Messages"
-    IS_ANONYMOUS = "Is Anonymous"
+    CAN_RESTRICT_MEMBERS = "can_restrict_members"
+    CAN_PROMOTE_MEMBERS = "can_promote_members"
+    CAN_INVITE_USERS = "can_invite_users"
+    CAN_DELETE_MESSAGES = "can_delete_messages"
+    CAN_CHANGE_INFO = "can_change_info"
+    CAN_PIN_MESSAGES = "can_pin_messages"
+    IS_ANONYMOUS = "is_anonymous"
 
 
 class ChatStatus(Enum):

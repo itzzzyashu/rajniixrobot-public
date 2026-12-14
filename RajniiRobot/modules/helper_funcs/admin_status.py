@@ -33,7 +33,8 @@ def _has_permission(member: ChatMember, permission: Optional[AdminPerms]) -> boo
         return True
     if permission is None:
         return member.status in ("administrator", "creator")
-    return bool(getattr(member, permission.value, False))
+    attr_name = permission.value if isinstance(permission, AdminPerms) else str(permission)
+    return bool(getattr(member, attr_name, False))
 
 
 async def bot_is_admin(

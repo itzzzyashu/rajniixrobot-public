@@ -26,3 +26,5 @@ updates.txt
 _full_syntax_check.py
 missing_awaits.txt
 .pybox/
+main_*.txt
+debugdispatcherhandlers.txt
