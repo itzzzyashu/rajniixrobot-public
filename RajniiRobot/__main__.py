@@ -846,20 +846,12 @@ async def donate(update: Update, context: CallbackContext):
       ],
       [
           InlineKeyboardButton(
-              text="Follow TeamUltraUnion (Github)",
-              url="https://github.com/TeamUltraUnion",
-          )
-      ],
-      [
-          InlineKeyboardButton(
-              text="Team Unix", url="https://telegram.me/TeamUnixSystem"
-          ),
-          InlineKeyboardButton(
               text="Mystical Illusion",
               url="https://telegram.com/MysticalIllusion",
-          ),
-      ],
+          )
+      ]
   ]
+  
   if chat.type == ChatType.PRIVATE:
     has_donation_url = isinstance(DONATION_LINK, str) and DONATION_LINK.strip().startswith((
         "http://",
