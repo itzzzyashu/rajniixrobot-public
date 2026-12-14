@@ -3,7 +3,6 @@ import contextlib
 import html
 import importlib
 
-# needed to dynamically load modules
 import json
 import re
 import signal
@@ -334,8 +333,8 @@ async def start(update: Update, context: CallbackContext):
                 escape_markdown(context.bot.first_name, version=1),
                 BOT_START_PIC,
                 escape_markdown(uptime, version=1),
-                sql.num_users(),
-                sql.num_chats(),
+                await sql.num_users(),
+                await sql.num_chats(),
             )
             LOGGER.info(f"[{BOT_NAME}] | [DBG start] formatted len=%s; calling msg.reply_text", len(formatted))
             await msg.reply_text(
@@ -549,8 +548,8 @@ async def about_callback_handler(update: Update, context: CallbackContext):
                 escape_markdown(context.bot.first_name, version=1),
                 BOT_START_PIC,
                 escape_markdown(uptime, version=1),
-                sql.num_users(),
-                sql.num_chats(),
+                await sql.num_users(),
+                await sql.num_chats(),
             ),
             reply_markup=InlineKeyboardMarkup([
                 [
@@ -829,56 +828,88 @@ async def get_settings(update: Update, context: CallbackContext):
         await send_settings(chat.id, user.id, user=True)
 
 
-# Donate Section Handler
 async def donate(update: Update, context: CallbackContext):
-    user = update.effective_message.from_user
-    chat: Optional[Chat] = update.effective_chat
-    bot = context.bot
-    donate_promotional_buttons = [
-        [
-            InlineKeyboardButton(text="Updates", url=f"https://telegram.me/{UPDATES_LOGS}"),
-            InlineKeyboardButton(text="Support", url=f"https://telegram.me/{SUPPORT_CHAT}"),
-            InlineKeyboardButton(text="Global", url=f"https://telegram.me/{GLOBAL_LOGS}"),
-        ],
-        [
-            InlineKeyboardButton(text="Follow TeamUltraUnion (Github)", url="https://github.com/TeamUltraUnion")
-        ],
-        [
-            InlineKeyboardButton(text="Team Unix", url="https://telegram.me/TeamUnixSystem"),
-            InlineKeyboardButton(text="Mystical Illusion", url="https://telegram.com/MysticalIllusion"),
-        ],
-    ]
-    if chat.type == ChatType.PRIVATE:
-        await update.effective_message.reply_text(
-            text=DONATE_SECTION_STRING,
-            parse_mode=ParseMode.MARKDOWN,
-            link_preview_options=LinkPreviewOptions(is_disabled=False),
-            reply_markup=InlineKeyboardMarkup([
-                [InlineKeyboardButton(text="Donate Now", url=DONATION_LINK)]
-            ]),
-        )
-        if OWNER_ID != 254318997 and DONATION_LINK:
-            await update.effective_message.reply_text(
-                text="Thanks for supporting us! :D\nYou can join our Group & Channels instead too ;)",
-                link_preview_options=LinkPreviewOptions(is_disabled=True),
-                parse_mode=ParseMode.MARKDOWN,
-                reply_markup=InlineKeyboardMarkup(donate_promotional_buttons),
+  user = update.effective_message.from_user
+  chat: Optional[Chat] = update.effective_chat
+  bot = context.bot
+  donate_promotional_buttons = [
+      [
+          InlineKeyboardButton(
+              text="Updates", url=f"https://telegram.me/{UPDATES_LOGS}"
+          ),
+          InlineKeyboardButton(
+              text="Support", url=f"https://telegram.me/{SUPPORT_CHAT}"
+          ),
+          InlineKeyboardButton(
+              text="Global", url=f"https://telegram.me/{GLOBAL_LOGS}"
+          ),
+      ],
+      [
+          InlineKeyboardButton(
+              text="Follow TeamUltraUnion (Github)",
+              url="https://github.com/TeamUltraUnion",
+          )
+      ],
+      [
+          InlineKeyboardButton(
+              text="Team Unix", url="https://telegram.me/TeamUnixSystem"
+          ),
+          InlineKeyboardButton(
+              text="Mystical Illusion",
+              url="https://telegram.com/MysticalIllusion",
+          ),
+      ],
+  ]
+  if chat.type == ChatType.PRIVATE:
+    has_donation_url = isinstance(DONATION_LINK, str) and DONATION_LINK.strip().startswith((
+        "http://",
+        "https://",
+        "tg://",
+    ))
+    donate_markup = (
+        InlineKeyboardMarkup([[
+            InlineKeyboardButton(
+                text="Donate Now", url=DONATION_LINK.strip()
             )
-    else:
-        try:
-            await bot.send_message(
-                user.id,
-                DONATE_SECTION_STRING,
-                parse_mode=ParseMode.MARKDOWN,
-                link_preview_options=LinkPreviewOptions(is_disabled=True),
-            )
-            await update.effective_message.reply_text(
-                text="I'm free for everyone❤️\njust donate by join updates channel & support chat as well.",
-                reply_markup=InlineKeyboardMarkup(donate_promotional_buttons),
-            )
-        except Forbidden:
-            await update.effective_message.reply_text("Contact me in PM first to get donation information.")
-
+        ]])
+        if has_donation_url
+        else None
+    )
+    await update.effective_message.reply_text(
+        text=DONATE_SECTION_STRING,
+        parse_mode=ParseMode.MARKDOWN,
+        link_preview_options=LinkPreviewOptions(is_disabled=False),
+        reply_markup=donate_markup,
+    )
+    if OWNER_ID != 254318997:
+      await update.effective_message.reply_text(
+          text=(
+              "Thanks for supporting us! :D\nYou can join our Group & Channels"
+              " instead too ;)"
+          ),
+          link_preview_options=LinkPreviewOptions(is_disabled=True),
+          parse_mode=ParseMode.MARKDOWN,
+          reply_markup=InlineKeyboardMarkup(donate_promotional_buttons),
+      )
+  else:
+    try:
+      await bot.send_message(
+          user.id,
+          DONATE_SECTION_STRING,
+          parse_mode=ParseMode.MARKDOWN,
+          link_preview_options=LinkPreviewOptions(is_disabled=True),
+      )
+      await update.effective_message.reply_text(
+          text=(
+              "I'm free for everyone❤️\njust donate by join updates channel &"
+              " support chat as well."
+          ),
+          reply_markup=InlineKeyboardMarkup(donate_promotional_buttons),
+      )
+    except Forbidden:
+      await update.effective_message.reply_text(
+          "Contact me in PM first to get donation information."
+      )
 
 # Chats Migration
 async def migrate_chats(update: Update, context: CallbackContext):
@@ -1212,6 +1243,7 @@ async def main():
         await shutdown()
 
 
+
 def _format_banner(bot_name: str, status: str, extra: str = "") -> str:
     lines = [
         "",
@@ -1224,9 +1256,10 @@ def _format_banner(bot_name: str, status: str, extra: str = "") -> str:
     return "\n".join(lines)
 
 
+
 async def _run_shutdown() -> None:
     if not SHUTTING_DOWN:
-        with contextlib.suppress(Exception):
+        with contextlib.suppress(KeyboardInterrupt, asyncio.CancelledError, Exception):
             await shutdown()
 
 
@@ -1235,7 +1268,7 @@ async def _cancel_pending_tasks(loop: asyncio.AbstractEventLoop) -> None:
     for task in pending:
         task.cancel()
     if pending:
-        with contextlib.suppress(Exception):
+        with contextlib.suppress(KeyboardInterrupt, asyncio.CancelledError, Exception):
             await asyncio.gather(*pending, return_exceptions=True)
 
 
@@ -1247,8 +1280,15 @@ if __name__ == "__main__":
     main_task: asyncio.Task | None = None
 
     def signal_handler(sig: int) -> None:
-        sig_name = signal.Signals(sig).name if sig in signal.Signals._value2member_map_ else str(sig)
-        LOGGER.info("System interruption received (%s)! Triggering graceful termination...", sig_name)
+        sig_name = (
+            signal.Signals(sig).name
+            if sig in signal.Signals._value2member_map_
+            else str(sig)
+        )
+        LOGGER.info(
+            "System interruption received (%s)! Triggering graceful termination...",
+            sig_name,
+        )
         if main_task and not main_task.done():
             main_task.cancel()
 
@@ -1262,17 +1302,18 @@ if __name__ == "__main__":
         main_task = loop.create_task(main())
         loop.run_until_complete(main_task)
         LOGGER.info(_format_banner(BOT_NAME, "BOT STOPPED CLEANLY"))
-    except asyncio.CancelledError:
-        LOGGER.info(_format_banner(BOT_NAME, "SHUTDOWN THROUGH SIGNAL"))
-        if main_task and not main_task.done():
-            with contextlib.suppress(asyncio.CancelledError, Exception):
-                loop.run_until_complete(main_task)
-        loop.run_until_complete(_run_shutdown())
-    except KeyboardInterrupt:
-        LOGGER.info(_format_banner(BOT_NAME, "SHUTDOWN THROUGH TERMINAL INTERRUPT"))
+    except (asyncio.CancelledError, KeyboardInterrupt) as exc:
+        label = (
+            "SHUTDOWN THROUGH TERMINAL INTERRUPT"
+            if isinstance(exc, KeyboardInterrupt)
+            else "SHUTDOWN THROUGH SIGNAL"
+        )
+        LOGGER.info(_format_banner(BOT_NAME, label))
         if main_task and not main_task.done():
             main_task.cancel()
-            with contextlib.suppress(asyncio.CancelledError, Exception):
+            with contextlib.suppress(
+                KeyboardInterrupt, asyncio.CancelledError, Exception
+            ):
                 loop.run_until_complete(main_task)
         loop.run_until_complete(_run_shutdown())
     except Exception as e:
@@ -1285,7 +1326,13 @@ if __name__ == "__main__":
         )
         loop.run_until_complete(_run_shutdown())
     finally:
-        with contextlib.suppress(Exception):
+        with contextlib.suppress(
+            KeyboardInterrupt, asyncio.CancelledError, Exception
+        ):
             loop.run_until_complete(_cancel_pending_tasks(loop))
+        with contextlib.suppress(
+            KeyboardInterrupt, asyncio.CancelledError, Exception
+        ):
             loop.run_until_complete(loop.shutdown_asyncgens())
-        loop.close()
+        with contextlib.suppress(Exception):
+            loop.close()

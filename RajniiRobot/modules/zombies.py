@@ -6,9 +6,7 @@ from telethon.errors import ChatAdminRequiredError, UserAdminInvalidError
 from telethon.tl.functions.channels import EditBannedRequest
 from telethon.tl.types import ChatBannedRights, ChannelParticipantsAdmins
 
-from RajniiRobot import telethn, OWNER_ID, DEV_USERS, DRAGONS, DEMONS
-
-# =================== CONSTANT ===================
+from RajniiRobot import OWNER_ID, DEV_USERS, SUPPORT_USERS, SUDO_USERS, telethn
 
 BANNED_RIGHTS = ChatBannedRights(
     until_date=None,
@@ -33,7 +31,7 @@ UNBAN_RIGHTS = ChatBannedRights(
     embed_links=None,
 )
 
-OFFICERS = [OWNER_ID] + DEV_USERS + DRAGONS + DEMONS
+OFFICERS = [OWNER_ID] + DEV_USERS + SUDO_USERS + SUPPORT_USERS
 
 
 # Check if user has admin rights
