@@ -1141,6 +1141,17 @@ async def main():
                     getattr(getattr(update, "effective_user", None), "id", None),
                 )
             try:
+                if is_cmd and getattr(getattr(update, "effective_chat", None), "id", None) == -1005610812992:
+                    LOGGER.info("[DBG grp_target] handlers_groups=%s", {g: len(hs) for g, hs in self.handlers.items()})
+                    for _g, _hs in sorted(self.handlers.items()):
+                        for _idx, _h in enumerate(_hs):
+                            try:
+                                _chk = _h.check_update(update)
+                            except Exception as _e:
+                                _chk = f"EXC:{type(_e).__name__}:{_e}"
+                            if _chk not in (None, False):
+                                _cb = getattr(getattr(_h, "callback", None), "__name__", repr(getattr(_h, "callback", None)))
+                                LOGGER.info("[DBG hit] grp=%s idx=%s type=%s cb=%s block=%s chk=%r", _g, _idx, type(_h).__name__, _cb, getattr(_h, "block", None), _chk)
                 res = await _orig_app_process_update(self, update, *args, **kwargs)
                 if is_cmd:
                     LOGGER.info("[DBG app_proc_out] text=%r finished", txt[:50])

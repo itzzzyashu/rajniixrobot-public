@@ -9,4 +9,4 @@ while ! nc -z localhost 8000; do
 done
 
 # Run the second command
-python -m RajniiRobot
+source venv/scripts/activate.sh && python -m RajniiRobot

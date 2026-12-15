@@ -1,4 +1,4 @@
 #!/bin/bash
 
 # Run the second command
-python -m RajniiRobot
+source venv/scripts/activate.sh && python -m RajniiRobot
